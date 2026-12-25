@@ -38,19 +38,26 @@ namespace DarkMarsh
         /// <summary>Builds the continuous dark stone backing cylinder and carved 12-bay x 8-tier cathedral wall.</summary>
         public static void BuildShaftWall(Rig rig, Part wall, Part[] pipeRanks)
         {
-            // Dark recessed masonry shell behind all arcades so no sky leaks behind arches, opening at Wax Chapel.
-            wall[Slot.Shroud].Surface(72, 34, true, (u, v) =>
+            // Dark recessed stone masonry shell behind all arcades. Pointed arch cutout matches Wax Chapel exactly (zero sky leak!).
+            wall[Slot.Stone].Surface(72, 36, true, (u, v) =>
             {
                 float rad = u * Mathf.PI * 2f;
                 float y = Mathf.Lerp(0.4f, -158f, v);
-                float r = ShaftMap.WallRadius(y, rad) + 0.65f;
+                float flute = Mathf.Sin(u * Mathf.PI * 2f * 36f) * 0.14f;
+                float r = ShaftMap.WallRadius(y, rad) + 0.55f + flute;
                 return new Vector3(Mathf.Cos(rad) * r, y, Mathf.Sin(rad) * r);
-            }, Vector3.zero, p => !(p.x > 16.5f && Mathf.Abs(p.z) < 3.8f && p.y > ShaftMap.ChapelY - 0.5f && p.y < ShaftMap.ChapelY + 8.3f), 18f, 24f);
+            }, Vector3.zero, p =>
+            {
+                if (p.x > 14.5f && GothicCraft.InArch(p.z, p.y - ShaftMap.ChapelY, 3.82f, -0.3f, 4.4f, 7.90f)) return false;
+                if (p.z < -15.5f && GothicCraft.InArch(p.x, p.y - ShaftMap.DoorY, 2.72f, -0.3f, 6.2f, 10.55f)) return false;
+                return true;
+            }, 18f, 24f);
 
-            // Twelve monumental clustered rib-pier columns dividing the 34 m circumference into 12 bays.
+            // Twelve monumental clustered rib-pier columns offset by +15 deg (15, 45, 75, ...) so bays centre cleanly on
+            // East (0 deg, Wax Chapel), South (-90/270 deg, Sealed Door), West (180 deg, Bell Ledge) and North (90 deg, Root Bridge)!
             for (int b = 0; b < ShaftMap.Bays; b++)
             {
-                float deg = b * (360f / ShaftMap.Bays);
+                float deg = b * (360f / ShaftMap.Bays) + 15f;
                 BuildClusteredPier(wall, deg, b);
             }
 
@@ -59,15 +66,15 @@ namespace DarkMarsh
             for (int t = 0; t < tierY.Length; t++)
                 BuildCorniceRing(wall, tierY[t], t);
 
-            // Populate all 12 x 8 = 96 bays using six non-repeating gothic-anatomical archetypes.
+            // Populate all 12 x 8 = 96 bays (each spanning [b*30 - 15, b*30 + 15]) using six non-repeating gothic archetypes.
             int pipeSlot = 0;
             for (int tier = 0; tier < ShaftMap.Tiers; tier++)
             {
                 float yTop = tierY[tier], yBot = tierY[tier + 1];
                 for (int bay = 0; bay < ShaftMap.Bays; bay++)
                 {
-                    float degA = bay * 30f, degB = (bay + 1) * 30f, midDeg = degA + 15f;
-                    // Leave the Wax Chapel opening (bay 0 & 11 near deg 0, tier 1-2) and Sealed Door portal (bay 8-9 near deg -90/270, tier 2) clear.
+                    float degA = bay * 30f - 15f, degB = degA + 30f, midDeg = bay * 30f;
+                    // Leave the Wax Chapel opening (East 0 deg) and Sealed Door portal (South 270/-90 deg) completely clear.
                     if (IsChapelOpening(midDeg, yTop, yBot) || IsDoorOpening(midDeg, yTop, yBot)) continue;
 
                     int style = ShaftMap.BayStyle(bay, tier);
@@ -150,9 +157,8 @@ namespace DarkMarsh
             var rng = new Rng(2600 + tier * 71);
             for (int b = 0; b < ShaftMap.Bays; b++)
             {
-                float d0 = b * 30f, d1 = d0 + 30f, mid = d0 + 15f;
+                float d0 = b * 30f - 15f, d1 = d0 + 30f, mid = b * 30f;
                 if (IsChapelOpening(mid, y + 1f, y - 1f) || IsDoorOpening(mid, y + 1f, y - 1f)) continue;
-                // Break random cornice spans so tiers read as ancient weathered masonry, not uniform rings.
                 bool broken = rng.Next() < 0.22f;
                 int segs = broken ? 5 : 9;
                 float span = broken ? 0.58f : 1f;
@@ -465,13 +471,13 @@ namespace DarkMarsh
                         .Box(Vector3.zero, new Vector3(1.18f, thick, w), 0.88f);
                     stairPart[Slot.Stone].ResetPlace();
 
-                    // Carved gothic cantilever corbel rib bracing every third tread back into the shaft wall.
+                    // Carved gothic cantilever corbel rib bracing every third tread back into the shaft wall (both ends capped cleanly).
                     if (i % 3 == 0 && intact > 0.8f)
                     {
-                        Vector3 outer = ShaftMap.Polar(deg, ShaftMap.StairInner + 0.25f, y - 0.32f);
-                        Vector3 wallFoot = ShaftMap.Polar(deg, ShaftMap.StairOuter + 0.25f, y - 3.6f);
+                        Vector3 outer = ShaftMap.Polar(deg, ShaftMap.StairInner + 0.32f, y - 0.34f);
+                        Vector3 wallFoot = ShaftMap.Polar(deg, ShaftMap.StairOuter + 0.45f, y - 3.6f);
                         Vector3 mid = ShaftMap.Polar(deg, ShaftMap.StairMid + 0.5f, y - 1.35f);
-                        stairPart[Slot.Stone].Tube(Curve.Through(7, outer, mid, wallFoot), Curve.Taper(7, 0.22f, 0.36f), 6);
+                        stairPart[Slot.Stone].Tube(Curve.Through(7, outer, mid, wallFoot), Curve.Taper(7, 0.24f, 0.38f), 7, 0.08f, i, true, true);
                     }
                     // Broken carved stone & iron balustrade posts on select treads (never obstructing the jump gaps).
                     if (i % 5 == 2 && distGap > 6f && rng.Next() < 0.7f)
@@ -482,6 +488,25 @@ namespace DarkMarsh
                         if (h > 0.85f)
                             stairPart[Slot.DarkMetal].Tube(new[] { post + Vector3.up * h, post + Vector3.up * (h + 0.24f) }, new[] { 0.04f, 0.01f }, 5);
                     }
+                }
+                // Shattered stone beam stubs and bent rusted iron tie-rods projecting out of both edges of each jump gap!
+                foreach (float edgeDeg in new[] { fl.GapStartDeg, fl.GapEndDeg })
+                {
+                    float dirSign = edgeDeg == fl.GapStartDeg ? -1f : 1f;
+                    float ey = fl.HeightAt(edgeDeg);
+                    Vector3 tang = Along(edgeDeg) * dirSign;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float rr = Mathf.Lerp(ShaftMap.StairInner + 0.45f, ShaftMap.StairOuter - 0.65f, k / 2f);
+                        Vector3 p0 = ShaftMap.Polar(edgeDeg, rr, ey - 0.18f - k * 0.06f);
+                        Vector3 p1 = p0 + tang * rng.Range(0.42f, 0.78f) + Vector3.down * rng.Range(0.08f, 0.28f);
+                        stairPart[Slot.DarkMetal].Tube(new[] { p0, Vector3.Lerp(p0, p1, 0.55f) + Vector3.up * 0.05f, p1 }, new[] { 0.036f, 0.030f, 0.016f }, 5);
+                    }
+                    Vector3 slab = ShaftMap.Polar(edgeDeg + dirSign * 0.65f, ShaftMap.StairMid, ey - 0.48f);
+                    Frame sf = Frame.Facing(slab, Inward(edgeDeg), Vector3.up);
+                    stairPart[Slot.Stone].Place(slab, sf.Euler + new Vector3(dirSign * 26f, rng.Signed() * 14f, 18f))
+                        .Box(Vector3.zero, new Vector3(0.95f, 0.28f, 1.35f), 0.78f);
+                    stairPart[Slot.Stone].ResetPlace();
                 }
             }
 
@@ -532,9 +557,9 @@ namespace DarkMarsh
             {
                 float deg = Mathf.Lerp(zone.MinDeg + 3f, zone.MaxDeg - 3f, k / 3f);
                 part[Slot.Stone].Tube(Curve.Through(7,
-                    ShaftMap.Polar(deg, zone.InnerR + 0.15f, zone.Y - 0.25f),
+                    ShaftMap.Polar(deg, zone.InnerR + 0.25f, zone.Y - 0.28f),
                     ShaftMap.Polar(deg, Mathf.Lerp(zone.InnerR, zone.OuterR, 0.55f), zone.Y - 2.1f),
-                    ShaftMap.Polar(deg, zone.OuterR + 0.35f, zone.Y - 5.4f)), Curve.Taper(7, 0.28f, 0.44f), 6);
+                    ShaftMap.Polar(deg, zone.OuterR + 0.45f, zone.Y - 5.4f)), Curve.Taper(7, 0.28f, 0.44f), 7, 0.08f, k, true, true);
             }
             // Flanking low stone bollards with hanging chains on the Seal Door and Bell ledges.
             if (zone.Ledge == ShaftLedge.SealedDoor || zone.Ledge == ShaftLedge.Bell)
@@ -625,17 +650,17 @@ namespace DarkMarsh
             Ornament.Band(bellPart[Slot.OldBrass], bellSkin, 0.11f, 0.06f, 24, bellPart[Slot.DarkMetal]);
             Ornament.Script(bellPart[Slot.Gilt], bellSkin, 26, 0.75f, 0.88f, 0.024f, 44);
 
-            // Deep jagged crack splitting the rim upward on the +X (hunter-facing) side, stitched with futile iron staples!
-            var crack = new Vector3[9];
-            for (int i = 0; i < 9; i++)
+            // Deep jagged crack splitting the rim upward on the West-Southwest (Bell Ledge-facing) side, stitched with iron staples!
+            var crack = new Vector3[11];
+            for (int i = 0; i < 11; i++)
             {
-                float t = i / 8f;
-                float u = 0.03f + Mathf.Sin(t * 11f) * 0.014f + t * 0.025f;
-                float v = Mathf.Lerp(0.02f, 0.58f, t);
-                crack[i] = bellSkin(u, v, 0.025f);
+                float t = i / 10f;
+                float u = 0.55f + Mathf.Sin(t * 13f) * 0.016f + t * 0.028f;
+                float v = Mathf.Lerp(0.01f, 0.64f, t);
+                crack[i] = bellSkin(u, v, 0.028f);
             }
-            bellPart[Slot.Pupil].Tube(crack, new[] { 0.085f, 0.072f, 0.060f, 0.052f, 0.044f, 0.036f, 0.028f, 0.018f, 0.008f }, 5);
-            Ornament.Staples(bellPart[Slot.DarkMetal], bellSkin, t => V(0.03f + t * 0.02f, Mathf.Lerp(0.08f, 0.48f, t)), 5, 0.032f, 0.034f);
+            bellPart[Slot.Pupil].Tube(crack, new[] { 0.095f, 0.082f, 0.070f, 0.060f, 0.052f, 0.044f, 0.036f, 0.028f, 0.020f, 0.014f, 0.008f }, 6);
+            Ornament.Staples(bellPart[Slot.DarkMetal], bellSkin, t => V(0.55f + t * 0.025f, Mathf.Lerp(0.07f, 0.54f, t)), 6, 0.036f, 0.036f);
 
             // Heavy bone-and-iron clapper hanging down from inside the bell crown.
             bellPart[Slot.DarkMetal].Tube(new[] { new Vector3(0f, -1.0f, 0f), new Vector3(0f, -3.35f, 0f) }, new[] { 0.08f, 0.11f }, 7);
@@ -646,13 +671,22 @@ namespace DarkMarsh
         static void BuildWaxChapel(Part part)
         {
             float y = ShaftMap.ChapelY;
-            // Pointed gothic barrel/ribbed vault carving deep into the East wall (x = 16.5..22.6, z = -3.8..+3.8).
-            part[Slot.Stone].Surface(22, 10, false, (u, v) =>
+            // Pointed gothic barrel/ribbed vault carving deep into the East wall (x = 15.6..22.7, z = -3.85..+3.85).
+            part[Slot.Stone].Surface(24, 10, false, (u, v) =>
             {
-                float x = Mathf.Lerp(16.2f, 22.7f, v);
+                float x = Mathf.Lerp(15.6f, 22.7f, v);
                 Vector2 arch = GothicCraft.ArchOutline(u, 3.85f, 0f, 4.4f, 7.95f);
                 return new Vector3(x, y + arch.y, arch.x);
             }, new Vector3(19.5f, y + 3.0f, 0f), null, 5f, 4f);
+
+            // Curved stone spandrel collar following the shaft cylinder around the pointed arch opening (zero sky gaps or jutting corners!).
+            part[Slot.Stone].Surface(16, 8, false, (u, v) =>
+            {
+                float z = Mathf.Lerp(-4.8f, 4.8f, u);
+                float archY = Mathf.Abs(z) < 3.82f ? GothicCraft.ArchTop(z, 3.82f, 4.4f, 7.92f) : 0f;
+                float cx = Mathf.Sqrt(Mathf.Max(1f, 17.35f * 17.35f - z * z));
+                return new Vector3(cx, y + Mathf.Lerp(archY, 9.6f, v), z);
+            }, new Vector3(8f, y + 5f, 0f), null, 3f, 2f);
 
             // Recessed eastern apse back wall closing the chapel at x = 22.65.
             part[Slot.Stone].Surface(12, 10, false, (u, v) =>
@@ -662,15 +696,24 @@ namespace DarkMarsh
                 return new Vector3(22.65f, y + Mathf.Lerp(-0.2f, top, v), z);
             }, new Vector3(14f, y + 3f, 0f), null, 3f, 3f);
 
-            // Chapel stone floor & three stepped altar risers leading to the eastern apse.
-            part[Slot.Stone].Box(new Vector3(19.2f, y - 0.25f, 0f), new Vector3(6.8f, 0.5f, 7.6f));
+            // Raised chapel threshold floor starting cleanly at x = 16.45 (+0.035 m above balcony deck -> zero coplanar Z-fighting!).
+            part[Slot.Stone].Box(new Vector3(19.6f, y - 0.215f, 0f), new Vector3(6.3f, 0.5f, 7.7f));
+            var waxRng = new Rng(377);
             for (int tier = 0; tier < 3; tier++)
             {
                 float x = 20.0f + tier * 0.72f;
                 float h = 0.28f + tier * 0.42f;
                 part[Slot.Stone].Box(new Vector3(x, y + h * 0.5f, 0f), new Vector3(0.76f, h, 6.4f - tier * 0.2f));
-                // Heavy melted wax sheets cascading down the altar steps.
-                Ornament.WaxRuns(part[Slot.Wax], new Vector3(x - 0.39f, y + h, 0f), Vector3.forward, Vector3.down, Vector3.left, 14, 5.6f, h * 0.92f, 30 + tier);
+                // Pooled wax edge lip along the riser crest feeding flush melted tallow drips down the stone face.
+                part[Slot.Wax].Tube(new[] { new Vector3(x - 0.36f, y + h + 0.01f, -3.05f), new Vector3(x - 0.36f, y + h + 0.015f, 0f), new Vector3(x - 0.36f, y + h + 0.01f, 3.05f) }, new[] { 0.032f, 0.044f, 0.032f }, 5, 0.18f, tier + 7);
+                for (int d = 0; d < 26; d++)
+                {
+                    float z = Mathf.Lerp(-2.95f, 2.95f, (d + 0.5f) / 26f) + waxRng.Signed() * 0.06f;
+                    float drop = h * waxRng.Range(0.28f, 0.86f);
+                    float r = waxRng.Range(0.020f, 0.040f);
+                    Vector3 top = new Vector3(x - 0.365f, y + h, z);
+                    part[Slot.Wax].Tube(new[] { top, top + Vector3.down * (drop * 0.55f), top + Vector3.down * drop }, new[] { r * 1.25f, r * 0.72f, r * 1.0f }, 5, 0f, 0, true, true);
+                }
             }
 
             // Four transverse pointed gothic stone ribs across the chapel vault + carved framing entry arch.
@@ -781,42 +824,88 @@ namespace DarkMarsh
             foreach (float barY in new[] { 1.4f, 3.8f, 6.2f })
                 part[Slot.DarkMetal].Box(new Vector3(0f, y + barY, zDoor + 0.10f), new Vector3(halfW * 1.94f, 0.24f, 0.16f));
 
-            // FORTY-EIGHT CLOSED SCULPTED HANDS covering all three storeys of the door, clasped inward across the sealed seam!
-            // Monumental paired giant hands in the centre + dense overlapping reliefs of smaller closed hands up to the apex.
+            // DENSE BAS-RELIEF OF 88 CLOSED SCULPTED HANDS covering all three storeys of the unopenable door edge to edge!
+            // 1. Nine monumental pairs of giant closed fists reaching RIGHT OVER the central iron seam so knuckles lock across it!
             var rng = new Rng(4242);
-            // 1. Six huge pairs of giant closed hands clasping across the central seam (12 monumental hands, ~1.5-2.0 m each).
-            for (int row = 0; row < 6; row++)
+            for (int row = 0; row < 9; row++)
             {
-                float hy = y + 1.05f + row * 1.36f;
-                float size = Mathf.Lerp(1.85f, 1.32f, row / 5f);
+                float hy = y + 0.62f + row * 1.05f;
+                float size = Mathf.Lerp(1.62f, 1.05f, row / 8f);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    // Wrist emerges from outer door leaf; fingers curl tightly INWARD and clasp over the central seam.
-                    Vector3 wrist = new Vector3(side * (1.28f + rng.Signed() * 0.14f), hy + (side > 0 ? 0.18f : -0.12f), zDoor + 0.28f);
-                    Vector3 reach = new Vector3(-side * 0.92f, rng.Signed() * 0.14f, 0.26f).normalized;
-                    Vector3 back = Vector3.forward;
-                    Frame hf = Frame.Facing(wrist, reach, back);
+                    Vector3 wrist = new Vector3(side * (0.98f + rng.Signed() * 0.08f), hy + (side > 0 ? 0.14f : -0.10f), zDoor + 0.24f);
+                    Vector3 reach = new Vector3(-side * 0.98f, rng.Signed() * 0.10f, 0.08f).normalized;
+                    Frame hf = Frame.Facing(wrist, reach, Vector3.forward);
                     Slot mat = row % 3 == 1 ? Slot.OldBrass : (row + (side > 0 ? 1 : 0)) % 2 == 0 ? Slot.OldBone : Slot.Stone;
-                    Ornament.Hand(part[mat], hf, size, 0.88f + rng.Range(0f, 0.16f), row * 17 + side + 10);
+                    ClosedHandRelief(part[mat], hf, size, side, row * 19 + side + 10);
                 }
             }
 
-            // 2. Thirty-six tightly packed closed hands filling the flanks and pointed upper tympanum of all three storeys!
-            for (int i = 0; i < 36; i++)
+            // 2. Seventy tightly overlapping closed hands filling both leaves completely from sill to pointed gothic apex!
+            for (int row = 0; row < 12; row++)
             {
-                float u = (i % 6 + 0.5f) / 6f * 2f - 1f;
-                float row = i / 6;
-                float x = u * (halfW * 0.84f) + rng.Signed() * 0.16f;
-                float maxY = GothicCraft.ArchTop(x, halfW * 0.92f, springY, apexY - 0.45f);
-                float hy = y + Mathf.Lerp(0.65f, maxY - 0.35f, (row + 0.45f) / 6f);
-                if (hy > y + maxY - 0.25f) continue;
-                float size = rng.Range(0.72f, 1.18f);
-                // Every hand points inward/upward with tightly clenched/closed fingers pressed against the door.
-                Vector3 toCentre = new Vector3(-Mathf.Sign(x) * rng.Range(0.55f, 0.95f), rng.Range(-0.35f, 0.65f), 0.22f).normalized;
-                Frame hf = Frame.Facing(new Vector3(x, hy, zDoor + 0.20f + rng.Range(0f, 0.14f)), toCentre, Vector3.forward);
-                Slot mat = i % 5 == 0 ? Slot.OldBrass : i % 2 == 0 ? Slot.Stone : Slot.OldBone;
-                Ornament.Hand(part[mat], hf, size, rng.Range(0.78f, 1.05f), 100 + i * 7);
+                float hy = y + 0.45f + row * 0.82f;
+                int cols = row < 7 ? 7 : row < 10 ? 5 : 3;
+                for (int c = 0; c < cols; c++)
+                {
+                    float u = cols == 1 ? 0f : (c + 0.5f) / cols * 2f - 1f;
+                    float x = u * (halfW * 0.88f) + rng.Signed() * 0.10f;
+                    if (Mathf.Abs(x) < 0.48f && row < 9) continue;
+                    float maxY = GothicCraft.ArchTop(x, halfW * 0.95f, springY, apexY - 0.22f);
+                    if (hy > y + maxY - 0.28f) continue;
+                    float size = rng.Range(0.78f, 1.12f);
+                    float s = x < 0f ? -1f : 1f;
+                    Vector3 dir = new Vector3(-s * rng.Range(0.55f, 0.96f), rng.Range(-0.28f, 0.52f), 0.10f).normalized;
+                    Frame hf = Frame.Facing(new Vector3(x, hy, zDoor + 0.14f + rng.Range(0f, 0.12f)), dir, Vector3.forward);
+                    Slot mat = (row + c) % 4 == 0 ? Slot.OldBrass : (row + c) % 3 == 1 ? Slot.OldBone : Slot.Stone;
+                    ClosedHandRelief(part[mat], hf, size, s, 200 + row * 17 + c);
+                }
             }
+            // Heavy iron padlock chains lashed diagonally across the lower portal buttresses + carved stone threshold step.
+            part[Slot.Stone].Box(new Vector3(0f, y + 0.14f, zDoor + 0.65f), new Vector3(7.6f, 0.28f, 1.35f), 0.92f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GothicCraft.ChainLinks(part[Slot.DarkMetal], new[]
+                {
+                    new Vector3(side * 3.1f, y + 3.6f, zDoor + 0.85f),
+                    new Vector3(side * 1.4f, y + 2.4f, zDoor + 0.58f),
+                    new Vector3(0f, y + 2.15f, zDoor + 0.52f)
+                }, 0.24f);
+                part[Slot.Stone].Place(new Vector3(side * 3.35f, y + 0.58f, zDoor + 1.55f)).Lathe(8, false, V(0.54f, -0.58f), V(0.46f, 0.28f), V(0.58f, 0.45f), V(0.42f, 0.58f));
+            }
+            part[Slot.Stone].ResetPlace();
+        }
+
+        /// <summary>
+        /// One sculpted closed/clenched hand pressed in bas-relief against the Sealed Door: broad dorsal palm,
+        /// pronounced knuckles, and five tightly curled fingers clenched shut (never open splayed fingers).
+        /// </summary>
+        static void ClosedHandRelief(Shape shape, Frame frame, float size, float side, int seed)
+        {
+            var rng = new Rng(4900 + seed);
+            Vector3 At(float x, float y, float z) => frame.Point(new Vector3(x, y, z) * size);
+            // Forearm cuff emerging out of the door stone into a thick cupped dorsal palm.
+            shape.Sweep(
+                new[] { At(0f, -0.05f, -0.42f), At(0f, 0.02f, -0.08f), At(0f, 0.08f, 0.22f), At(0f, 0.05f, 0.46f) },
+                new[] { V(0.11f, 0.08f) * size, V(0.11f, 0.075f) * size, V(0.21f, 0.085f) * size, V(0.19f, 0.055f) * size },
+                frame.X, 6);
+            // Four clenched fingers curling tightly inward and downward back into the palm (closed fist/clasp!).
+            for (int f = 0; f < 4; f++)
+            {
+                float x = (-0.15f + f * 0.10f) * side;
+                float reach = (f == 1 || f == 2 ? 0.25f : 0.21f) * rng.Range(0.95f, 1.06f);
+                Vector3 k0 = At(x, 0.09f, 0.40f);
+                Vector3 k1 = At(x * 1.04f, 0.11f, 0.40f + reach * 0.68f);
+                Vector3 k2 = At(x * 1.01f, 0.02f, 0.40f + reach * 1.05f);
+                Vector3 k3 = At(x * 0.94f, -0.07f, 0.40f + reach * 0.56f);
+                shape.Tube(new[] { k0, k1, k2, k3 }, new[] { 0.056f * size, 0.052f * size, 0.048f * size, 0.038f * size }, 5, 0f, 0, true, true);
+            }
+            // Heavy thumb folded tightly across the clenched knuckles, sealing the fist shut.
+            Vector3 t0 = At(-0.18f * side, 0.02f, 0.16f);
+            Vector3 t1 = At(-0.22f * side, 0.07f, 0.38f);
+            Vector3 t2 = At(-0.04f * side, 0.09f, 0.49f);
+            Vector3 t3 = At(0.11f * side, 0.04f, 0.46f);
+            shape.Tube(new[] { t0, t1, t2, t3 }, new[] { 0.058f * size, 0.054f * size, 0.048f * size, 0.038f * size }, 5, 0f, 0, true, true);
         }
     }
 }

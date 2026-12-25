@@ -311,10 +311,10 @@ namespace DarkMarsh
                 CrawlerPosition = ShaftMap.CrawlerRoutePoint(crawlerT, out Vector3 inward, out Vector3 tangent);
                 CrawlerUp = inward;
                 CrawlerForward = tangent;
-                // Narrow roving orange eye sweeps the stone wall seams as it works.
-                float sweep = Mathf.Sin(Time * 0.9f) * 0.55f;
+                // Narrow roving orange eye grazes obliquely across the stone wall ahead as it works.
+                float sweep = Mathf.Sin(Time * 0.9f) * 0.35f;
                 Vector3 side = Vector3.Cross(inward, tangent).normalized;
-                CrawlerLightDir = (tangent * 0.72f - inward * 0.35f + side * sweep).normalized;
+                CrawlerLightDir = (tangent * 0.85f - inward * 0.42f + side * sweep).normalized;
                 CrawlerPose.Anger = Mathf.MoveTowards(CrawlerPose.Anger, 0f, dt * 1.5f);
                 CrawlerPose.StrideAmount = 0.85f;
                 CrawlerPose.Stride += dt * 4.2f;

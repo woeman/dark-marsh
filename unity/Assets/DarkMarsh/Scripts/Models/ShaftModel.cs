@@ -95,12 +95,17 @@ namespace DarkMarsh
                 }
                 part[Slot.Stone].Sweep(deckPath, deckRad, f.X, 8, 0.2f);
 
-                // Glowing violet bioluminescent conduit vein running cleanly along the viaduct soffit!
+                // Carved gothic deck cross-ribs & bronze curb rails so the sky-viaduct reads intricately from straight above!
+                for (int r = -12; r <= 12; r++)
+                {
+                    float zr = r * 3.0f;
+                    part[Slot.Stone].Tube(new[] { At(-2.35f, 1.95f, zr), At(0f, 2.05f, zr), At(2.35f, 1.95f, zr) }, new[] { 0.22f, 0.26f, 0.22f }, 5);
+                }
                 for (int s = -1; s <= 1; s += 2)
                 {
                     var vein = new Vector3[13];
-                    for (int i = 0; i < 13; i++) vein[i] = deckPath[i] + f.X * (s * 1.95f) + Vector3.down * 0.45f;
-                    part[Slot.Sprite].Tube(vein, Curve.Taper(13, 0.24f, 0.24f), 5);
+                    for (int i = 0; i < 13; i++) vein[i] = deckPath[i] + f.X * (s * 1.98f) + Vector3.down * 0.45f;
+                    part[Slot.Sprite].Tube(vein, Curve.Taper(13, 0.14f, 0.14f), 5);
                 }
 
                 // Seven soaring pointed-arch viaduct spans & tall gothic needle spires rising above the piers.
@@ -128,17 +133,26 @@ namespace DarkMarsh
                             }
                             part[Slot.Stone].Tube(arch, Curve.Taper(11, 0.48f, 0.48f), 6);
                         }
-                        // Pointed parapet tracery along the viaduct deck.
+                        // Pointed parapet tracery & overhanging stone bartizan brackets along the viaduct deck.
                         for (int side = -1; side <= 1; side += 2)
                             part[Slot.OldBrass].Tube(new[] { At(side * 2.1f, 2.35f, zPier), At(side * 2.1f, 2.35f, zNext) }, new[] { 0.14f, 0.14f }, 5);
+                        if (Mathf.Abs(span) <= 1)
+                            for (int side = -1; side <= 1; side += 2)
+                                part[Slot.Stone].Tube(Curve.Through(5, At(side * 2.2f, 1.8f, zMid), At(side * 3.8f, 0.8f, zMid), At(side * 2.4f, -3.5f, zMid)), Curve.Taper(5, 0.34f, 0.42f), 5);
                     }
 
                     // Towering gothic needle spires & lantern belfries rising from alternating piers (piercing upward into the Shaft haze!).
                     if (Mathf.Abs(span) <= 2 && (span + b) % 2 == 0)
                     {
-                        float spireH = rng.Range(15f, 25f);
+                        float spireH = rng.Range(18f, 30f);
                         Vector3 spireBase = At((span % 2 == 0 ? 1f : -1f) * 2.15f, 1.6f, zPier);
-                        BuildCathedralSpire(part, spireBase, f.Z, 1.85f, spireH, true, rng);
+                        BuildCathedralSpire(part, spireBase, f.Z, 1.95f, spireH, true, rng);
+                    }
+                    // Smaller gothic parapet pinnacles between spires so the sky-viaduct silhouette reads intricately from 100 m up!
+                    else if (Mathf.Abs(span) <= 3)
+                    {
+                        for (int side = -1; side <= 1; side += 2)
+                            Ornament.Spire(part[Slot.Stone], part[Slot.Glass], At(side * 2.2f, 2.0f, zPier), Vector3.up, f.Z, 0.52f, 4.6f);
                     }
                 }
             }
@@ -153,28 +167,26 @@ namespace DarkMarsh
             float baseY = ShaftMap.CityLayer2Y;
             var rng = new Rng(9200);
 
-            // Concentric street terraces & glowing bioluminescent street curb channels (leaving r < 8.5 m open to Layer 3!).
+            // Concentric street terraces & fine bioluminescent street curb veins (delicate luminous seams, never thick neon tracks!).
             float[] streetRadii = { 12.2f, 25.5f, 40.5f };
             for (int rIdx = 0; rIdx < streetRadii.Length; rIdx++)
             {
                 float r = streetRadii[rIdx];
-                // Curved stone street pavement ring.
                 part[Slot.Stone].Surface(48, 2, true, (u, v) =>
                 {
                     float a = u * Mathf.PI * 2f;
                     float rr = r + (v - 0.5f) * 3.8f;
                     return new Vector3(Mathf.Cos(a) * rr, baseY, Mathf.Sin(a) * rr);
                 }, new Vector3(0f, baseY - 20f, 0f), null, 18f, 1.5f);
-                // Glowing violet street curb seams framing every circular avenue.
                 for (int edge = -1; edge <= 1; edge += 2)
                 {
                     var curb = new Vector3[49];
                     for (int i = 0; i <= 48; i++)
                     {
                         float a = i % 48 / 48f * Mathf.PI * 2f;
-                        curb[i] = new Vector3(Mathf.Cos(a) * (r + edge * 1.95f), baseY + 0.22f, Mathf.Sin(a) * (r + edge * 1.95f));
+                        curb[i] = new Vector3(Mathf.Cos(a) * (r + edge * 1.95f), baseY + 0.20f, Mathf.Sin(a) * (r + edge * 1.95f));
                     }
-                    part[Slot.Sprite].Tube(curb, Curve.Taper(49, 0.20f, 0.20f), 4, 0f, 0, false, false);
+                    part[Slot.Sprite].Tube(curb, Curve.Taper(49, 0.09f, 0.09f), 4, 0f, 0, false, false);
                 }
             }
 
@@ -185,11 +197,11 @@ namespace DarkMarsh
                 Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 Vector3 side = new Vector3(-dir.z, 0f, dir.x);
                 for (int edge = -1; edge <= 1; edge += 2)
-                    part[Slot.Sprite].Tube(new[] { dir * 9.5f + side * (edge * 1.6f) + Vector3.up * (baseY + 0.24f), dir * 50f + side * (edge * 1.6f) + Vector3.up * (baseY + 0.24f) }, new[] { 0.18f, 0.18f }, 4);
+                    part[Slot.Sprite].Tube(new[] { dir * 9.5f + side * (edge * 1.6f) + Vector3.up * (baseY + 0.22f), dir * 50f + side * (edge * 1.6f) + Vector3.up * (baseY + 0.22f) }, new[] { 0.085f, 0.085f }, 4);
                 part[Slot.Stone].Sweep(new[] { dir * 9f + Vector3.up * (baseY - 0.1f), dir * 52f + Vector3.up * (baseY - 0.1f) }, new[] { V(1.75f, 0.35f), V(1.75f, 0.35f) }, side, 6, 0.2f);
             }
 
-            // Inner Rim Gallery surrounding the central abyssal well (r = 8.8 m) with arched parapet looking down into Layer 3.
+            // Inner Cloister Gallery surrounding the central abyssal well (r = 8.8 m) with 12 delicate pointed spires & arched bridges!
             var oculusRing = new Vector3[37];
             for (int i = 0; i <= 36; i++)
             {
@@ -198,6 +210,12 @@ namespace DarkMarsh
             }
             part[Slot.Stone].Tube(oculusRing, Curve.Taper(37, 0.65f, 0.65f), 7, 0f, 0, false, false);
             part[Slot.OldBrass].Tube(oculusRing, Curve.Taper(37, 0.22f, 0.22f), 5, 0f, 0, false, false);
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * 30f * Mathf.Deg2Rad;
+                Vector3 p = new Vector3(Mathf.Cos(a) * 8.9f, baseY + 0.9f, Mathf.Sin(a) * 8.9f);
+                Ornament.Spire(part[Slot.Stone], part[Slot.OldBrass], p, Vector3.up, new Vector3(-Mathf.Cos(a), 0f, -Mathf.Sin(a)), 0.55f, 6.2f + (i % 3) * 1.8f);
+            }
 
             // RING A (r = 17.5 m): 12 grand carved cathedral naves facing inward around the central ring avenue!
             for (int i = 0; i < 12; i++)
@@ -267,10 +285,10 @@ namespace DarkMarsh
                 return At(p.x, idx == 2 ? eaveY : p.y, z);
             }, At(0f, eaveY * 0.4f, 0f), null, 3f, 2f);
 
-            // Steep pitched gothic slate-and-patina roof slabs overhanging the eaves!
+            // Steep pitched gothic weathered-patina bronze & slate roof slabs overhanging the eaves!
             for (int side = -1; side <= 1; side += 2)
             {
-                part[rng.Next() < 0.45f ? Slot.OldBrass : Slot.Stone].Surface(2, 3, false, (u, v) =>
+                part[rng.Next() < 0.58f ? Slot.OldBrass : Slot.Stone].Surface(2, 3, false, (u, v) =>
                 {
                     float z = Mathf.Lerp(-hl * 1.04f, hl * 1.04f, v);
                     float x = Mathf.Lerp(0f, side * hw * 1.08f, u);
@@ -278,7 +296,7 @@ namespace DarkMarsh
                     return At(x, y, z);
                 }, At(0f, eaveY * 0.5f, 0f), null, 2f, 3f);
             }
-            // Front & back pointed triangular gothic gable facades.
+            // Front & back pointed triangular gothic gable facades + raised gilt-bronze gable bargeboard ribs.
             for (int end = -1; end <= 1; end += 2)
             {
                 float z = end * hl;
@@ -289,8 +307,9 @@ namespace DarkMarsh
                     return At(x, Mathf.Lerp(0f, top, v), z);
                 }, At(0f, eaveY * 0.5f, -z * 2f), null, 2f, 2f);
             }
+            part[Slot.OldBrass].Tube(new[] { At(-hw * 1.06f, eaveY - 0.15f, hl * 1.04f), At(0f, height + 0.18f, hl * 1.04f), At(hw * 1.06f, eaveY - 0.15f, hl * 1.04f) }, new[] { 0.22f, 0.26f, 0.22f }, 4);
             // Gilt roof ridge cresting running along the top spine.
-            part[Slot.OldBrass].Tube(new[] { At(0f, height + 0.15f, -hl * 1.05f), At(0f, height + 0.15f, hl * 1.05f) }, new[] { 0.22f, 0.22f }, 5);
+            part[Slot.OldBrass].Tube(new[] { At(0f, height + 0.15f, -hl * 1.05f), At(0f, height + 0.15f, hl * 1.05f) }, new[] { 0.24f, 0.24f }, 5);
 
             // Three pairs of curved flying buttresses bracing both sides of the nave!
             for (int k = -1; k <= 1; k++)
@@ -298,19 +317,26 @@ namespace DarkMarsh
                 float z = k * (hl * 0.62f);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    part[Slot.Stone].Tube(Curve.Through(6,
+                    part[Slot.Stone].Tube(Curve.Through(5,
                         At(side * hw * 0.9f, eaveY * 0.92f, z),
                         At(side * hw * 1.32f, eaveY * 0.65f, z),
-                        At(side * hw * 1.48f, 0f, z)), Curve.Taper(6, 0.26f, 0.42f), 5);
+                        At(side * hw * 1.48f, 0f, z)), Curve.Taper(5, 0.26f, 0.42f), 4);
                 }
             }
 
-            // Backlit cold-white stained glass lancet windows glowing along the nave flanks & front gable!
+            // Backlit cold-white stained glass lancet rows, upper clerestory dormers & front gable tracery!
             for (int side = -1; side <= 1; side += 2)
+            {
                 for (int k = -1; k <= 1; k++)
-                    part[Slot.Glass].Card(At(side * (hw * 0.99f), eaveY * 0.56f, k * (hl * 0.54f)), f.Z * (hl * 0.14f), Vector3.up * (eaveY * 0.28f));
-            // Glowing rose window on the front gable facing the Shaft centre!
-            part[Slot.Glass].Blob(At(0f, eaveY * 0.82f, hl + 0.08f), new Vector3(hw * 0.34f, hw * 0.34f, 0.14f), 0f, 0, 5, 8);
+                    part[Slot.Glass].Card(At(side * (hw * 0.99f), eaveY * 0.56f, k * (hl * 0.54f)), f.Z * (hl * 0.16f), Vector3.up * (eaveY * 0.30f));
+                // Glowing upper clerestory skylight strips set into the pitched roof slope so roofs shine cleanly from straight above!
+                for (int k = -1; k <= 1; k += 2)
+                    part[Slot.Glass].Card(At(side * (hw * 0.54f), Mathf.Lerp(height, eaveY, 0.48f) + 0.14f, k * (hl * 0.42f)), f.Z * (hl * 0.16f), Vector3.up * 0.42f);
+            }
+            // Glowing rose window & twin lower lancets on the front gable facing the Shaft centre!
+            part[Slot.Glass].Blob(At(0f, eaveY * 0.86f, hl + 0.10f), new Vector3(hw * 0.38f, hw * 0.38f, 0.15f), 0f, 0, 5, 8);
+            for (int side = -1; side <= 1; side += 2)
+                part[Slot.Glass].Card(At(side * (hw * 0.36f), eaveY * 0.38f, hl + 0.10f), f.X * (hw * 0.13f), Vector3.up * (eaveY * 0.26f));
 
             // Needle cathedral spire / fleche piercing upward from the ridge!
             if (hasSpire)
@@ -354,20 +380,19 @@ namespace DarkMarsh
                 return new Vector3(Mathf.Cos(a) * r, baseY - 12f, Mathf.Sin(a) * r);
             }, new Vector3(0f, baseY - 50f, 0f), null, 8f, 8f);
 
-            // Four colossal concentric bioluminescent violet canal rings pulsing up through the deep haze!
-            float[] canalRadii = { 6.5f, 18.2f, 34.5f, 52.0f };
+            // Three fine concentric bioluminescent violet canal rings + stone viaduct embankments (broken from bullseye look!).
+            float[] canalRadii = { 18.2f, 34.5f, 52.0f };
             for (int c = 0; c < canalRadii.Length; c++)
             {
                 float r = canalRadii[c];
-                float w = c == 0 ? 1.8f : 1.35f;
+                float w = 0.85f;
                 part[Slot.Sprite].Surface(48, 2, true, (u, v) =>
                 {
                     float a = u * Mathf.PI * 2f;
                     float rr = r + (v - 0.5f) * w;
-                    return new Vector3(Mathf.Cos(a) * rr, baseY + 0.5f, Mathf.Sin(a) * rr);
+                    return new Vector3(Mathf.Cos(a) * rr, baseY + 0.45f, Mathf.Sin(a) * rr);
                 }, new Vector3(0f, baseY - 20f, 0f), null, 12f, 1f);
 
-                // Dark carved stone canal embankment flanking each glowing ring.
                 for (int edge = -1; edge <= 1; edge += 2)
                 {
                     var wall = new Vector3[49];
@@ -380,38 +405,42 @@ namespace DarkMarsh
                 }
             }
 
-            // Eight radial bioluminescent aqueduct channels feeding the central glowing ring.
+            // Eight radial bioluminescent aqueduct channels feeding the deep cathedral core.
             for (int s = 0; s < 8; s++)
             {
                 float a = s * (Mathf.PI * 0.25f);
                 Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 Vector3 side = new Vector3(-dir.z, 0f, dir.x);
-                part[Slot.Sprite].Sweep(new[] { dir * 6.5f + Vector3.up * (baseY + 0.55f), dir * 56f + Vector3.up * (baseY + 0.55f) },
-                    new[] { V(0.75f, 0.2f), V(0.75f, 0.2f) }, side, 4, 0.2f);
-                // Monumental vaulted gothic rib arching over the deep radial canal.
+                part[Slot.Sprite].Sweep(new[] { dir * 8.5f + Vector3.up * (baseY + 0.50f), dir * 56f + Vector3.up * (baseY + 0.50f) },
+                    new[] { V(0.38f, 0.16f), V(0.38f, 0.16f) }, side, 4, 0.2f);
                 part[Slot.Stone].Tube(Curve.Through(9,
-                    dir * 10f + Vector3.up * (baseY + 1f),
-                    dir * 24f + Vector3.up * (baseY + 11f),
-                    dir * 42f + Vector3.up * (baseY + 14f),
-                    dir * 58f + Vector3.up * (baseY + 2f)), Curve.Taper(9, 1.1f, 1.8f), 6);
+                    dir * 9.5f + Vector3.up * (baseY + 1f),
+                    dir * 24f + Vector3.up * (baseY + 12f),
+                    dir * 42f + Vector3.up * (baseY + 15f),
+                    dir * 58f + Vector3.up * (baseY + 2f)), Curve.Taper(9, 1.0f, 1.7f), 6);
             }
 
-            // Central abyssal ribbed dome directly under the heart of the Shaft (seen straight down through Layer 1 & 2 gaps!).
-            part[Slot.Stone].Place(new Vector3(0f, baseY - 2f, 0f))
-                .Lathe(16, false, V(5.4f, 0f), V(5.1f, 4.2f), V(3.8f, 8.8f), V(1.6f, 12.2f), V(0.25f, 15.5f));
-            part[Slot.Glass].Place(new Vector3(0f, baseY + 9.2f, 0f))
-                .Lathe(12, false, V(2.4f, -1.2f), V(2.6f, 0f), V(1.8f, 2.2f));
-            part[Slot.Stone].ResetPlace();
-            part[Slot.Glass].ResetPlace();
-
-            // Sixteen outer deep-basin cathedral domes & spires rising through the thickest violet mist.
+            // Monumental dark gothic cruciform basilica & soaring central needle spire rising 36 m out of the abyssal well!
+            // Silhouetted dramatically against the glowing violet plaza below — replaces the bullseye dome with unmistakable architecture!
             var rng = new Rng(9300);
+            BuildCathedralBlock(part, new Vector3(0f, baseY - 2f, 0f), Vector3.forward, 6.5f, 15.5f, 14f, false, rng);
+            BuildCathedralBlock(part, new Vector3(0f, baseY - 2f, 0f), Vector3.right, 6.5f, 15.5f, 14f, false, rng);
+            BuildCathedralSpire(part, new Vector3(0f, baseY + 10.5f, 0f), Vector3.forward, 3.2f, 28f, true, rng);
+            // Four flanking dark needle belfry towers around the central nave crossing.
+            for (int k = 0; k < 4; k++)
+            {
+                float a = (k * 90f + 45f) * Mathf.Deg2Rad;
+                Vector3 tPos = new Vector3(Mathf.Cos(a) * 6.8f, baseY - 1f, Mathf.Sin(a) * 6.8f);
+                BuildCathedralSpire(part, tPos, new Vector3(-Mathf.Cos(a), 0f, -Mathf.Sin(a)), 1.65f, 20f, true, rng);
+            }
+
+            // Sixteen outer deep-basin cathedral roofs & spires rising through the thickest violet mist.
             for (int i = 0; i < 16; i++)
             {
                 float a = (i * 22.5f + 11.25f) * Mathf.Deg2Rad;
                 float r = i % 2 == 0 ? 26.5f : 43.5f;
                 Vector3 at = new Vector3(Mathf.Cos(a) * r, baseY, Mathf.Sin(a) * r);
-                BuildCathedralSpire(part, at, new Vector3(-Mathf.Cos(a), 0f, -Mathf.Sin(a)), rng.Range(2.4f, 3.8f), rng.Range(16f, 26f), true, rng);
+                BuildCathedralSpire(part, at, new Vector3(-Mathf.Cos(a), 0f, -Mathf.Sin(a)), rng.Range(2.4f, 3.8f), rng.Range(18f, 28f), true, rng);
             }
         }
     }

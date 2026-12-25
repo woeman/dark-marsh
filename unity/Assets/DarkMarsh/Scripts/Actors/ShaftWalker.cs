@@ -11,7 +11,7 @@ namespace DarkMarsh
     public sealed class ShaftWalker
     {
         public const float WalkSpeed = 2.75f, RunSpeed = 5.5f, SneakSpeed = 1.7f;
-        public const float JumpSpeed = 5.15f, Gravity = 16.5f;
+        public const float JumpSpeed = 4.75f, Gravity = 18.0f;
         public const float CoyoteTime = 0.16f, JumpBufferTime = 0.14f;
         public const float FallFadeDuration = 2.2f, FallDropThreshold = 11.5f;
 

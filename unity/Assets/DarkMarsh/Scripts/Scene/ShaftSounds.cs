@@ -191,7 +191,7 @@ namespace DarkMarsh
             // Primary hypnotic 16-beat grid across 8 s (120 BPM) + dense interlocking distant micro-hammers.
             for (int beat = 0; beat < 32; beat++)
             {
-                float tBase = beat * (len / 32f);
+                float tBase = (beat + 0.5f) * (len / 32f);
                 // Lead anvil strike on every quarter beat (patient, utterly regular).
                 if (beat % 2 == 0)
                 {

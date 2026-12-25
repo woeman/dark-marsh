@@ -182,18 +182,22 @@ namespace DarkMarsh
             float fromLip = r - rim;
             float broad = Noise.Fbm(x * 0.045f + 22f, z * 0.045f + 22f, 5f);
             float fine = Noise.Fbm(x * 0.24f + 9f, z * 0.24f + 9f, 13f, 3) - 0.5f;
-            // Shallow drowned marsh: mostly -0.35 m to +0.55 m, with dry mossy rises and wet spill channels.
-            float marsh = Mathf.Lerp(-0.38f, 0.85f, Mathf.SmoothStep(0.24f, 0.78f, broad)) + fine * 0.28f;
-            // Dry bank around the hunter spawn and south approach.
+            // Shallow drowned marsh: mostly -0.35 m to +0.55 m, with winding standing water pools reflecting the first grey light.
+            float marsh = Mathf.Lerp(-0.38f, 0.72f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.26f, 0.80f, broad))) + fine * 0.24f;
+            // Carve shallow reflective marsh pools flanking the south flagstone causeway so water gleams around the hunter.
+            float poolL = Mathf.Exp(-((x + 4.8f) * (x + 4.8f) + (z + 21.5f) * (z + 21.5f)) / 24f);
+            float poolR = Mathf.Exp(-((x - 5.2f) * (x - 5.2f) + (z + 22.8f) * (z + 22.8f)) / 28f);
+            marsh -= (poolL + poolR) * 0.42f;
+            // Damp mossy causeway bank around the hunter spawn and south approach.
             float startDist = Mathf.Sqrt((x - Start.x) * (x - Start.x) + (z - Start.z) * (z - Start.z));
-            marsh = Mathf.Lerp(0.42f + fine * 0.14f, marsh, Mathf.SmoothStep(3.5f, 10f, startDist));
+            marsh = Mathf.Lerp(0.28f + fine * 0.12f, marsh, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.5f, 8.5f, startDist)));
             // Gentle stone-and-mud dip right at the lip so thin water runs over the entire ring.
             float southApproach = Mathf.Exp(-Mathf.Pow(Mathf.DeltaAngle(rad * Mathf.Rad2Deg, -90f) / 14f, 2f));
             float lipHeight = Mathf.Lerp(-0.13f, 0.06f, southApproach);
-            float nearLip = Mathf.SmoothStep(0f, 5.2f, fromLip);
+            float nearLip = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 5.2f, fromLip));
             float h = Mathf.Lerp(lipHeight, marsh, nearLip);
-            // Outer raised bog edge beyond walkable 25 m so horizon feels enclosed in marsh.
-            if (r > MarshWalkOuter) h += Mathf.SmoothStep(MarshWalkOuter, MarshVisualOuter, r) * 0.9f;
+            // Gentle outer bog swell beyond walkable 25 m so the flooded marsh fades flat into mist.
+            if (r > MarshWalkOuter) h += Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(MarshWalkOuter, MarshVisualOuter, r)) * 0.85f;
             return h;
         }
 
@@ -390,7 +394,7 @@ namespace DarkMarsh
             if (pos.y > -1.5f)
             {
                 float fromLip = r - RimRadius(rad);
-                return 1f - Mathf.SmoothStep(0.4f, 4.8f, fromLip);
+                return 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((fromLip - 0.4f) / 4.4f));
             }
             if (OnRootBridge(pos) && Mathf.Abs(pos.z) < 13.5f)
             {
@@ -404,7 +408,7 @@ namespace DarkMarsh
                 : Mathf.Abs(pos.y - DoorY) < 2f && pos.z < -10f ? 11.4f
                 : StairInner;
             float fromDrop = r - innerEdge;
-            return 1f - Mathf.SmoothStep(0.3f, 2.7f, fromDrop);
+            return 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((fromDrop - 0.3f) / 2.4f));
         }
 
         /// <summary>Safe wake position on the last visited ledge after falling into the haze.</summary>
@@ -428,17 +432,16 @@ namespace DarkMarsh
         /// <summary>Set wall-climbing route for the lone Shaft crawler (seen primarily by its sweeping orange light).</summary>
         public static Vector3 CrawlerRoutePoint(float t, out Vector3 wallNormal, out Vector3 tangent)
         {
-            // Loops along the Northwest-to-Northeast wall tiers between Y = -7 m and Y = -35 m, tending masonry seams.
+            // Loops cleanly inside the open West-Northwest cathedral bay (-210 deg, strictly between piers at -195 & -225).
             float a = (t - Mathf.Floor(t)) * Mathf.PI * 2f;
-            float deg = -225f + Mathf.Sin(a) * 58f + Mathf.Cos(a * 2f) * 14f;
-            float y = -21f + Mathf.Cos(a) * 12.5f + Mathf.Sin(a * 3f) * 2.2f;
+            float deg = -210f + Mathf.Sin(a) * 9.5f;
+            float y = -24.5f + Mathf.Cos(a) * 5.8f;
             float rad = deg * Mathf.Deg2Rad;
             float r = WallRadius(y, rad) - 0.55f;
             wallNormal = new Vector3(-Mathf.Cos(rad), 0f, -Mathf.Sin(rad)).normalized;
-            // Compute tangent along the route by finite difference.
             float a2 = a + 0.015f;
-            float deg2 = -225f + Mathf.Sin(a2) * 58f + Mathf.Cos(a2 * 2f) * 14f;
-            float y2 = -21f + Mathf.Cos(a2) * 12.5f + Mathf.Sin(a2 * 3f) * 2.2f;
+            float deg2 = -210f + Mathf.Sin(a2) * 9.5f;
+            float y2 = -24.5f + Mathf.Cos(a2) * 5.8f;
             float rad2 = deg2 * Mathf.Deg2Rad;
             float r2 = WallRadius(y2, rad2) - 0.55f;
             Vector3 p0 = new Vector3(Mathf.Cos(rad) * r, y, Mathf.Sin(rad) * r);

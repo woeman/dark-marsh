@@ -9,44 +9,41 @@ namespace DarkMarsh
     /// </summary>
     public static class ShaftLife
     {
-        public const int DropStreamCount = 48;
-        public const int CityLightCount = 84;
+        public const int DropStreamCount = 54;
+        public const int CityLightCount = 120;
 
-        /// <summary>Builds the thin circular ring of marsh water pouring continuously over the 34 m sinkhole lip.</summary>
+        /// <summary>Builds the thin delicate ring of marsh water spilling over the sinkhole lip and breaking into slender streams.</summary>
         public static void BuildWaterLip(Part waterLip)
         {
-            const int slices = 72, rows = 10;
-            // Thin parabolic falling water sheet curling over the uneven coping lip and tapering into mist by Y = -14 m.
+            const int slices = 72, rows = 6;
+            // Short, delicate translucent water lip curling 2.6 m over the stone edge before breaking into fine falling threads!
             waterLip[Slot.Glass].Surface(slices, rows, true, (u, v) =>
             {
                 float rad = u * Mathf.PI * 2f;
-                float deg = rad * Mathf.Rad2Deg;
-                // Part slightly at the South stair entry throat so the player does not wade through a wall of water entering Flight 1.
-                float entryGap = Mathf.Exp(-Mathf.Pow(Mathf.DeltaAngle(deg, -90f) / 11f, 2f));
                 float rim = ShaftMap.RimRadius(rad);
-                float fall = v * v * 15.5f * (1f - entryGap * 0.85f);
-                float inward = Mathf.Lerp(-0.35f, 1.35f, Mathf.Pow(v, 0.62f)) + Mathf.Sin(u * Mathf.PI * 26f + v * 4f) * 0.08f;
+                float wave = 0.65f + 0.35f * Mathf.Sin(u * Mathf.PI * 38f) * Mathf.Cos(u * Mathf.PI * 14f);
+                float fall = v * v * 2.6f * wave;
+                float inward = Mathf.Lerp(-0.25f, 0.72f, Mathf.Pow(v, 0.65f));
                 float r = rim - inward;
-                float y = -0.04f - fall;
-                return new Vector3(Mathf.Cos(rad) * r, y, Mathf.Sin(rad) * r);
+                return new Vector3(Mathf.Cos(rad) * r, -0.02f - fall, Mathf.Sin(rad) * r);
             }, Vector3.zero, p =>
             {
                 float deg = Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg;
-                return Mathf.Abs(Mathf.DeltaAngle(deg, -90f)) > 9f || p.y > -0.6f;
-            }, 18f, 3f);
+                return Mathf.Abs(Mathf.DeltaAngle(deg, -90f)) > 11f;
+            }, 24f, 1.5f);
 
-            // Delicate glistening vertical water threads & spray curtains descending from the lip edges.
+            // Sixty fine glistening water threads pouring over the edge and breaking into spray down the Shaft.
             var rng = new Rng(8100);
-            for (int i = 0; i < 36; i++)
+            for (int i = 0; i < 60; i++)
             {
-                float deg = i * 10f + rng.Signed() * 2.5f;
-                if (Mathf.Abs(Mathf.DeltaAngle(deg, -90f)) < 11f) continue;
+                float deg = i * 6f + rng.Signed() * 2f;
+                if (Mathf.Abs(Mathf.DeltaAngle(deg, -90f)) < 12f) continue;
                 float rad = deg * Mathf.Deg2Rad;
-                float r = ShaftMap.RimRadius(rad) - rng.Range(0.75f, 1.45f);
-                float dropLen = rng.Range(14f, 44f);
-                Vector3 top = new Vector3(Mathf.Cos(rad) * r, -0.4f, Mathf.Sin(rad) * r);
-                Vector3 bot = new Vector3(Mathf.Cos(rad) * (r - 0.55f), -0.4f - dropLen, Mathf.Sin(rad) * (r - 0.55f));
-                waterLip[Slot.Glass].Tube(new[] { top, Vector3.Lerp(top, bot, 0.5f), bot }, new[] { 0.045f, 0.028f, 0.008f }, 4);
+                float r = ShaftMap.RimRadius(rad) - rng.Range(0.55f, 1.15f);
+                float dropLen = rng.Range(10f, 36f);
+                Vector3 top = new Vector3(Mathf.Cos(rad) * r, -0.35f, Mathf.Sin(rad) * r);
+                Vector3 bot = new Vector3(Mathf.Cos(rad) * (r - 0.65f), -0.35f - dropLen, Mathf.Sin(rad) * (r - 0.65f));
+                waterLip[Slot.Glass].Tube(new[] { top, Vector3.Lerp(top, bot, 0.5f), bot }, new[] { 0.026f, 0.014f, 0.005f }, 4);
             }
         }
 
@@ -103,16 +100,16 @@ namespace DarkMarsh
             return flames;
         }
 
-        /// <summary>Builds the 84 ordered moving street-light carriers across the three city depth layers.</summary>
+        /// <summary>Builds the 120 crisp ordered moving street-light carriers across the three city depth layers.</summary>
         public static Part[] BuildCityLights(Rig rig, Part cityRoot)
         {
             var lights = new Part[CityLightCount];
             for (int i = 0; i < CityLightCount; i++)
             {
                 Part l = lights[i] = rig.Add("CityLight " + i, cityRoot, Vector3.zero);
-                // Scale slightly larger in deeper layers so distant moving street lights remain readable from 140 m above.
-                float size = i < 18 ? 0.42f : i < 60 ? 0.54f : 0.68f;
-                l[Slot.Lantern].Blob(Vector3.zero, new Vector3(size, size * 0.7f, size), 0f, 0, 4, 6);
+                // Crisp dainty living processional lanterns (smooth spheres, never chunky glowing hexagons).
+                float size = i < 24 ? 0.24f : i < 84 ? 0.34f : 0.44f;
+                l[Slot.Lantern].Blob(Vector3.zero, new Vector3(size, size * 0.72f, size), 0f, 0, 6, 10);
             }
             return lights;
         }
@@ -120,55 +117,54 @@ namespace DarkMarsh
         /// <summary>Computes the exact position of city processional light index i at simulation street clock t.</summary>
         public static Vector3 CityLightPosition(int index, float streetClock)
         {
-            // Layer 1 (0..17): 18 lights gliding steadily along the three upper sky-viaduct bridges (Y ~ -103.5 m).
-            if (index < 18)
+            // Layer 1 (0..23): 24 lights gliding steadily in pairs along the three upper sky-viaduct bridges (Y ~ -103.5 m).
+            if (index < 24)
             {
-                int bridge = index / 6;
-                int slot = index % 6;
+                int bridge = index / 8;
+                int slot = index % 8;
                 float angle = (bridge == 0 ? 18f : bridge == 1 ? 134f : 252f) * Mathf.Deg2Rad;
                 Vector3 dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
                 Vector3 perp = new Vector3(-dir.z, 0f, dir.x);
                 float offset = bridge == 0 ? 9.5f : bridge == 1 ? -9.5f : 10.2f;
-                float u = ((slot / 6f) + streetClock * 0.018f * (bridge % 2 == 0 ? 1f : -1f)) % 1f;
+                float lane = (slot % 2 == 0 ? 0.85f : -0.85f);
+                float u = ((slot / 8f) + streetClock * 0.018f * (bridge % 2 == 0 ? 1f : -1f)) % 1f;
                 if (u < 0f) u += 1f;
                 float along = Mathf.Lerp(-36f, 36f, u);
-                return dir * along + perp * offset + Vector3.up * (ShaftMap.CityLayer1Y + 2.4f);
+                return dir * along + perp * (offset + lane) + Vector3.up * (ShaftMap.CityLayer1Y + 2.45f);
             }
 
-            // Layer 2 (18..59): 42 lights moving in perfect geometric order along two concentric ring avenues and 6 radiating boulevards.
-            if (index < 60)
+            // Layer 2 (24..83): 60 lights marching in exact geometric cadence along two concentric ring avenues & 6 radiating streets.
+            if (index < 84)
             {
-                int k = index - 18;
-                if (k < 18)
+                int k = index - 24;
+                if (k < 24)
                 {
-                    // Inner circular avenue (r = 12 m), clockwise parade.
-                    float a = (k / 18f + streetClock * 0.012f) * Mathf.PI * 2f;
-                    return new Vector3(Mathf.Cos(a) * 12.2f, ShaftMap.CityLayer2Y + 1.5f, Mathf.Sin(a) * 12.2f);
+                    float a = (k / 24f + streetClock * 0.012f) * Mathf.PI * 2f;
+                    float laneR = 12.2f + (k % 2 == 0 ? 0.6f : -0.6f);
+                    return new Vector3(Mathf.Cos(a) * laneR, ShaftMap.CityLayer2Y + 1.55f, Mathf.Sin(a) * laneR);
                 }
-                if (k < 30)
+                if (k < 42)
                 {
-                    // Outer circular avenue (r = 25.5 m), counter-clockwise parade.
-                    float a = ((k - 18) / 12f - streetClock * 0.0085f) * Mathf.PI * 2f;
-                    return new Vector3(Mathf.Cos(a) * 25.5f, ShaftMap.CityLayer2Y + 1.5f, Mathf.Sin(a) * 25.5f);
+                    float a = ((k - 24) / 18f - streetClock * 0.0085f) * Mathf.PI * 2f;
+                    return new Vector3(Mathf.Cos(a) * 25.5f, ShaftMap.CityLayer2Y + 1.55f, Mathf.Sin(a) * 25.5f);
                 }
-                // Six radiating grand avenues (2 lights per avenue moving steadily inward/outward).
-                int spoke = (k - 30) / 2;
-                int sub = (k - 30) % 2;
+                int spoke = (k - 42) / 3;
+                int sub = (k - 42) % 3;
                 float sa = (spoke * 60f + 30f) * Mathf.Deg2Rad;
-                float u = (sub * 0.5f + streetClock * 0.016f * (spoke % 2 == 0 ? 1f : -1f)) % 1f;
+                float u = (sub / 3f + streetClock * 0.016f * (spoke % 2 == 0 ? 1f : -1f)) % 1f;
                 if (u < 0f) u += 1f;
                 float dist = Mathf.Lerp(9.5f, 44f, u);
-                return new Vector3(Mathf.Cos(sa) * dist, ShaftMap.CityLayer2Y + 1.6f, Mathf.Sin(sa) * dist);
+                return new Vector3(Mathf.Cos(sa) * dist, ShaftMap.CityLayer2Y + 1.65f, Mathf.Sin(sa) * dist);
             }
 
-            // Layer 3 (60..83): 24 distant lights marching along the deep abyssal bioluminescent canals (Y ~ -169 m).
-            int d = index - 60;
-            if (d < 12)
+            // Layer 3 (84..119): 36 distant lights gliding along the deep abyssal bioluminescent canals (Y ~ -169 m).
+            int d = index - 84;
+            if (d < 18)
             {
-                float a = (d / 12f + streetClock * 0.009f) * Mathf.PI * 2f;
+                float a = (d / 18f + streetClock * 0.009f) * Mathf.PI * 2f;
                 return new Vector3(Mathf.Cos(a) * 18.2f, ShaftMap.CityLayer3Y + 2.2f, Mathf.Sin(a) * 18.2f);
             }
-            float a2 = ((d - 12) / 12f - streetClock * 0.0065f) * Mathf.PI * 2f;
+            float a2 = ((d - 18) / 18f - streetClock * 0.0065f) * Mathf.PI * 2f;
             return new Vector3(Mathf.Cos(a2) * 34.5f, ShaftMap.CityLayer3Y + 2.2f, Mathf.Sin(a2) * 34.5f);
         }
 

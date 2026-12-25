@@ -93,25 +93,25 @@ namespace DarkMarsh
         {
             // Clone existing HDRP Lit materials so Hollow materials stay untouched while the Shaft is cold, violet, still.
             coldStoneMat = new Material(Materials.Get(Slot.Stone)) { name = "ShaftColdStone" };
-            coldStoneMat.SetColor("_BaseColor", new Color(0.56f, 0.57f, 0.64f));
-            coldStoneMat.SetFloat("_Smoothness", 0.30f);
+            coldStoneMat.SetColor("_BaseColor", new Color(0.36f, 0.37f, 0.45f));
+            coldStoneMat.SetFloat("_Smoothness", 0.22f);
             HDMaterial.ValidateMaterial(coldStoneMat);
 
             coldGlassMat = new Material(Materials.Get(Slot.Glass)) { name = "ShaftColdWhiteGlass" };
             coldGlassMat.SetColor("_BaseColor", new Color(0.84f, 0.90f, 1.0f));
-            coldGlassMat.SetColor(EmissiveId, new Color(2.4f, 2.85f, 3.8f));
+            coldGlassMat.SetColor(EmissiveId, new Color(2.2f, 2.65f, 3.6f));
             coldGlassMat.SetFloat("_EmissiveExposureWeight", 0f);
             HDMaterial.ValidateMaterial(coldGlassMat);
 
             violetGlowMat = new Material(Materials.Get(Slot.Sprite)) { name = "ShaftVioletBiolum" };
-            violetGlowMat.SetColor("_BaseColor", new Color(0.32f, 0.16f, 0.62f));
-            violetGlowMat.SetColor(EmissiveId, new Color(1.9f, 0.95f, 4.6f));
+            violetGlowMat.SetColor("_BaseColor", new Color(0.26f, 0.12f, 0.52f));
+            violetGlowMat.SetColor(EmissiveId, new Color(1.65f, 0.72f, 4.4f));
             violetGlowMat.SetFloat("_EmissiveExposureWeight", 0f);
             HDMaterial.ValidateMaterial(violetGlowMat);
 
             cityLightMat = new Material(Materials.Get(Slot.Lantern)) { name = "ShaftCityLight" };
-            cityLightMat.SetColor("_BaseColor", new Color(0.88f, 0.84f, 1.0f));
-            cityLightMat.SetColor(EmissiveId, new Color(3.4f, 2.9f, 5.8f));
+            cityLightMat.SetColor("_BaseColor", new Color(0.95f, 0.91f, 1.0f));
+            cityLightMat.SetColor(EmissiveId, new Color(6.4f, 5.4f, 9.8f));
             cityLightMat.SetFloat("_EmissiveExposureWeight", 0f);
             HDMaterial.ValidateMaterial(cityLightMat);
 
@@ -121,7 +121,7 @@ namespace DarkMarsh
             candleFlameMat.SetFloat("_EmissiveExposureWeight", 0f);
             HDMaterial.ValidateMaterial(candleFlameMat);
 
-            waterCurtainMat = Materials.SeeThrough("ShaftWaterCurtain", Texture2D.whiteTexture, new Color(0.68f, 0.74f, 0.92f, 0.36f), 8, true);
+            waterCurtainMat = Materials.SeeThrough("ShaftWaterCurtain", Texture2D.whiteTexture, new Color(0.68f, 0.74f, 0.92f, 0.18f), 8, true);
         }
 
         RigView BuildShaftView(ShaftModel model, Transform parent)
