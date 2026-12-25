@@ -68,7 +68,7 @@ namespace DarkMarsh
                 }
                 return false;
             }
-            if (keys != null && keys.rKey.wasPressedThisFrame) { SetPaused(false); Restart(); }
+            if (keys != null && keys.rKey.wasPressedThisFrame) { SetPaused(false); restartHeld = float.NegativeInfinity; Restart(); }
             else if (mouse != null && mouse.leftButton.wasPressedThisFrame) { SetPaused(false); mouseReady = false; }
             // The key that ended the pause has done its work, so this frame does nothing else.
             return true;
