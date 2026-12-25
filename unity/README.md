@@ -19,7 +19,9 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 |---|---|
 | WASD or left stick | Move |
 | Mouse, IJKL or right stick | Look: J and L turn, I looks up, K looks down |
-| Shift, right trigger or left stick press | Run |
+| Shift, left shoulder button or left stick press | Run |
+| Hold Space, left mouse or right trigger | Draw the bow. Let go to shoot |
+| Q, right mouse or B | Lower the bow without shooting |
 | N | Skip to the next beat |
 | R | Restart |
 | H | Hide or show the controls |
@@ -29,22 +31,33 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 
 1. Follow the drag marks to the black fog. It slows you, swings you off course and turns you back.
 2. Head for the lantern at the stilt camp. The machine rises from the marsh floor, turns its face to you and screams.
-3. Avoid its hammer. Soft mud slows it and chokes its steam.
-4. Its digging wakes the King, and the wooded hill to the north stands up as the sun rises.
-5. The King breaks the machine. Escape east while it turns.
+3. Shoot its three weak points, and avoid its hammer. Soft mud slows it and chokes its steam.
+4. Its digging, or its fall, wakes the King, and the wooded hill to the north stands up as the sun rises.
+5. If the machine is still standing, the King breaks it. Escape east while the King turns.
 6. The King walks away and the fog pulls back with it.
+
+## The bow
+
+A full draw takes a little under a second and lands on the crosshair. A shorter draw falls short and does less damage. The crosshair turns amber over a weak point. You cannot shoot while swimming.
+
+| Weak point | Full-draw arrows | When it breaks |
+|---|---|---|
+| Throat | 2 | No more screaming. Any full-draw hit while the hammer is going up also stops the swing |
+| Furnace, in the belly | 3 | Slower hammer blows |
+| Pipes, on its back | 2 | It walks at about half speed |
+
+Break all three and it falls without the King. Arrows that miss or bounce off can be picked up, and the quiver refills at the camp. Arrows do nothing to the King.
 
 ## What is a stand-in
 
 - All models, textures and sounds are generated in code. None is final art.
-- The hunter carries a bow and a quiver, but cannot shoot yet.
 - There is no crocodile fight, climbing or save.
 
 ## Status
 
-Checked without Unity: every script compiles against the 6000.7.1f1 engine and HDRP 17.7, and a scripted hunter plays the story logic from start to finish. The hunter and the machine were also rendered in a separate viewer with their generated textures, to check their shape and surfaces.
+Checked without Unity: every script compiles against the 6000.7.1f1 engine and HDRP 17.7, and scripted hunters play the story logic from start to finish, some with the bow and some without. The hunter and the machine were also rendered in a separate viewer with their generated textures, to check their shape and surfaces.
 
-Not checked in Unity by the people who wrote this code: the new hunter and machine, the IJKL camera keys, the scream, the lamps and the frame rate. The two models have about 140,000 and 130,000 triangles.
+Not checked in Unity by the people who wrote this code: the new hunter and machine, the IJKL camera keys, the bow and its aiming view, the scream, the lamps and the frame rate. The two models have about 140,000 and 130,000 triangles.
 
 To repeat the compile check:
 

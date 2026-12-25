@@ -317,7 +317,7 @@ One sequence that proves the idea: **the opening of the Hollow, up to the first 
 - A black fog boundary that players understand without being told
 - Light that moves from pale darkness to grey as the player progresses
 - The crocodile fight, with one weapon, one rope trap and one breakable body part
-- One of the [MACHINE-GIANTS], which can be lured into mud
+- One of the [MACHINE-GIANTS], which can be lured into mud and brought down with the bow by breaking its throat, furnace and pipes
 
 **It succeeds if** new players lose in the water, work out why, and win by changing the ground they fight on. They should also turn back at the fog without calling it an invisible wall.
 
