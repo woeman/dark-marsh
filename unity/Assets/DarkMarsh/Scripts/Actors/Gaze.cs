@@ -11,6 +11,9 @@ namespace DarkMarsh
         /// <summary>Crouched in reeds. Nothing can see the hunter.</summary>
         public bool Hidden;
         public bool Loud;
+        /// <summary>Where the player is looking from, which way, and half the width of the picture in degrees.</summary>
+        public Vector3 View;
+        public float ViewYaw, ViewHalf;
     }
 
     /// <summary>

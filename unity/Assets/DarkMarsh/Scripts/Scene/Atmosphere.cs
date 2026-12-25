@@ -164,7 +164,7 @@ namespace DarkMarsh
             return (made, angles);
         }
 
-        public void Tick(float dawn, in FogRing edge)
+        public void Tick(float dawn, in FogRing edge, float dread = 0f)
         {
             ring.localPosition = edge.Centre;
             ring.localScale = new Vector3(edge.Scale, 1f, edge.Scale);

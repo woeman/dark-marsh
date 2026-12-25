@@ -26,6 +26,10 @@ namespace DarkMarsh
             public float Anger, Flinch, Broken;
             /// <summary>0 at rest, 1 raised, 2 landed.</summary>
             public float Strike;
+            /// <summary>1 while a crawler lies folded up in the water with only its candles showing.</summary>
+            public float Folded;
+            /// <summary>1 at the height of a warden's toll, head thrown back and pipes sounding.</summary>
+            public float Toll;
             public bool Empty;
         }
 

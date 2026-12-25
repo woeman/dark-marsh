@@ -47,9 +47,24 @@ namespace DarkMarsh
         {
             new Automaton(AutomatonKind.Crawler, new Vector3(-20f, 0f, -40f), new Vector3(-20f, 0f, -24f)),
             new Automaton(AutomatonKind.Warden, new Vector3(-2f, 0f, -14f), new Vector3(0f, 0f, -28f)),
-            new Automaton(AutomatonKind.Crawler, new Vector3(9f, 0f, -11f), new Vector3(13f, 0f, -24f)),
+            // These two lie in the water on either side of the way, with only their candles showing.
+            new Automaton(AutomatonKind.Crawler, new Vector3(9f, 0f, -14f), new Vector3(13f, 0f, -24f)).Sleeping(),
+            new Automaton(AutomatonKind.Crawler, new Vector3(17f, 0f, -24f), new Vector3(24f, 0f, -26f)).Sleeping(),
             new Automaton(AutomatonKind.Warden, new Vector3(42f, 0f, -11f), new Vector3(43f, 0f, -24f)),
         };
+
+        /// <summary>The weeping statue beside the drag marks.</summary>
+        public readonly Mourner Mourner = new Mourner(new Vector3(-33f, 0f, -38.5f), 20f);
+        /// <summary>How far a warden's toll carries to the other small machines.</summary>
+        public const float TollReach = 32f;
+
+        /// <summary>This frame's tolls, machines rising out of the water, and seconds left of every light being out.</summary>
+        public readonly List<Vector3> Tolls = new List<Vector3>(), Unfolds = new List<Vector3>();
+        public float LightsOut { get; private set; }
+        /// <summary>True for the one frame the giant starts to bend down and search the reeds.</summary>
+        public bool MachinePeered;
+        /// <summary>0 to 1: how much the hunter should feel hunted. Sound, light and the lantern follow it.</summary>
+        public float Dread { get; private set; }
 
         public struct Escape { public Vector3 From; public float Size; }
         /// <summary>Sprites that got out this frame.</summary>
@@ -62,7 +77,8 @@ namespace DarkMarsh
 
         static readonly Vector3[] MachineRoute = { new Vector3(6f, 0f, 10f), new Vector3(14f, 0f, 3f), new Vector3(27f, 0f, 4f), new Vector3(38f, 0f, 0f), new Vector3(27f, 0f, 4f), new Vector3(12f, 0f, 0f), new Vector3(-2f, 0f, -4f) };
         int machineNext;
-        float machinePause, healTimer;
+        float machinePause, healTimer, peerTimer, peerWalk;
+        bool machineHunted;
 
         float hammerTimer, kingTimer, disturbance, safeTimer, screamTimer, staggerTimer, downTimer;
         Vector3 lastHunter;
@@ -167,6 +183,7 @@ namespace DarkMarsh
         public void Hear(Vector3 point, float within)
         {
             foreach (Gaze gaze in Gazes) if (gaze.Open && Distance(gaze.Eye, point) < within) gaze.Hear(point);
+            foreach (Automaton automaton in Automatons) if (automaton.Asleep && Distance(automaton.Position, point) < within * 0.8f) automaton.Wake();
         }
 
         void Watch(float dt, Presence hunter)
@@ -188,8 +205,25 @@ namespace DarkMarsh
             {
                 automaton.Tick(dt, hunter);
                 if (automaton.Landed) Hurt(hunter.Position, automaton.ImpactPoint, 1.5f);
+                if (automaton.Unfolded) { automaton.Unfolded = false; Unfolds.Add(automaton.Position); }
+                if (automaton.Tolled)
+                {
+                    automaton.Tolled = false;
+                    Tolls.Add(automaton.Position);
+                    foreach (Automaton other in Automatons) if (other != automaton && Distance(other.Position, automaton.Position) < TollReach) other.Summon(automaton.Gaze.LastSeen);
+                }
                 if (!automaton.Broke) continue;
+                automaton.Broke = false;
                 Escapes.Add(new Escape { From = automaton.Root + Vector3.up * (automaton.Kind == AutomatonKind.Crawler ? 0.7f : 1.9f), Size = automaton.SpriteSize });
+            }
+
+            Mourner.Tick(dt, hunter, hunter.Hidden && Beat == Beat.TheWayOut);
+            if (Mourner.Landed) Hurt(hunter.Position, hunter.Position, 1f);
+            if (Mourner.Blinked) { Mourner.Blinked = false; LightsOut = 0.4f; }
+            if (Mourner.Broke)
+            {
+                Mourner.Broke = false;
+                Escapes.Add(new Escape { From = Mourner.Root + Vector3.up * 2.3f, Size = MournerModel.SpriteSize });
             }
 
             Notice = 0f;
@@ -202,14 +236,34 @@ namespace DarkMarsh
             }
             healTimer = Hunted || Health >= HunterHealth ? 0f : healTimer + dt;
             if (healTimer > 10f) { healTimer = 0f; Health++; }
+            FeelDread(dt, hunter);
+        }
+
+        void FeelDread(float dt, in Presence hunter)
+        {
+            float dread = 0f;
+            void Near(Vector3 at, float within, float most) => dread = Mathf.Max(dread, most * Mathf.Clamp01(1f - Distance(at, lastHunter) / within));
+            if (Beat != Beat.TheWayOut)
+            {
+                foreach (Automaton automaton in Automatons) if (!automaton.Broken) Near(automaton.Position, 22f, automaton.Asleep ? 0.35f : 0.6f);
+                if (Machine.Rise > 0f && !MachineBroken) Near(MachinePosition, 42f, Machine.Peer > 0.5f ? 1.3f : 0.9f);
+                if (!Mourner.Broken) Near(Mourner.Position, 20f, Mourner.Awake ? 0.8f : 0.5f);
+                dread = Mathf.Max(dread + Mourner.Breath * 0.5f, Hunted ? 0.8f : Notice * 0.7f);
+            }
+            dread = Mathf.Clamp01(dread);
+            Dread = Mathf.MoveTowards(Dread, dread, dt * (dread > Dread ? 0.6f : 0.22f));
         }
 
         public void Tick(float dt, in Presence presence)
         {
             Vector3 hunter = lastHunter = presence.Position;
             HammerLanded = KingLanded = HunterHit = BeatChanged = MachineScreamed = Interrupted = false;
+            MachinePeered = false;
+            LightsOut = Mathf.Max(0f, LightsOut - dt);
             Burst = null;
             Escapes.Clear();
+            Tolls.Clear();
+            Unfolds.Clear();
             BeatTime += dt;
             safeTimer -= dt;
             Machine.Time += dt;
@@ -242,7 +296,11 @@ namespace DarkMarsh
                     }
                     else
                     {
-                        if (MachineGaze.Hunting) MoveMachine(dt, MachineGaze.LastSeen, hunter, MachineGaze.Seeing);
+                        // Losing the hunter is not the end of it: it goes to where they were and looks closer.
+                        if (machineHunted && !MachineGaze.Hunting) { peerTimer = 7f; peerWalk = 9f; }
+                        machineHunted = MachineGaze.Hunting;
+                        if (MachineGaze.Hunting) { peerTimer = 0f; MoveMachine(dt, MachineGaze.LastSeen, hunter, MachineGaze.Seeing); }
+                        else if (peerTimer > 0f && !MachineGaze.Suspicious && !MachineGaze.Curious) PeerIntoReeds(dt);
                         else Patrol(dt);
                         disturbance += dt / 130f + (HammerLanded ? 0.06f : 0f) + Machine.Choked * dt / 40f;
                         // Someone who sneaks past to the way out still sees the hill wake.
@@ -313,6 +371,19 @@ namespace DarkMarsh
             MoveMachine(dt, MachineRoute[machineNext], lastHunter, false, machinePause > 0f ? 0f : 0.62f);
         }
 
+        /// <summary>Walks to where it last saw the hunter, then bends down and moves its open mask slowly over the reeds. Its light is still all it sees.</summary>
+        void PeerIntoReeds(float dt)
+        {
+            peerWalk -= dt;
+            if (peerWalk > 0f && Distance(MachinePosition, MachineGaze.LastSeen) > HammerReach + 1.2f) { MoveMachine(dt, MachineGaze.LastSeen, lastHunter, false, 0.7f); return; }
+            MachinePeered = peerWalk > -99f;
+            peerWalk = -100f;
+            peerTimer -= dt;
+            hammerTimer = 0f;
+            Machine.Hammer = 0f;
+            Machine.StrideAmount = Mathf.MoveTowards(Machine.StrideAmount, 0f, dt * 3f);
+        }
+
         /// <param name="strike">It can see the hunter, so it swings when they are close enough.</param>
         void MoveMachine(float dt, Vector3 goal, Vector3 hunter, bool strike, float speed = 1f)
         {
@@ -359,6 +430,8 @@ namespace DarkMarsh
         /// <summary>The head sweeps while it searches, and locks on once it has seen or heard something.</summary>
         void TurnMask(float dt)
         {
+            bool peering = peerTimer > 0f && peerWalk < -50f && Beat == Beat.TheMarshFloorMoves && !MachineBroken && staggerTimer <= 0f && !MachineGaze.Suspicious && !MachineGaze.Curious;
+            Machine.Peer = Mathf.MoveTowards(Machine.Peer, peering ? 1f : 0f, dt * (peering ? 0.7f : 1.1f));
             float look = Mathf.Sin(Machine.Time * 0.42f) * 26f;
             if (MachineGaze.Suspicious || MachineGaze.Hunting || MachineGaze.Curious)
                 look = Mathf.Clamp(Mathf.DeltaAngle(MachineYaw, Yaw(MachinePosition, MachineGaze.Curious && !MachineGaze.Suspicious ? MachineGaze.Noise : MachineGaze.LastSeen)), -62f, 62f);
@@ -454,6 +527,9 @@ namespace DarkMarsh
             Health = HunterHealth;
             foreach (Gaze gaze in Gazes) gaze.Calm();
             foreach (Automaton automaton in Automatons) automaton.Calm();
+            Mourner.Calm();
+            machineHunted = false;
+            peerTimer = 0f;
             safeTimer = 5f;
             hammerTimer = 0f;
         }

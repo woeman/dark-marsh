@@ -828,6 +828,8 @@ namespace DarkMarsh
             public bool Empty;
             /// <summary>0 while it searches (mask closed), 1 when it is hunting (mask parted).</summary>
             public float Anger;
+            /// <summary>1 when it has lost the hunter and has bent down to put its face to the reeds.</summary>
+            public float Peer;
         }
 
         static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
