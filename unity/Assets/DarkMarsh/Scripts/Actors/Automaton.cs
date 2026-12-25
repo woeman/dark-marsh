@@ -10,14 +10,26 @@ namespace DarkMarsh
         public Vector3 Position;
         public float Yaw, Health;
         public AutomatonModel.Pose Pose;
-        /// <summary>One-frame events.</summary>
-        public bool Landed, Broke;
+        /// <summary>True for one frame.</summary>
+        public bool Landed;
+        /// <summary>Stay true until the story has passed them on, since an arrow can set them between ticks.</summary>
+        public bool Broke, Tolled, Unfolded;
         public Vector3 ImpactPoint;
 
         readonly Vector3[] route;
         readonly float walk, chase, reach, windUp;
         int next;
-        float pause, strike;
+        float pause, strike, toll, tollRest, summoned;
+        bool unfolding;
+        bool rang;
+        Vector3 summons;
+
+        /// <summary>How long a warden stands and tolls before it gives chase. The hunter's head start.</summary>
+        public const float TollTime = 1.3f;
+        const float UnfoldTime = 1.5f, WakeReach = 6f, WakeReachLow = 3.2f;
+
+        /// <summary>Folded up in the water with its light out. It cannot see, but it feels someone come close.</summary>
+        public bool Asleep => Pose.Folded >= 1f && !unfolding;
 
         public bool Broken => Health <= 0f;
         public float SpriteSize => Kind == AutomatonKind.Crawler ? 0.42f : 0.64f;
@@ -41,13 +53,37 @@ namespace DarkMarsh
             Pose.Time = route[0].x;
         }
 
+        /// <summary>Lies in the water with its light out until something wakes it.</summary>
+        public Automaton Sleeping()
+        {
+            Pose.Folded = 1f;
+            Gaze.Open = false;
+            return this;
+        }
+
+        public void Wake()
+        {
+            if (Broken || !Asleep) return;
+            unfolding = Unfolded = true;
+        }
+
+        /// <summary>A warden's toll. The machine wakes and comes to look, but has not seen anything yet.</summary>
+        public void Summon(Vector3 point)
+        {
+            if (Broken) return;
+            Wake();
+            summons = point;
+            summoned = 9f;
+        }
+
         public void Wound(float force, Vector3 from)
         {
             if (Broken) return;
+            Wake();
             Pose.Flinch = 1f;
             Health = Mathf.Max(0f, Health - force);
             if (Health < 0.05f) Health = 0f;
-            strike = 0f;
+            strike = toll = Pose.Toll = 0f;
             Gaze.Hear(from, 5f);
             if (!Broken) return;
             Broke = Pose.Empty = true;
@@ -57,7 +93,7 @@ namespace DarkMarsh
 
         public void Tick(float dt, in Presence hunter)
         {
-            Landed = Broke = false;
+            Landed = false;
             Pose.Flinch = Mathf.MoveTowards(Pose.Flinch, 0f, dt * 2.5f);
             if (Broken)
             {
@@ -65,16 +101,39 @@ namespace DarkMarsh
                 return;
             }
             Pose.Time += dt;
+            if (Pose.Folded > 0f)
+            {
+                Gaze.Eye = Position;
+                if (Asleep && !hunter.Hidden && Gaze.Flat(Position, hunter.Position) < (hunter.Low ? WakeReachLow : WakeReach)) Wake();
+                if (unfolding) Pose.Folded = Mathf.Max(0f, Pose.Folded - dt / UnfoldTime);
+                if (Pose.Folded > 0f) return;
+                unfolding = false;
+                Gaze.Open = true;
+                // It comes up facing whatever woke it.
+                Gaze.Hear(summoned > 0f ? summons : hunter.Position);
+            }
+            tollRest -= dt;
+            summoned = Gaze.Hunting ? 0f : Mathf.Max(0f, summoned - dt);
             Gaze.Eye = Position;
             Gaze.Yaw = Yaw + Pose.Look;
             Gaze.Tick(dt, hunter);
             Pose.Anger = Mathf.MoveTowards(Pose.Anger, Gaze.Hunting ? 1f : 0f, dt * 2f);
 
+            if (Gaze.Found && Kind == AutomatonKind.Warden && tollRest <= 0f) { toll = TollTime; tollRest = 14f; }
             float speed = 0f, look = Mathf.Sin(Pose.Time * 0.7f) * 16f;
-            if (strike > 0f || Gaze.Hunting && Gaze.Seeing && Gaze.Flat(Position, hunter.Position) < reach + 0.3f)
+            if (toll > 0f)
+            {
+                toll = Mathf.Max(0f, toll - dt);
+                float done = 1f - toll / TollTime;
+                Tolled |= done >= 0.4f && !rang;
+                rang = done >= 0.4f && toll > 0f;
+                Pose.Toll = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(done / 0.4f)) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - done) / 0.25f));
+                look = 0f;
+            }
+            else if (strike > 0f || Gaze.Hunting && Gaze.Seeing && Gaze.Flat(Position, hunter.Position) < reach + 0.3f)
             {
                 strike += dt;
-                Pose.Strike = strike < windUp ? strike / windUp : strike < windUp + 0.14f ? 1f + (strike - windUp) / 0.14f : strike < windUp + 0.5f ? 2f : 0f;
+                Pose.Strike = strike < windUp ? strike / windUp : strike < windUp + 0.14f ? 1f + (strike - windUp) / 0.14f : Mathf.Max(0f, 2f - Mathf.Max(0f, strike - windUp - 0.5f) / 0.45f);
                 if (strike >= windUp + 0.14f && strike - dt < windUp + 0.14f)
                 {
                     Landed = true;
@@ -88,6 +147,11 @@ namespace DarkMarsh
                 Yaw = Mathf.MoveTowardsAngle(Yaw, Gaze.YawTo(Position, Gaze.LastSeen), 150f * dt);
                 look = Mathf.Clamp(Mathf.DeltaAngle(Yaw, Gaze.YawTo(Position, Gaze.LastSeen)), -60f, 60f);
                 if (Gaze.Flat(Position, Gaze.LastSeen) > reach * 0.8f) speed = chase;
+            }
+            else if (summoned > 0f && !Gaze.Suspicious && Gaze.Flat(Position, summons) > 3.5f)
+            {
+                Yaw = Mathf.MoveTowardsAngle(Yaw, Gaze.YawTo(Position, summons), 110f * dt);
+                if (Mathf.Abs(Mathf.DeltaAngle(Yaw, Gaze.YawTo(Position, summons))) < 40f) speed = walk * 1.7f;
             }
             else if (Gaze.Curious || Gaze.Suspicious)
             {
@@ -115,7 +179,7 @@ namespace DarkMarsh
 
         public void Calm()
         {
-            strike = Pose.Strike = 0f;
+            strike = Pose.Strike = toll = Pose.Toll = summoned = 0f;
             Gaze.Calm();
         }
     }
@@ -131,18 +195,24 @@ namespace DarkMarsh
         {
             Machine = machine;
             Vector3 cage = model.CageMiddle;
-            bool small = machine.Kind == AutomatonKind.Crawler;
-            Add(model.Body, cage + P(0f, 0f, small ? 0.16f : 0.26f), cage + P(0f, 0f, small ? 0.16f : 0.26f), model.CageRadius * 1.15f, WeakPoint.Cage);
-            Add(model.Head, small ? P(0f, 0.1f, 0f) : P(0f, 0.1f, 0f), small ? P(0f, 0.1f, 0.05f) : P(0f, 0.45f, 0f), small ? 0.2f : 0.28f);
-            Add(model.Body, cage + P(0f, 0f, -0.06f), cage + P(0f, small ? 0f : 0.1f, -0.06f), small ? 0.32f : 0.56f);
-            if (small) return;
+            if (machine.Kind == AutomatonKind.Crawler)
+            {
+                Add(model.Body, cage + P(0f, -0.05f, 0.13f), cage + P(0f, 0.05f, 0.13f), 0.25f, WeakPoint.Cage);
+                Add(model.Head, P(0f, 0.10f, 0.16f), P(0f, 0.20f, 0.16f), 0.13f);
+                Add(model.Body, P(0f, 0.02f, -0.18f), P(0f, 0.12f, -0.18f), 0.27f);
+                return;
+            }
+            // The arch is tall and narrow, so its block is too.
+            Add(model.Body, cage + P(0f, -0.15f, 0.06f), cage + P(0f, 0.14f, 0.06f), 0.27f, WeakPoint.Cage);
+            Add(model.Head, P(0f, 0.12f, 0.06f), P(0f, 0.42f, 0.02f), 0.19f);
+            Add(model.Body, P(0f, 0.35f, -0.10f), P(0f, 0.92f, -0.10f), 0.24f);
             for (int i = 0; i < 2; i++)
             {
-                Add(model.Arms[i], Vector3.zero, P(0f, -0.62f, 0f), 0.24f);
-                Add(model.Forearms[i], Vector3.zero, P(0f, -0.7f, 0f), 0.22f);
+                Add(model.Arms[i], Vector3.zero, model.Forearms[i].RestPosition, 0.09f);
+                Add(model.Forearms[i], Vector3.zero, P(0f, i == 0 ? -1.9f : -0.75f, 0f), 0.09f);
+                Add(model.Legs[i], Vector3.zero, model.Shins[i].RestPosition, 0.12f);
+                Add(model.Shins[i], Vector3.zero, P(0f, -0.75f, 0f), 0.10f);
             }
-            Add(model.Body, P(-0.34f, -0.3f, 0f), P(-0.34f, -1.1f, 0f), 0.24f);
-            Add(model.Body, P(0.34f, -0.3f, 0f), P(0.34f, -1.1f, 0f), 0.24f);
         }
 
         public override bool CanWound(WeakPoint weak) => !Machine.Broken;

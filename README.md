@@ -53,7 +53,7 @@ To preview the design document and art as a website, follow the [local preview s
 - **Design a beast:** copy the template and fill it in.
 
 ```bash
-cp docs/design/beasts/_template.md docs/design/beasts/giant-crocodile.md
+cp docs/design/beasts/_template.md docs/design/beasts/giant-snake.md
 ```
 
 - **Settle an open question:** propose an answer in section 10 of the design document.
@@ -66,21 +66,21 @@ cp docs/design/beasts/_template.md docs/design/beasts/giant-crocodile.md
 ```bash
 git switch main
 git pull
-git switch -c crocodile-design
+git switch -c snake-design
 ```
 
 2. Make one focused change. If it alters how the game works, update the design document too.
 3. Commit with a message that says what changed:
 
 ```bash
-git add docs/design/beasts/giant-crocodile.md
-git commit -m "Add giant crocodile beast design"
+git add docs/design/beasts/giant-snake.md
+git commit -m "Add giant snake beast design"
 ```
 
 4. Push your branch:
 
 ```bash
-git push -u origin crocodile-design
+git push -u origin snake-design
 ```
 
 5. Open a pull request into `main`. Say what changed and why, and include images for visual work.
@@ -99,6 +99,7 @@ unity/               Unity project (HDRP)
   Assets/DarkMarsh/  Scripts and first-open setup
 tools/
   unity-check/       Compiles the scripts without opening Unity
+  playtest/          Plays the story with scripted hunters and renders the models, without Unity
 assets/
   branding/          Title treatment
   art/               Concept art and textures

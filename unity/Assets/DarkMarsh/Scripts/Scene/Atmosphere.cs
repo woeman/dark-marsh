@@ -11,6 +11,10 @@ namespace DarkMarsh
         readonly Exposure exposure;
         readonly GradientSky sky;
         readonly Fog fog;
+        readonly Vignette vignette;
+        readonly FilmGrain grain;
+        readonly ChromaticAberration fringe;
+        readonly ColorAdjustments colours;
         readonly Transform ring;
         readonly Transform[] banks;
         readonly float[] bankAngles;
@@ -62,7 +66,17 @@ namespace DarkMarsh
             var occlusion = profile.Add<ScreenSpaceAmbientOcclusion>();
             occlusion.intensity.Override(1.1f);
             occlusion.radius.Override(3f);
-            profile.Add<Vignette>().intensity.Override(0.26f);
+            // These four belong to dread and are set every frame.
+            vignette = profile.Add<Vignette>();
+            vignette.intensity.overrideState = vignette.smoothness.overrideState = true;
+            grain = profile.Add<FilmGrain>();
+            grain.type.Override(FilmGrainLookup.Medium2);
+            grain.intensity.overrideState = true;
+            grain.response.Override(0.7f);
+            fringe = profile.Add<ChromaticAberration>();
+            fringe.intensity.overrideState = true;
+            colours = profile.Add<ColorAdjustments>();
+            colours.saturation.overrideState = colours.contrast.overrideState = true;
             profile.Add<HDShadowSettings>().maxShadowDistance.Override(140f);
 
             sun = new GameObject("Dawn light").AddComponent<Light>();
@@ -110,6 +124,13 @@ namespace DarkMarsh
             water.SetActive(true);
         }
 
+        /// <summary>1 where the ring passes the way out, 0 away from it. The fog hangs lower there, so the way out can be seen from afar.</summary>
+        static float AtExit(float angle)
+        {
+            float off = Mathf.Abs(Mathf.DeltaAngle(angle * Mathf.Rad2Deg, Mathf.Atan2(MarshMap.WayOut.z, MarshMap.WayOut.x) * Mathf.Rad2Deg));
+            return Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((off - 5f) / 9f));
+        }
+
         /// <summary>
         /// Volumetric banks make the edge soft up close. Torn black curtains behind them keep it solid beyond the range
         /// of the volumetric grid. The curtains ignore the pale mist, which would otherwise wash them grey.
@@ -136,6 +157,8 @@ namespace DarkMarsh
                 bank.AddComponent<LocalVolumetricFog>().parameters = parameters;
                 bank.transform.localEulerAngles = new Vector3(0f, -angle * Mathf.Rad2Deg, 0f);
                 made[i] = bank.transform;
+                // The banks leave a gap at the way out.
+                if (AtExit(angle) > 0.5f) bank.SetActive(false);
             }
             for (int shell = 0; shell < 3; shell++)
             {
@@ -145,10 +168,12 @@ namespace DarkMarsh
                 for (int i = 0; i <= steps; i++)
                 {
                     float angle = i / (float)steps * Mathf.PI * 2f, radius = FogRing.Rest.RadiusAt(angle) + push;
+                    float gap = AtExit(angle);
+                    radius += gap * 9f;
                     var foot = new Vector3(Mathf.Cos(angle) * radius, -4f, Mathf.Sin(angle) * radius);
                     float u = i / (float)steps * 6f + shell * 0.37f;
                     shape.Vertex(foot, new Vector2(u, 0f));
-                    shape.Vertex(foot + Vector3.up * (height + 4f), new Vector2(u, 1f));
+                    shape.Vertex(foot + Vector3.up * (height * (1f - gap * 0.72f) + 4f), new Vector2(u, 1f));
                     if (i == 0) continue;
                     int b = shape.Vertices.Count - 4;
                     shape.Triangle(b, b + 1, b + 2);
@@ -164,7 +189,8 @@ namespace DarkMarsh
             return (made, angles);
         }
 
-        public void Tick(float dawn, in FogRing edge)
+        /// <param name="dread">0 to 1. It closes the picture in and drains it, but never hides a light or a path.</param>
+        public void Tick(float dawn, in FogRing edge, float dread = 0f)
         {
             ring.localPosition = edge.Centre;
             ring.localScale = new Vector3(edge.Scale, 1f, edge.Scale);
@@ -174,15 +200,25 @@ namespace DarkMarsh
                 banks[i].localPosition = point + point.normalized * (8f / edge.Scale) + Vector3.up * 7f;
             }
 
-            if (Mathf.Abs(dawn - shownDawn) < 0.0005f) return;
-            shownDawn = dawn;
-            DawnLight now = Now = DawnLight.At(dawn);
+            bool lightMoved = Mathf.Abs(dawn - shownDawn) >= 0.0005f;
+            if (lightMoved) { shownDawn = dawn; Now = DawnLight.At(dawn); }
+            DawnLight now = Now;
+            // Squared, so it is barely there until something is close.
+            float fear = Mathf.Clamp01(dread);
+            fear *= fear;
+            vignette.intensity.value = Mathf.Lerp(0.26f, 0.46f, fear);
+            vignette.smoothness.value = Mathf.Lerp(0.2f, 0.42f, fear);
+            grain.intensity.value = Mathf.Lerp(0f, 0.55f, fear);
+            fringe.intensity.value = Mathf.Lerp(0f, 0.16f, fear);
+            colours.saturation.value = Mathf.Lerp(0f, -30f, fear);
+            colours.contrast.value = Mathf.Lerp(0f, 8f, fear);
+            fog.meanFreePath.value = now.FogDistance * Mathf.Lerp(1f, 0.8f, fear);
+            if (!lightMoved) return;
             sky.top.value = now.SkyTop;
             sky.middle.value = now.SkyHorizon;
             sky.bottom.value = now.SkyBottom;
             sky.multiplier.value = now.Nits;
             exposure.fixedExposure.value = now.Exposure;
-            fog.meanFreePath.value = now.FogDistance;
             fog.albedo.value = now.Fog;
             sun.color = now.Sun;
             sun.intensity = now.SunStrength * now.Nits * Mathf.PI;

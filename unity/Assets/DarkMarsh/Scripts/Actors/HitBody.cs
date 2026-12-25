@@ -16,6 +16,9 @@ namespace DarkMarsh
 
         protected HitBody(Rig rig, float size, float reach) { this.rig = rig; this.size = size; this.reach = reach; }
 
+        /// <summary>What an arrow that does no harm sounds like when it hits.</summary>
+        public virtual Struck Shell => Struck.Armour;
+
         public abstract bool CanWound(WeakPoint weak);
         public abstract void Wound(WeakPoint weak, float force);
 

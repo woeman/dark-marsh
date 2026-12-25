@@ -28,6 +28,10 @@ namespace DarkMarsh
         public bool Diving { get; private set; }
         /// <summary>One-frame events: a hand hits the water, the hunter goes under, comes up, or comes up gasping.</summary>
         public bool Stroked, WentUnder, CameUp, Gasped;
+        /// <summary>One-frame event: a foot comes down.</summary>
+        public bool Stepped;
+        /// <summary>Where the crocodile's jaws are holding the hunter, if they are.</summary>
+        public Vector3? Held;
 
         public bool Swimming => Depth > MarshMap.SwimDepth;
         /// <summary>Deep enough under that no light reaches.</summary>
@@ -44,7 +48,24 @@ namespace DarkMarsh
             {
                 bool low = Pose.Crouch > 0.6f || Pose.Swim > 0.5f && !Sprinting;
                 bool hidden = Submerged || Pose.Crouch > 0.6f && MarshMap.InReeds(Position);
-                return new Presence { Position = Position, Low = low, Hidden = hidden, Loud = !Submerged && (Speed > 3.2f || Sprinting) || Gasped };
+                return new Presence { Position = Position, Low = low, Stir = Stir, Hidden = hidden, Loud = !Submerged && (Speed > 3.2f || Sprinting) || Gasped };
+            }
+        }
+
+        /// <summary>
+        /// How far away the crocodile feels the hunter, in metres. It does not use sight: a sprint stroke calls it from across
+        /// a pool, a calm swim carries a little way, and a diver or someone keeping still is hard to find.
+        /// </summary>
+        public float Stir
+        {
+            get
+            {
+                float depth = Depth;
+                if (depth < 0.1f) return 0f;
+                if (Gasped || Sprinting) return 24f;
+                if (Submerged) return 3f;
+                if (depth > MarshMap.SwimDepth) return Mathf.Lerp(4f, 11f, Speed / SwimSpeed);
+                return Speed * Mathf.Lerp(1f, 4f, depth / 0.8f);
             }
         }
 
@@ -94,12 +115,12 @@ namespace DarkMarsh
             CameUp = before >= 0.3f && Pose.Dive < 0.3f;
         }
 
-        public void Knock(Vector3 from)
+        public void Knock(Vector3 from, float force = 9f)
         {
             Diving = false;
             Vector3 away = Position - from;
             away.y = 0f;
-            knock = away.normalized * 9f;
+            knock = away.normalized * force;
             Pose.Stagger = 1f;
         }
 
@@ -110,12 +131,14 @@ namespace DarkMarsh
             Position = position;
             velocity = knock = Vector3.zero;
             Breath = 1f;
+            Held = null;
             Diving = Sprinting = Winded = false;
             Pose.Dive = Pose.Sprint = Pose.Stroke = 0f;
         }
 
         public void Tick(float dt, float time, Vector3 wish, bool run, in FogRing ring, bool aiming = false, float aimYaw = 0f, bool sneak = false)
         {
+            if (Held.HasValue) { BeDragged(dt, time); return; }
             float depth = Depth;
             bool swimming = depth > MarshMap.SwimDepth;
             Sprinting = swimming && run && !Diving && !Winded && Pose.Dive < 0.3f && wish.sqrMagnitude > 0.1f;
@@ -141,12 +164,35 @@ namespace DarkMarsh
             // Legs run backwards when the hunter backs away with the bow up.
             float ahead = velocity.x * Mathf.Sin(Yaw * Mathf.Deg2Rad) + velocity.z * Mathf.Cos(Yaw * Mathf.Deg2Rad);
             Pose.Aim = Mathf.MoveTowards(Pose.Aim, aiming ? 1f : 0f, dt * 4.5f);
+            float beat = Footfalls(Pose.Stride);
             Pose.Stride += (ahead < -0.1f ? -dt : dt) * (2.2f + Speed * 1.7f) * Mathf.Clamp01(Speed);
+            Stepped = !swimming && beat != Footfalls(Pose.Stride);
             Pose.Crouch = Mathf.MoveTowards(Pose.Crouch, sneak ? 1f : 0f, dt * 4.5f);
             Pose.Swim = Mathf.MoveTowards(Pose.Swim, swimming ? 1f : 0f, dt * 2.5f);
             Pose.Sprint = Mathf.MoveTowards(Pose.Sprint, Sprinting ? 1f : 0f, dt * 4f);
             Reach(dt);
             Pose.Stagger = Mathf.MoveTowards(Pose.Stagger, 0f, dt * 0.8f);
+        }
+
+        /// <summary>Counts steps. The front foot lands where the thigh is furthest forward.</summary>
+        static float Footfalls(float stride) => Mathf.Floor(stride / Mathf.PI - 0.5f);
+
+        /// <summary>In the crocodile's jaws: pulled along and under, with no say in it.</summary>
+        void BeDragged(float dt, float time)
+        {
+            Stepped = Stroked = CameUp = Gasped = Diving = Sprinting = false;
+            velocity = knock = Vector3.zero;
+            Vector3 next = Vector3.Lerp(Position, Held.Value, 1f - Mathf.Exp(-dt * 12f));
+            bool deep = MarshMap.DepthAt(next) > MarshMap.SwimDepth;
+            Pose.Dive = Mathf.MoveTowards(Pose.Dive, deep ? 1f : 0f, dt * 2.5f);
+            Pose.Swim = Mathf.MoveTowards(Pose.Swim, 1f, dt * 4f);
+            Pose.Sprint = Pose.Aim = Pose.Crouch = Pose.Stroke = 0f;
+            Pose.Stagger = 1f;
+            Pose.Time = time;
+            Pose.Speed = 0f;
+            Breath = Mathf.Max(0.35f, Breath - dt * 0.5f);
+            next.y = Mathf.Max(MarshMap.Floor(next), -MarshMap.SwimDepth) - Sunk;
+            Position = next;
         }
 
         /// <summary>Swings the free arm over. A stroke that has begun is always finished, so the arm never snaps back.</summary>

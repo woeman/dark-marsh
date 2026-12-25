@@ -7,7 +7,7 @@ using UnityEngine.Rendering.HighDefinition;
 namespace DarkMarsh
 {
     /// <summary>Builds the Hollow when Play starts and runs it: input, camera, giants, light and sound.</summary>
-    public sealed class Hollow : MonoBehaviour
+    public sealed partial class Hollow : MonoBehaviour
     {
         [Tooltip("Degrees turned per pixel of mouse movement")]
         [SerializeField] float mouseSensitivity = 0.12f;
@@ -30,6 +30,14 @@ namespace DarkMarsh
         Light[] smallLamps;
         GazeViews gazeViews;
         EscapeViews escapeViews;
+        MournerModel mourner;
+        MournerBody mournerBody;
+        RigView mournerView;
+        Light mournerLamp;
+        Haunting haunting;
+        Ripples ripples;
+        WaterVoice waterVoice;
+        CrocodileView crocodile;
         RigView hunterView, machineView, kingView;
         Atmosphere atmosphere;
         Puffs puffs;
@@ -37,11 +45,12 @@ namespace DarkMarsh
         Camera view;
         Light furnaceLamp, throatLamp, lantern;
         Vector2 keyLook;
-        float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, bubbleTimer, noteTimer = 9f, zoom, aim, hitTimer;
+        float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, bubbleTimer, restartHeld, hurtFlash, noteTimer = 9f, zoom, aim, hitTimer;
         string note;
         Beat announced;
-        bool showHelp = true, mouseReady, sneaking, hunted, toldLights, toldSprites, toldSwim;
+        bool showHelp = true, mouseReady, sneaking, hunted, toldLights, toldSprites, toldMourner, toldSwim;
         GUIStyle style;
+        Texture2D edges;
 
         void Awake()
         {
@@ -55,6 +64,8 @@ namespace DarkMarsh
             gazeViews = new GazeViews(world);
             escapeViews = new EscapeViews(world);
             BuildSmallMachines(world);
+            mournerView = new RigView(mourner = new MournerModel(), world);
+            mournerLamp = AddLamp(mournerView[mourner.Body], mourner.CageMiddle + new Vector3(0f, 0f, mourner.CageRadius * 1.3f), 0f, 8f, new Color(1f, 0.45f, 0.15f));
             kingView = new RigView(king = new KingModel(), world);
             lantern = AddLamp(hunterView[hunter.LanternPart], new Vector3(-0.05f, -0.12f, 0.05f), LanternCandela, 15f, new Color(1f, 0.68f, 0.36f));
             furnaceLamp = AddLamp(machineView[machine.Chest], MachineModel.CageMiddle + new Vector3(0f, 0.06f, 1.18f), FurnaceCandela, 20f, new Color(1f, 0.42f, 0.14f));
@@ -72,8 +83,13 @@ namespace DarkMarsh
             view.farClipPlane = 700f;
 
             atmosphere = new Atmosphere(world);
+            edges = Materials.Edges();
             puffs = new Puffs(220, world);
             sounds = new Sounds(view.transform);
+            haunting = new Haunting(world, view.transform);
+            ripples = new Ripples(72, world);
+            waterVoice = new WaterVoice(view.transform, ripples, puffs);
+            crocodile = new CrocodileView(world, ripples, puffs);
             Restart();
         }
 
@@ -82,21 +98,24 @@ namespace DarkMarsh
             story = new Story();
             motion = new HunterMotion();
             machineBody.Story = story;
-            var targets = new HitBody[smallModels.Length + 1];
+            var targets = new HitBody[smallModels.Length + 2];
             targets[0] = machineBody;
             for (int i = 0; i < smallModels.Length; i++) targets[i + 1] = smallBodies[i] = new AutomatonBody(smallModels[i], story.Automatons[i]);
+            targets[smallModels.Length + 1] = mournerBody = new MournerBody(mourner, story.Mourner);
             archery = new Archery(targets);
+            archery.Include(crocodile.Follow(story.Crocodile));
             gazeViews.Clear();
             escapeViews.Clear();
-            sneaking = hunted = toldLights = toldSprites = toldSwim = false;
+            sneaking = hunted = toldLights = toldSprites = toldMourner = toldSwim = false;
             announced = Beat.SettingOut;
-            aim = hitTimer = 0f;
+            aim = hitTimer = hurtFlash = 0f;
             motion.PlaceAt(MarshMap.Start);
-            yaw = -20f;
+            yaw = -36f;
             pitch = 8f;
             noteTimer = 9f;
             showHelp = true;
             LockCursor(true);
+            if (watching) NewPilot();
             Step(0f);
         }
 
@@ -154,9 +173,18 @@ namespace DarkMarsh
                 smallBodies[i].Place(small.Root, small.Yaw, true);
                 smallViews[i].Root.SetPositionAndRotation(small.Root, Quaternion.Euler(0f, small.Yaw, 0f));
                 smallViews[i].Sync();
-                smallLamps[i].intensity = small.Broken ? 0f : (small.Kind == AutomatonKind.Crawler ? 5f : 11f) * Mathf.Lerp(0.7f, 1.2f, Mathf.PerlinNoise(Time.time * 8f, i * 5f)) * (1f + small.Pose.Anger);
+                // Folded up, only a glint of its candles shows on the water.
+                smallLamps[i].intensity = small.Broken ? 0f : Mathf.Lerp(1f, 0.12f, small.Pose.Folded) * (small.Kind == AutomatonKind.Crawler ? 5f : 11f) * Mathf.Lerp(0.7f, 1.2f, Mathf.PerlinNoise(Time.time * 8f, i * 5f)) * (1f + small.Pose.Anger);
                 gazeViews.Show(small.Gaze, smallBodies[i].FrameOf(model.Head).Point(small.Kind == AutomatonKind.Crawler ? new Vector3(0f, 0.15f, 0.28f) : new Vector3(0f, 0.34f, 0.36f)), dt, Time.time);
             }
+            Mourner statue = story.Mourner;
+            mourner.Apply(statue.Pose);
+            mournerBody.Shooter = motion.Position;
+            mournerBody.Place(statue.Root, statue.Yaw, true);
+            mournerView.Root.SetPositionAndRotation(statue.Root, Quaternion.Euler(0f, statue.Yaw, 0f));
+            mournerView.Sync();
+            // Its fire is low until it starts to breathe.
+            mournerLamp.intensity = statue.Broken ? 0f : Mathf.Lerp(1.2f, 9f, Mathf.Max(statue.Pose.Reach * 0.4f, statue.Breath)) * Mathf.Lerp(0.6f, 1.2f, Mathf.PerlinNoise(Time.time * 9f, 77f));
             gazeViews.Show(story.MachineGaze, machineBody.FrameOf(machine.Head).Point(new Vector3(0f, 0.96f, 0.76f) * MachineModel.Size), dt, Time.time);
         }
 
@@ -201,6 +229,16 @@ namespace DarkMarsh
             Vector3 tracks = MarshMap.TracksEnd * 0.9f;
             tracks.y = MarshMap.Height(tracks.x, tracks.z);
             Place(Props.Tracks(), world, tracks, 40f);
+            Place(Props.DragMarks(), world, Vector3.zero, 0f);
+            for (int i = 0; i < MarshMap.Lamps.Length; i++)
+            {
+                Vector3 foot = MarshMap.Lamps[i];
+                foot.y = MarshMap.Height(foot.x, foot.z);
+                Place(Props.LampPole(i), world, foot, i * 137f);
+                // The two at the way out burn brighter, to be seen from the camp.
+                bool exit = i >= MarshMap.Lamps.Length - 2;
+                AddLamp(world, foot + Quaternion.Euler(0f, i * 137f, 0f) * Props.LampSpot, exit ? 20f : 7f, exit ? 20f : 11f, new Color(1f, 0.66f, 0.34f));
+            }
             AddLamp(world, MarshMap.Camp + Props.LanternSpot + new Vector3(0f, -0.35f, 0f), 22f, 24f, new Color(1f, 0.66f, 0.34f));
         }
 
@@ -213,21 +251,26 @@ namespace DarkMarsh
 
         void Update()
         {
+            if (Menu()) return;
             Keyboard keys = Keyboard.current;
             if (keys != null)
             {
-                if (keys.escapeKey.wasPressedThisFrame) LockCursor(Cursor.lockState != CursorLockMode.Locked);
-                if (keys.hKey.wasPressedThisFrame) showHelp = !showHelp;
+                if (keys.f1Key.wasPressedThisFrame) showHelp = !showHelp;
                 if (keys.cKey.wasPressedThisFrame) GoLow();
-                if (keys.nKey.wasPressedThisFrame) story.Skip();
-                if (keys.rKey.wasPressedThisFrame) { Restart(); return; }
+                // For testing. Out of reach of the camera hand, and not in the help line.
+                if (keys.f9Key.wasPressedThisFrame) story.Skip();
+                // A held key, so a slip of the finger cannot throw the game away.
+                restartHeld = keys.rKey.isPressed ? restartHeld + Time.deltaTime : 0f;
+                if (restartHeld >= 1f) { restartHeld = float.NegativeInfinity; Restart(); return; }
             }
             if (Gamepad.current != null && Gamepad.current.rightStickButton.wasPressedThisFrame) GoLow();
             Mouse mouse = Mouse.current;
             // The click that takes the mouse back is not also a shot.
             if (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) { LockCursor(true); mouseReady = false; }
             if (mouse != null && !mouse.leftButton.isPressed) mouseReady = true;
-            Step(Mathf.Min(Time.deltaTime, 0.05f));
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            Step(dt);
+            if (watching) TickWatching(dt);
         }
 
         /// <summary>One button for getting out of sight: sneak on foot, dive in deep water.</summary>
@@ -243,12 +286,19 @@ namespace DarkMarsh
             ReadInput(dt, out Vector3 wish, out bool run);
             // Running stands the hunter up again.
             if (run && wish.sqrMagnitude > 0.1f) sneaking = false;
+            motion.Held = blackout > 0f ? null : story.Crocodile.Grip;
             motion.Tick(dt, Time.time, blackout > 0f ? Vector3.zero : wish, run, story.Ring, archery.Aiming, Mathf.Atan2(archery.Launch.x, archery.Launch.z) * Mathf.Rad2Deg, sneaking);
+            motion.Position = story.KeepOut(motion.Position);
             Presence presence = motion.Presence;
             // Nothing goes after a hunter who is already down.
-            if (blackout > 0f) presence.Hidden = true;
+            if (blackout > 0f) { presence.Hidden = true; presence.Stir = 0f; }
+            // What is in the picture. The weeping statue only moves outside it.
+            presence.View = view.transform.position;
+            presence.ViewYaw = yaw;
+            presence.ViewHalf = Mathf.Atan(Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad) * view.aspect) * Mathf.Rad2Deg;
             story.Tick(dt, presence);
             PoseMachines(dt);
+            crocodile.Tick(dt, motion.Position);
             ReadBow(out bool hold, out bool cancel);
             archery.Tick(dt, motion.Position, hold, cancel, blackout <= 0f && motion.Pose.Swim < 0.3f && motion.Pose.Stagger < 0.5f, view.transform.position, view.transform.forward, story);
             motion.Pose.Draw = archery.Draw;
@@ -276,12 +326,24 @@ namespace DarkMarsh
             gazeViews.Show(story.KingGaze, kingView[king.Head].TransformPoint(KingModel.EyeOffset + new Vector3(0f, 0f, 3f)), dt, Time.time);
             escapeViews.Tick(dt, puffs);
 
-            atmosphere.Tick(story.Dawn, story.Ring);
+            atmosphere.Tick(story.Dawn, story.Ring, story.Dread);
             MoveCamera(dt);
+            DimLights();
+            haunting.Tick(dt, story, motion.Position, story.Ring.Inside(motion.Position));
             puffs.Tick(dt, view.transform.rotation, atmosphere.Now.Steam);
             float digging = Mathf.Max(story.Machine.Rise > 0f && story.Machine.Rise < 1f ? 0.7f : 0f, story.King.Rise > 0f && story.King.Rise < 1f ? 1f : 0f);
             shake = Mathf.Max(shake, digging * 0.35f);
-            sounds.Tick(dt, story.Ring.Inside(motion.Position), digging, story.Dawn, motion.Pose.Dive);
+            sounds.Tick(dt, story.Ring.Inside(motion.Position), digging, story.Dawn, motion.Pose.Dive, story.Dread);
+        }
+
+        /// <summary>The lantern shrinks as dread rises and burns brighter under the dark water. Every fire goes out for a moment when the statue moves in plain sight.</summary>
+        void DimLights()
+        {
+            bool dark = story.LightsOut > 0f;
+            lantern.intensity = dark ? 0f : LanternCandela * Mathf.Lerp(1f, 4f, motion.Pose.Dive) * Mathf.Lerp(1f, 0.45f + 0.5f * Mathf.PerlinNoise(Time.time * 11f, 3f), story.Dread);
+            if (!dark) return;
+            furnaceLamp.intensity = throatLamp.intensity = mournerLamp.intensity = 0f;
+            foreach (Light lamp in smallLamps) lamp.intensity = 0f;
         }
 
         void ReadInput(float dt, out Vector3 wish, out bool run)
@@ -301,7 +363,7 @@ namespace DarkMarsh
             {
                 var held = new Vector2((keys.lKey.isPressed ? 1f : 0f) - (keys.jKey.isPressed ? 1f : 0f), (keys.iKey.isPressed ? 1f : 0f) - (keys.kKey.isPressed ? 1f : 0f));
                 // A short ease in and out, so tapping a key nudges the view instead of jerking it.
-                keyLook = Vector2.MoveTowards(keyLook, held, dt * 7f);
+                keyLook = Vector2.MoveTowards(keyLook, held, dt * (archery.Aiming && held.sqrMagnitude > 0.1f ? 2.5f : 7f));
                 look += new Vector2(keyLook.x, keyLook.y * 0.7f) * keyLookSpeed * dt;
             }
             if (pad != null)
@@ -311,15 +373,18 @@ namespace DarkMarsh
                 run |= pad.leftStickButton.isPressed || pad.leftShoulder.isPressed;
             }
             // Slower while aiming, so small corrections are easy on keys as well as a mouse.
-            look *= Mathf.Lerp(1f, 0.42f, aim);
+            look *= Mathf.Lerp(1f, 0.42f, aim) * (archery.Marked.HasValue && archery.Aiming ? 0.5f : 1f);
             lookIdle = archery.Aiming || look.sqrMagnitude > 0.01f ? 0f : lookIdle + dt;
             yaw += look.x;
             pitch = Mathf.Clamp(pitch - look.y, -38f, 60f);
             wish = Quaternion.Euler(0f, yaw, 0f) * new Vector3(move.x, 0f, move.y);
+            if (watching) Steer(dt, look.sqrMagnitude > 0.01f, out wish, out run);
         }
 
         void ReadBow(out bool hold, out bool cancel)
         {
+            if (lowerBow) { hold = cancel = true; lowerBow = false; return; }
+            if (watching) { hold = pilot.Hold; cancel = pilot.Cancel; return; }
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
             Gamepad pad = Gamepad.current;
@@ -341,7 +406,9 @@ namespace DarkMarsh
             if (archery.Loosed) sounds.Loose();
             foreach (Strike strike in archery.Strikes)
             {
-                sounds.Land(strike.What, Vector3.Distance(strike.Point, motion.Position));
+                float far = Vector3.Distance(strike.Point, motion.Position);
+                if (strike.What == Struck.Water) { waterVoice.Arrow(strike.Point, far); story.Crocodile.Hear(strike.Point); }
+                else sounds.Land(strike.What, far);
                 if (strike.What != Struck.WeakPoint) story.Hear(strike.Point, 16f);
                 if (strike.What == Struck.WeakPoint) for (int i = 0; i < 5; i++) puffs.Steam(strike.Point, strike.Direction * -2.5f, 0.45f);
                 else if (strike.What != Struck.King) puffs.Spray(strike.Point, strike.What == Struck.Water ? 1f : 0.5f, 4);
@@ -375,12 +442,25 @@ namespace DarkMarsh
                 toldLights = true;
                 Note("Its light is what it sees. Stay out of it, or press C to sneak", 7f);
             }
+            foreach (Vector3 at in story.Unfolds) puffs.Spray(at, 1.8f, 8);
+            foreach (Vector3 at in story.Tolls) shake = Mathf.Max(shake, 0.5f / (1f + Vector3.Distance(at, motion.Position) * 0.1f));
+            if (story.LightsOut > 0f) shake = Mathf.Max(shake, 0.35f);
+            if (story.Mourner.Startled)
+            {
+                shake = Mathf.Max(shake, 0.3f);
+                if (!toldMourner) Note("It only moves when you look away", 6f);
+                toldMourner = true;
+            }
             if (story.Hunted && !hunted) sounds.Alert();
             hunted = story.Hunted;
         }
 
         void ReactToWater(float dt)
         {
+            waterVoice.Tick(dt, motion);
+            ripples.Tick(dt, atmosphere.Now.Steam);
+            shake = Mathf.Max(shake, crocodile.Shake);
+            if (crocodile.News != null) Note(crocodile.News, 5f);
             var surface = new Vector3(motion.Position.x, 0.05f, motion.Position.z);
             Vector3 ahead = Quaternion.Euler(0f, motion.Yaw, 0f) * Vector3.forward;
             if (motion.Swimming && !toldSwim && motion.Pose.Swim > 0.5f)
@@ -388,13 +468,12 @@ namespace DarkMarsh
                 toldSwim = true;
                 if (hitTimer <= 0f) Note("Shift to sprint. C to dive out of sight", 5f);
             }
-            if (motion.Stroked) { sounds.Stroke(); puffs.Spray(surface + ahead * 0.9f, 0.7f, 3); }
-            if (motion.WentUnder) { sounds.Plunge(); puffs.Spray(surface, 1f, 5); }
+            if (motion.Stroked) { puffs.Spray(surface + ahead * 0.9f, 0.7f, 3); }
+            if (motion.WentUnder) { puffs.Spray(surface, 1f, 5); }
             motion.WentUnder = false;
             if (motion.Gasped) sounds.Gasp();
-            if (motion.CameUp) { sounds.Surface(); puffs.Spray(surface, 0.8f, 4); }
-            // The water is too dark to see into, so the lantern burns brighter and bubbles mark the way.
-            lantern.intensity = LanternCandela * Mathf.Lerp(1f, 4f, motion.Pose.Dive);
+            if (motion.CameUp) { puffs.Spray(surface, 0.8f, 4); }
+            // The water is too dark to see into, so bubbles mark the way.
             bubbleTimer -= dt;
             if (!motion.Submerged || bubbleTimer > 0f || dt <= 0f) return;
             bubbleTimer = 0.09f;
@@ -412,6 +491,7 @@ namespace DarkMarsh
         void React(float dt)
         {
             hitTimer -= dt;
+            hurtFlash = Mathf.Max(0f, hurtFlash - dt);
             ReactToArrows();
             ReactToGazes();
             if (story.HammerLanded)
@@ -434,13 +514,18 @@ namespace DarkMarsh
             }
             if (story.HunterHit)
             {
-                motion.Knock(story.ImpactPoint);
+                // The giant's blow throws a hunter right off the camp deck.
+                if (story.DeckStruck) motion.Knock(story.MachinePosition, 17f);
+                else motion.Knock(story.ImpactPoint);
+                sounds.Hurt();
+                hurtFlash = 0.4f;
+                shake = Mathf.Max(shake, 0.7f);
                 sneaking = false;
                 if (story.Health <= 0) blackout = 2.4f;
             }
             if (blackout > 0f && (blackout -= dt) <= 0f)
             {
-                motion.PlaceAt(MarshMap.Camp + new Vector3(-2.4f, 0f, -1f));
+                motion.PlaceAt(story.WakePoint);
                 story.Recover();
                 sneaking = false;
             }
@@ -497,6 +582,8 @@ namespace DarkMarsh
         {
             float unit = Screen.height / 1080f;
             style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            if (paused) { DrawPause(); return; }
+            if (watching) { DrawWatching(); return; }
             void Text(string text, float y, int size, float alpha)
             {
                 style.fontSize = Mathf.RoundToInt(size * unit);
@@ -511,13 +598,19 @@ namespace DarkMarsh
                 GUI.color = new Color(0f, 0f, 0f, Mathf.Clamp01(2.6f - Mathf.Abs(blackout - 1.2f) * 2f));
                 GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                Text("You wake at the camp, half drowned", 495f, 34, 1f);
+                Text(story.Beat > Beat.TheEdge ? "You wake at the camp, half drowned" : "You wake in the shallows, half drowned", 495f, 34, 1f);
                 return;
             }
             void Bar(float x, float y, float width, float height, Color colour)
             {
                 GUI.color = colour;
                 GUI.DrawTexture(new Rect(x, y, width * unit, height * unit), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
+            if (hurtFlash > 0f)
+            {
+                GUI.color = new Color(0.32f, 0.01f, 0.01f, Mathf.Clamp01(hurtFlash / 0.4f) * 0.9f);
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), edges);
                 GUI.color = Color.white;
             }
             float midX = Screen.width * 0.5f, midY = Screen.height * 0.5f;
@@ -536,9 +629,9 @@ namespace DarkMarsh
             {
                 // One plain answer to "can it see me?", above a bar that fills while it makes up its mind.
                 bool hidden = motion.Presence.Hidden;
-                string state = story.Hunted ? "Seen. Run, or break its line of sight" : story.Watched ? "Something is looking at you" : motion.Submerged ? "Hidden under the water" : hidden ? "Hidden in the reeds" : sneaking && !motion.Swimming ? "Sneaking" : null;
+                string state = story.Crocodile.Hunting ? "Something is moving under the water" : story.Hunted ? "Seen. Run, or break its line of sight" : story.Watched ? "Something is looking at you" : motion.Submerged ? "Hidden under the water" : hidden ? "Hidden in the reeds" : sneaking && !motion.Swimming ? "Sneaking" : null;
                 Color colour = story.Hunted ? new Color(1f, 0.22f, 0.12f, 0.95f) : new Color(1f, 0.66f, 0.24f, 0.95f);
-                if (state != null) Text(state, 112f, 26, story.Hunted || story.Watched ? 1f : 0.6f);
+                if (state != null) Text(state, 112f, 26, story.Hunted || story.Watched || story.Crocodile.Hunting ? 1f : 0.6f);
                 if (story.Notice > 0.01f)
                 {
                     Bar(midX - 130f * unit, 196f * unit, 260f, 8f, new Color(0f, 0f, 0f, 0.55f));
@@ -571,7 +664,7 @@ namespace DarkMarsh
             if (archery.Aiming || archery.Quiver < HunterModel.QuiverSize) Text(archery.Quiver == 0 ? "No arrows. Pick some up, or go to the camp" : "Arrows " + archery.Quiver, 815f, 22, 0.8f);
             Text(story.Objective, 900f, 30, Mathf.Clamp01(noteTimer) * 0.6f + 0.4f);
             if (story.Health < Story.HunterHealth) Text(story.Health == 1 ? "Badly hurt" : "Hurt", 850f, 24, 0.9f);
-            if (showHelp) Text("WASD move   Shift run or sprint   C sneak or dive   Mouse or IJKL look   Hold Space or click to draw, let go to shoot   Q cancel   N next beat   R restart   Esc free the mouse   H hide this", 990f, 22, 0.75f);
+            if (showHelp) Text("WASD move   Shift run or sprint   C sneak or dive   Mouse or IJKL look   Hold Space or click to draw, let go to shoot   Q cancel   Hold R to restart   Esc pause   P watch   F1 hide this", 990f, 22, 0.75f);
         }
     }
 }

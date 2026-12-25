@@ -42,11 +42,13 @@ namespace DarkMarsh
         /// <summary>One-frame events.</summary>
         public bool Loosed, DrawBegan, PickedUp;
 
-        readonly HitBody[] targets;
+        readonly List<HitBody> targets;
         float reload, linger, restock;
         bool armed, holding;
 
-        public Archery(params HitBody[] targets) => this.targets = targets;
+        public Archery(params HitBody[] targets) => this.targets = new List<HitBody>(targets);
+
+        public void Include(HitBody target) => targets.Add(target);
 
         HitBody HitAt(Vector3 point, out Part part, out WeakPoint? weak)
         {
@@ -92,7 +94,7 @@ namespace DarkMarsh
 
             // There are always more arrows at the camp, so nobody gets stuck without any.
             restock = Flat(hunter, MarshMap.Camp) < 6.5f && Quiver < HunterModel.QuiverSize ? restock + dt : 0f;
-            if (restock > 0.5f) { restock = 0f; Quiver++; PickedUp = true; }
+            if (restock > 2f) { restock = 0f; Quiver++; PickedUp = true; }
         }
 
         static float Flat(Vector3 a, Vector3 b) => Mathf.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
@@ -166,7 +168,7 @@ namespace DarkMarsh
                         return;
                     }
                     // Armour throws it back. It drops into the marsh and can be picked up again.
-                    if (arrow.Force > 0f) Report(Struck.Armour, arrow);
+                    if (arrow.Force > 0f) Report(target.Shell, arrow);
                     arrow.Force = 0f;
                     arrow.Tip = before - arrow.Direction * 0.3f;
                     arrow.Velocity = arrow.Velocity * -0.08f + Vector3.up * 1.5f;
