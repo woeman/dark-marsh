@@ -60,7 +60,7 @@ namespace DarkMarsh
                 case Slot.Shroud: return L("shroud", 0.16f, 0.12f, 0.135f, 0.12f, 0f, 1.10f, 2f);
                 case Slot.Wax: return L("wax", 0.86f, 0.77f, 0.56f, 0.55f, 0f, 0.75f);
                 case Slot.Glass: return L("glass", 0.16f, 0.10f, 0.06f, 0.88f, 0.12f, 0.9f);
-                case Slot.OldBone: return L("oldbone", 0.80f, 0.74f, 0.61f, 0.34f, 0f, 0.95f);
+                case Slot.OldBone: return L("oldbone", 0.80f, 0.745f, 0.64f, 0.38f, 0f, 1.5f);
                 case Slot.Hide: return L("hide", 0.150f, 0.158f, 0.105f, 0.66f, 0f, 1.5f);
                 case Slot.Belly: return L("hide", 0.40f, 0.37f, 0.26f, 0.6f, 0f, 0.7f);
                 default: return L("plain", 0.05f, 0.04f, 0.03f, 0.8f);
@@ -203,8 +203,11 @@ namespace DarkMarsh
                             float damp = Mathf.Clamp01((rain * 0.65f + broad * 0.35f - 0.48f) * 2.8f);
                             tint = Vector3.Lerp(new Vector3(0.95f, 0.94f, 0.91f), new Vector3(0.68f, 0.74f, 0.66f), damp * 0.55f);
                             tint = Vector3.Lerp(tint, new Vector3(0.45f, 0.43f, 0.40f), mortar * 0.75f);
-                            height = Mathf.Clamp01(0.78f - mortar * 0.52f - stonePit * 0.25f + (grit - 0.5f) * 0.2f + (chisel - 0.5f) * 0.06f);
-                            shade = (0.64f + blockTone * 0.24f + grit * 0.18f - stonePit * 0.25f - damp * 0.18f) * (1f - mortar * 0.58f);
+                            // Long dark cracks, soot, and pale lime where water has run for centuries.
+                            float split = Mathf.Pow(1f - Mathf.Abs(Noise.Tiling(u * 7f + mid * 0.5f, v * 5f, 7, 28) - 0.5f) * 2f, 26f), lime = Mathf.Clamp01((Noise.Tiling(u * 30f, v * 3f, 30, 29) - 0.66f) * 4f);
+                            tint = Vector3.Lerp(tint, new Vector3(1.12f, 1.12f, 1.05f), lime * 0.7f);
+                            height = Mathf.Clamp01(0.78f - split * 0.5f - mortar * 0.52f - stonePit * 0.25f + (grit - 0.5f) * 0.2f + (chisel - 0.5f) * 0.06f);
+                            shade = (0.64f + blockTone * 0.24f + grit * 0.18f - stonePit * 0.25f - damp * 0.24f + lime * 0.22f) * (1f - split * 0.7f) * (1f - mortar * 0.58f);
                             break;
                         case "gilt":
                             // Antique hammered cathedral gold leaf: organic beaten relief, subtle gothic rib fluting and blackened patina crevices.
@@ -271,10 +274,10 @@ namespace DarkMarsh
                             float crackB = 1f - Mathf.Abs(Noise.Tiling(u * 10f + broad * 0.35f, v * 3f, 10, 51) - 0.5f) * 2f;
                             float fissure = Mathf.Pow(crackB, 22f);
                             float stain = Mathf.SmoothStep(0.32f, 0.82f, broad * 0.65f + mid * 0.35f);
-                            tint = Vector3.Lerp(new Vector3(1.0f, 0.96f, 0.89f), new Vector3(0.74f, 0.64f, 0.49f), stain * 0.58f);
-                            tint = Vector3.Lerp(tint, new Vector3(0.42f, 0.34f, 0.25f), fissure * 0.42f);
+                            tint = Vector3.Lerp(new Vector3(1.0f, 0.96f, 0.89f), new Vector3(0.46f, 0.36f, 0.25f), stain * 0.85f);
+                            tint = Vector3.Lerp(tint, new Vector3(0.12f, 0.085f, 0.06f), fissure * 0.8f);
                             height = Mathf.Clamp01(0.64f + (grainB - 0.5f) * 0.12f - fissure * 0.28f - fine * 0.06f);
-                            shade = 0.80f + grainB * 0.16f - stain * 0.14f - fissure * 0.24f;
+                            shade = 0.74f + grainB * 0.24f - stain * 0.2f - fissure * 0.3f;
                             break;
                     }
                     heights[y * size + x] = height;
