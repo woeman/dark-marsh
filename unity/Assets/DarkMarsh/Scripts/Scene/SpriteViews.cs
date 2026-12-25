@@ -217,6 +217,12 @@ namespace DarkMarsh
             public float Angle, Radius, Height, Speed, Spin, Scale, Seed;
         }
 
+        sealed class Moth
+        {
+            public Transform Root, LeftWing, RightWing;
+            public float Angle, OuterRadius, InnerRadius, Radius, Height, TargetHeight, OrbitSpeed, FlapRate, Phase, Scale;
+        }
+
         sealed class WaterRing
         {
             public Transform Node;
@@ -256,6 +262,7 @@ namespace DarkMarsh
             public Transform[] BowReeds;
             public Vector3[] BowReedDirs;
             public AshFleck[] Ash;
+            public Moth[] Moths;
             public WaterRing[] Rings;
             public int NextRing;
             public float ColumnOpen;
@@ -264,6 +271,7 @@ namespace DarkMarsh
         const float HandprintLife = 10f;
         const int MaxHandprints = 24;
         const int AshCount = 32;
+        const int MothCount = 18;
         const int BowReedCount = 14;
         const int ColumnRingCount = 5;
 
@@ -308,8 +316,8 @@ namespace DarkMarsh
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         readonly Rng rng = new Rng(907);
 
-        readonly Mesh beamInnerMesh, beamOuterMesh, haloMesh, ashMesh, reedMesh, ringMesh, handprintMesh;
-        readonly Material beamMat, haloMat, ashMat, ringMat, handprintMat;
+        readonly Mesh beamInnerMesh, beamOuterMesh, haloMesh, ashMesh, reedMesh, ringMesh, handprintMesh, mothBodyMesh, mothWingLeftMesh, mothWingRightMesh;
+        readonly Material beamMat, haloMat, ashMat, ringMat, handprintMat, mothMat;
         readonly AudioClip burstClip, risingClip, spitefulClip;
         int nextHandprint;
         bool seenAnyTreeCache;
@@ -339,12 +347,16 @@ namespace DarkMarsh
             reedMesh = RigView.ToMesh(BuildBowingReedClump());
             ringMesh = RigView.ToMesh(new Shape().Card(Vector3.zero, Vector3.right, Vector3.forward));
             handprintMesh = RigView.ToMesh(new Shape().Card(Vector3.zero, Vector3.right * 0.22f, Vector3.up * 0.28f));
+            mothBodyMesh = RigView.ToMesh(BuildMothBodyShape());
+            mothWingLeftMesh = RigView.ToMesh(BuildMothWingShape(-1f));
+            mothWingRightMesh = RigView.ToMesh(BuildMothWingShape(1f));
 
             beamMat = Materials.SeeThrough("Rising beam", BeamTexture(), new Color(1f, 0.93f, 0.70f, 0.42f), 14, true);
             haloMat = Materials.SeeThrough("Burst flash", HaloTexture(), new Color(1f, 0.52f, 0.14f, 0.85f), 22, true);
             ashMat = Materials.GlowLit("Rising ash", new Color(1f, 0.94f, 0.72f), new Color(7.5f, 5.8f, 2.6f));
             ringMat = Materials.SeeThrough("Rising ring", RingTexture(), new Color(1f, 0.93f, 0.74f, 0.55f), 6, true);
             handprintMat = Materials.SeeThrough("Burning handprint", HandprintTexture(), new Color(1f, 0.35f, 0.08f, 0.95f), 16, true);
+            mothMat = Materials.GlowLit("Rising moth", new Color(0.92f, 0.87f, 0.74f), new Color(0.55f, 0.45f, 0.24f), 0.15f, true);
 
             burstClip = MakeClip("Sprite burst", SpriteVoices.BurstFlash());
             risingClip = MakeClip("Sprite rising choir", SpriteVoices.RisingChoir());
@@ -773,6 +785,48 @@ namespace DarkMarsh
                 };
             }
 
+            // Pale marsh moths drawn in from the dark reeds to flutter up the golden light column.
+            entry.Moths = new Moth[MothCount];
+            for (int i = 0; i < MothCount; i++)
+            {
+                var mothGo = new GameObject("Marsh moth " + (i + 1));
+                mothGo.transform.SetParent(col, false);
+                mothGo.AddComponent<MeshFilter>().sharedMesh = mothBodyMesh;
+                var bmr = mothGo.AddComponent<MeshRenderer>();
+                bmr.sharedMaterial = mothMat;
+                bmr.shadowCastingMode = ShadowCastingMode.Off;
+
+                Transform MakeWing(string wName, Mesh mesh)
+                {
+                    var w = new GameObject(wName);
+                    w.transform.SetParent(mothGo.transform, false);
+                    w.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var wmr = w.AddComponent<MeshRenderer>();
+                    wmr.sharedMaterial = mothMat;
+                    wmr.shadowCastingMode = ShadowCastingMode.Off;
+                    return w.transform;
+                }
+
+                float outerR = rng.Range(5.2f, 10.8f);
+                float startH = rng.Range(0.55f, 2.2f);
+                entry.Moths[i] = new Moth
+                {
+                    Root = mothGo.transform,
+                    LeftWing = MakeWing("Left wing", mothWingLeftMesh),
+                    RightWing = MakeWing("Right wing", mothWingRightMesh),
+                    Angle = rng.Range(0f, Mathf.PI * 2f),
+                    OuterRadius = outerR,
+                    InnerRadius = rng.Range(0.45f, 1.85f),
+                    Radius = outerR,
+                    Height = startH,
+                    TargetHeight = rng.Range(1.4f, 6.2f),
+                    OrbitSpeed = (i % 2 == 0 ? 1f : -1f) * rng.Range(0.65f, 1.55f),
+                    FlapRate = rng.Range(11f, 16.5f),
+                    Phase = rng.Range(0f, Mathf.PI * 2f),
+                    Scale = rng.Range(0.75f, 1.35f)
+                };
+            }
+
             // Expanding luminous rings on the water surface beneath the column.
             entry.Rings = new WaterRing[ColumnRingCount];
             for (int i = 0; i < ColumnRingCount; i++)
@@ -837,6 +891,30 @@ namespace DarkMarsh
                 float vis = Mathf.Clamp01(hNorm * 6f) * Mathf.Clamp01((1f - hNorm) * 4f) * open;
                 f.Node.localScale = Vector3.one * (f.Scale * Mathf.Max(0.01f, vis));
                 f.Renderer.enabled = vis > 0.03f;
+            }
+
+            // Marsh moths spiral inward from the dark perimeter and flutter upward inside the golden light column.
+            for (int i = 0; i < entry.Moths.Length; i++)
+            {
+                Moth m = entry.Moths[i];
+                bool show = open > 0.04f;
+                if (m.Root.gameObject.activeSelf != show) m.Root.gameObject.SetActive(show);
+                if (!show) continue;
+                float drawIn = Mathf.Clamp01(entry.AscendTime / 3.8f);
+                float targetR = Mathf.Lerp(m.OuterRadius, m.InnerRadius, SmoothRange(0f, 1f, drawIn)) + Mathf.Sin(fs.Age * 2.1f + m.Phase) * 0.25f;
+                m.Radius = dt > 0f ? Mathf.Lerp(m.Radius, targetR, 1f - Mathf.Exp(-dt * 1.4f)) : targetR;
+                m.Angle += m.OrbitSpeed * dt;
+                float wantH = Mathf.Lerp(m.Height, m.TargetHeight + Mathf.Sin(fs.Age * 1.3f + m.Phase) * 0.55f, Mathf.Clamp01(dt * 0.65f));
+                m.Height = dt > 0f ? wantH : Mathf.Lerp(m.Height, m.TargetHeight, drawIn);
+                float flutterY = Mathf.Sin(fs.Age * 5.2f + m.Phase) * 0.08f;
+                Vector3 pos = new Vector3(Mathf.Cos(m.Angle) * m.Radius, m.Height + flutterY, Mathf.Sin(m.Angle) * m.Radius);
+                float yaw = (-m.Angle * Mathf.Rad2Deg) + (m.OrbitSpeed >= 0f ? 0f : 180f);
+                m.Root.localPosition = pos;
+                m.Root.localEulerAngles = new Vector3(Mathf.Sin(fs.Age * 3.1f + m.Phase) * 14f - 10f, yaw, Mathf.Sin(fs.Age * 2.7f + m.Phase) * 18f);
+                m.Root.localScale = Vector3.one * (m.Scale * Mathf.Clamp01(open * 1.6f));
+                float flap = Mathf.Sin(fs.Age * m.FlapRate * Mathf.PI * 2f + m.Phase) * 54f;
+                m.LeftWing.localEulerAngles = new Vector3(0f, 0f, flap);
+                m.RightWing.localEulerAngles = new Vector3(0f, 0f, -flap);
             }
 
             // Rings spread steadily outward on the water surface.
@@ -1004,6 +1082,25 @@ namespace DarkMarsh
         {
             var s = new Shape();
             s.Blade(Vector3.zero, new Vector3(0.010f, 0f, 0.005f), 0.052f, 0.011f, 0.4f);
+            return s;
+        }
+
+        static Shape BuildMothBodyShape()
+        {
+            var s = new Shape();
+            s.Sweep(new[] { new Vector3(0f, 0f, -0.028f), Vector3.zero, new Vector3(0f, 0.002f, 0.024f) },
+                new[] { new Vector2(0.004f, 0.004f), new Vector2(0.008f, 0.007f), new Vector2(0.005f, 0.005f) },
+                Vector3.right, 6, 1f);
+            return s;
+        }
+
+        /// <summary>Sculpted pale lunar marsh moth wing (forewing + trailing hindwing) hinged at the thorax.</summary>
+        static Shape BuildMothWingShape(float side)
+        {
+            var s = new Shape();
+            // Swept forewing + graceful lower hindwing lobe.
+            s.Leaf(new Vector3(side * 0.004f, 0f, 0.006f), new Vector3(side * 0.94f, 0.14f, 0.30f), Vector3.up, 0.088f, 0.054f, 0.08f);
+            s.Leaf(new Vector3(side * 0.004f, 0f, -0.008f), new Vector3(side * 0.72f, -0.05f, -0.68f), Vector3.up, 0.068f, 0.042f, -0.06f);
             return s;
         }
 
