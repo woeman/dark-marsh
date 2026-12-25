@@ -378,7 +378,7 @@ namespace DarkMarsh
             if (Machine.Broken >= 0.55f && !Machine.Empty)
             {
                 Machine.Empty = true;
-                Escapes.Add(new Escape { From = MachineRoot + Forward(MachineYaw) * 1.6f + Vector3.up * 4.2f, Size = MachineModel.SpriteSize * MachineModel.Size });
+                Escapes.Add(new Escape { From = MachineRoot + Forward(MachineYaw) * 1.8f + Vector3.up * 4.6f, Size = MachineModel.SpriteSize * MachineModel.Size });
             }
             Machine.StrideAmount = 0f;
             Machine.Hammer = 0f;

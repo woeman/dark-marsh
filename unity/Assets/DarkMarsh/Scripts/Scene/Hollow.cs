@@ -57,8 +57,8 @@ namespace DarkMarsh
             BuildSmallMachines(world);
             kingView = new RigView(king = new KingModel(), world);
             AddLamp(hunterView[hunter.LanternPart], new Vector3(-0.05f, -0.12f, 0.05f), 7f, 15f, new Color(1f, 0.68f, 0.36f));
-            furnaceLamp = AddLamp(machineView[machine.Chest], MachineModel.CageMiddle + new Vector3(0f, 0f, 0.95f), FurnaceCandela, 20f, new Color(1f, 0.42f, 0.14f));
-            throatLamp = AddLamp(machineView[machine.Head], new Vector3(0f, 0.1f, 0.85f), 0f, 9f, new Color(1f, 0.45f, 0.16f));
+            furnaceLamp = AddLamp(machineView[machine.Chest], MachineModel.CageMiddle + new Vector3(0f, 0.06f, 1.18f), FurnaceCandela, 20f, new Color(1f, 0.42f, 0.14f));
+            throatLamp = AddLamp(machineView[machine.Head], new Vector3(0f, 0.36f, 0.88f), 0f, 9f, new Color(1f, 0.45f, 0.16f));
             AddLamp(kingView[king.Head], KingModel.EyeOffset + new Vector3(0f, 0f, 4f), 500f, 40f, new Color(1f, 0.55f, 0.16f));
 
             view = Camera.main;
@@ -155,9 +155,9 @@ namespace DarkMarsh
                 smallViews[i].Root.SetPositionAndRotation(small.Root, Quaternion.Euler(0f, small.Yaw, 0f));
                 smallViews[i].Sync();
                 smallLamps[i].intensity = small.Broken ? 0f : (small.Kind == AutomatonKind.Crawler ? 5f : 11f) * Mathf.Lerp(0.7f, 1.2f, Mathf.PerlinNoise(Time.time * 8f, i * 5f)) * (1f + small.Pose.Anger);
-                gazeViews.Show(small.Gaze, smallBodies[i].FrameOf(model.Head).Point(small.Kind == AutomatonKind.Crawler ? new Vector3(0f, 0.1f, 0.3f) : new Vector3(0f, 0.31f, 0.4f)), dt, Time.time);
+                gazeViews.Show(small.Gaze, smallBodies[i].FrameOf(model.Head).Point(small.Kind == AutomatonKind.Crawler ? new Vector3(0f, 0.15f, 0.28f) : new Vector3(0f, 0.34f, 0.36f)), dt, Time.time);
             }
-            gazeViews.Show(story.MachineGaze, machineBody.FrameOf(machine.Head).Point(new Vector3(0f, 0.75f, 0.75f) * MachineModel.Size), dt, Time.time);
+            gazeViews.Show(story.MachineGaze, machineBody.FrameOf(machine.Head).Point(new Vector3(0f, 0.96f, 0.76f) * MachineModel.Size), dt, Time.time);
         }
 
         static void BuildMarsh(Transform world)
@@ -385,7 +385,7 @@ namespace DarkMarsh
             if (story.HammerLanded)
             {
                 float distance = Vector3.Distance(story.ImpactPoint, motion.Position);
-                sounds.Hammer(distance);
+                sounds.Bell(distance);
                 puffs.Spray(story.ImpactPoint, 3f, 12);
                 shake = Mathf.Max(shake, 1f / (1f + distance * 0.12f));
             }

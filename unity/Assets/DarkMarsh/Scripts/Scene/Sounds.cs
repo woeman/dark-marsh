@@ -8,7 +8,7 @@ namespace DarkMarsh
     {
         const int Rate = 44100;
         readonly AudioSource insects, water, rumble, silence, shots;
-        readonly AudioClip hammer, slam, groan, scream, creak, loose, clang, thunk, pierce, burst, alert, escape;
+        readonly AudioClip hammer, bell, slam, groan, scream, creak, loose, clang, thunk, pierce, burst, alert, escape;
 
         public Sounds(Transform listener)
         {
@@ -36,6 +36,19 @@ namespace DarkMarsh
             silence = Loop("Fog hum", Clip("Fog hum", 4f, (t, i) => Mathf.Sin(t * 2f * Mathf.PI * 46f) * 0.16f + Mathf.Sin(t * 2f * Mathf.PI * 46.5f) * 0.16f));
             shots = listener.gameObject.AddComponent<AudioSource>();
             hammer = Clip("Hammer", 1.2f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (52f + 90f * Mathf.Exp(-t * 22f))) + Mathf.Sin(t * 2f * Mathf.PI * 613f) * 0.25f * Mathf.Exp(-t * 7f) + rng.Signed() * 0.35f * Mathf.Exp(-t * 14f)) * Mathf.Exp(-t * 5f) * 0.7f);
+            // Cracked cathedral siege bell: heavy impact thud layered with detuned minor-third bronze partials that beat and ring across the marsh.
+            bell = Clip("Bell toll", 3.8f, (t, i) =>
+            {
+                float thud = (Mathf.Sin(t * 2f * Mathf.PI * (46f + 85f * Mathf.Exp(-t * 20f))) + rng.Signed() * 0.32f * Mathf.Exp(-t * 18f)) * Mathf.Exp(-t * 5.5f) * 0.55f;
+                float f0 = 92f;
+                float ring = Mathf.Sin(t * 2f * Mathf.PI * f0) * 0.34f * Mathf.Exp(-t * 0.75f)
+                    + Mathf.Sin(t * 2f * Mathf.PI * (f0 * 2.00f)) * 0.28f * Mathf.Exp(-t * 0.95f)
+                    + Mathf.Sin(t * 2f * Mathf.PI * (f0 * 2.025f)) * 0.20f * Mathf.Exp(-t * 1.05f)
+                    + Mathf.Sin(t * 2f * Mathf.PI * (f0 * 2.41f)) * 0.22f * Mathf.Exp(-t * 1.25f)
+                    + Mathf.Sin(t * 2f * Mathf.PI * (f0 * 3.06f)) * 0.14f * Mathf.Exp(-t * 1.65f)
+                    + Mathf.Sin(t * 2f * Mathf.PI * (f0 * 4.13f)) * 0.11f * Mathf.Exp(-t * 2.2f);
+                return (thud + ring * 0.65f) * Mathf.Clamp01((3.8f - t) * 2.5f);
+            });
             float body = 0f;
             slam = Clip("Slam", 2.4f, (t, i) => ((body += (rng.Signed() - body) * 0.05f) * 2.4f + Mathf.Sin(t * 2f * Mathf.PI * (28f + 40f * Mathf.Exp(-t * 9f)))) * Mathf.Exp(-t * 2.2f) * 0.8f);
             // Torn metal: sliding tones that never agree, over a low growl.
@@ -77,6 +90,7 @@ namespace DarkMarsh
         }
 
         public void Hammer(float distance) => shots.PlayOneShot(hammer, 1f / (1f + distance * 0.05f));
+        public void Bell(float distance) => shots.PlayOneShot(bell, 1f / (1f + distance * 0.035f));
         public void Slam() => shots.PlayOneShot(slam, 1f);
         public void Scream(float distance) => shots.PlayOneShot(scream, 1f / (1f + distance * 0.02f));
         public void Creak() => shots.PlayOneShot(creak, 0.45f);
