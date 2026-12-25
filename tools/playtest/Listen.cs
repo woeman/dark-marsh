@@ -15,6 +15,7 @@ static class Listen
         ("dread-drone", true, Voices.DreadDrone), ("heartbeat", false, Voices.Heartbeat),
         ("step-ankle", false, () => WaterWaves.ShallowStep(0)), ("step-wading", false, () => WaterWaves.WadeStep(0)), ("step-deep", false, () => WaterWaves.DeepStep(0)),
         ("water-splash", false, () => WaterWaves.Splash(0)), ("water-plop", false, () => WaterWaves.Plop(0)), ("water-lap", false, () => WaterWaves.Lap(0)),
+        ("water-stroke", false, () => WaterWaves.Stroke(0)), ("water-plunge", false, WaterWaves.Plunge), ("water-undertow", true, WaterWaves.Undertow),
         ("croc-bellow", false, WaterWaves.Bellow), ("croc-hiss", false, () => WaterWaves.Hiss(Crocodile.CoilTime)), ("croc-jaws", false, WaterWaves.Snap),
     };
 

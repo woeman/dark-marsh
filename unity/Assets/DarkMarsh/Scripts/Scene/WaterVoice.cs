@@ -10,8 +10,8 @@ namespace DarkMarsh
         const float Ankle = 0.3f, Waist = 0.8f;
         const int Takes = 4;
 
-        readonly AudioSource near;
-        readonly AudioClip[] shallow, wade, deep, splash, plop, lap;
+        readonly AudioSource near, undertow;
+        readonly AudioClip[] shallow, wade, deep, splash, plop, lap, stroke, plunge;
         readonly Ripples ripples;
         readonly Puffs puffs;
         int take;
@@ -30,6 +30,14 @@ namespace DarkMarsh
             splash = Clips("Splash", 2, WaterWaves.Splash);
             plop = Clips("Plop", 3, WaterWaves.Plop);
             lap = Clips("Lapping", 3, WaterWaves.Lap);
+            stroke = Clips("Stroke", 3, WaterWaves.Stroke);
+            plunge = new[] { Clip("Going under", WaterWaves.Plunge()) };
+            undertow = listener.gameObject.AddComponent<AudioSource>();
+            undertow.clip = Clip("Undertow", WaterWaves.Undertow());
+            undertow.spatialBlend = 0f;
+            undertow.loop = true;
+            undertow.volume = 0f;
+            undertow.Play();
         }
 
         public static AudioClip Clip(string name, float[] samples)
@@ -68,6 +76,9 @@ namespace DarkMarsh
             float depth = motion.Depth, pace = Mathf.Clamp01(motion.Speed / HunterMotion.RunSpeed), fall = height - motion.Position.y;
             height = motion.Position.y;
             if (dt <= 0f) return;
+            // The deeper the hunter stands, the more of the marsh can be heard under them.
+            float below = motion.Position.y < 0f ? Mathf.InverseLerp(Ankle, 2.5f, depth) * 0.4f + motion.Pose.Dive * 0.35f : 0f;
+            undertow.volume = Mathf.MoveTowards(undertow.volume, below, dt * 0.4f);
             var surface = new Vector3(motion.Position.x, 0f, motion.Position.z);
             Vector3 ahead = Gaze.Forward(motion.Yaw);
 
@@ -86,7 +97,9 @@ namespace DarkMarsh
                 ripples.Splash(surface, 2.6f);
                 puffs.Spray(surface, 1.2f, 7);
             }
-            if (motion.Stroked) ripples.Add(surface + ahead * 0.9f, 1.5f);
+            if (motion.Stroked) { Play(stroke, 0.6f); ripples.Add(surface + ahead * 0.9f, 1.5f); }
+            if (motion.WentUnder) Play(plunge, 0.8f);
+            if (motion.CameUp) Play(stroke, 0.45f);
             if (motion.WentUnder || motion.CameUp) ripples.Splash(surface, 2.4f);
 
             // Moving through deeper water trails rings, and even keeping still is not quite silent.

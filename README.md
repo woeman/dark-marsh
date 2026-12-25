@@ -99,6 +99,7 @@ unity/               Unity project (HDRP)
   Assets/DarkMarsh/  Scripts and first-open setup
 tools/
   unity-check/       Compiles the scripts without opening Unity
+  playtest/          Plays the story with scripted hunters and renders the models, without Unity
 assets/
   branding/          Title treatment
   art/               Concept art and textures

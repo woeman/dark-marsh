@@ -71,69 +71,157 @@ namespace DarkMarsh
             return made;
         }
 
-        /// <summary>Ankle deep: a flat slap and a few bright drops.</summary>
+        /// <summary>
+        /// The space around a sound: slow echoes that lose their brightness at every turn, as if the marsh were a flooded crypt.
+        /// </summary>
+        static float[] Drown(float[] dry, float tail, float amount, float dark = 420f)
+        {
+            float[] made = Make(dry.Length / (float)Rate + tail);
+            dry.CopyTo(made, 0);
+            // Lengths that share no rhythm, so the echoes blur instead of ticking.
+            foreach (float delay in new[] { 0.0613f, 0.0871f, 0.1127f, 0.1493f })
+            {
+                var line = new float[(int)(delay * Rate)];
+                float back = Mathf.Pow(10f, -2.2f * delay / tail), keep = 1f - Mathf.Exp(-2f * Mathf.PI * dark / Rate), low = 0f, lower = 0f;
+                for (int i = 0; i < made.Length; i++)
+                {
+                    int at = i % line.Length;
+                    low += (line[at] - low) * keep;
+                    lower += (low - lower) * keep;
+                    line[at] = (i < dry.Length ? dry[i] : 0f) + lower * back;
+                    made[i] += lower * amount;
+                }
+            }
+            return made;
+        }
+
+        /// <summary>Something large and far down answering: a sinking tone whose second voice is slightly wrong.</summary>
+        static void Moan(float[] into, float start, float length, float from, float to, float gain)
+        {
+            float phase = 0f;
+            int first = (int)(start * Rate), count = Mathf.Min(into.Length - first, (int)(length * Rate));
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)count, swell = Mathf.Sin(Mathf.PI * Mathf.Sqrt(t));
+                phase += 2f * Mathf.PI * Mathf.Lerp(from, to, t) / Rate;
+                into[first + i] += (Mathf.Sin(phase) + 0.6f * Mathf.Sin(phase * 1.06f) + 0.45f * Mathf.Sin(phase * 2.03f) + 0.25f * Mathf.Sin(phase * 3.1f)) * swell * swell * gain;
+            }
+        }
+
+        /// <summary>Ankle deep: a heavy foot on drowned ground, and drops that fall a long way.</summary>
         public static float[] ShallowStep(int seed)
         {
             var rng = new Rng(100 + seed);
-            float[] made = Make(0.42f);
-            Wash(made, rng, 0f, 0.004f, 0.11f, 7000f, 1800f, 0.8f, 0.09f);
-            Wash(made, rng, 0.07f + rng.Next() * 0.03f, 0.02f, 0.16f, 4200f, 1500f, 0.3f, 0.09f);
-            Bubbles(made, rng, 9, 0.03f, 0.3f, 1100f, 3200f, 0.2f);
-            return Finish(made);
+            float[] made = Make(0.5f);
+            Thud(made, 0f, rng.Range(82f, 94f), 70f, 0.17f, 0.75f);
+            Wash(made, rng, 0f, 0.008f, 0.2f, 1700f, 260f, 0.75f);
+            Bubbles(made, rng, 5, 0.06f, 0.4f, 240f, 620f, 0.2f);
+            return Finish(Drown(made, 0.9f, 0.3f, 600f));
         }
 
-        /// <summary>Knee to waist: the leg pushes in, water closes behind it.</summary>
+        /// <summary>Knee to waist: the leg pushes in, and the water closes over the hole it leaves.</summary>
         public static float[] WadeStep(int seed)
         {
             var rng = new Rng(200 + seed);
-            float[] made = Make(0.75f);
-            Wash(made, rng, 0f, 0.05f, 0.26f, 2300f, 500f, 0.8f, 0.012f);
-            Wash(made, rng, 0.2f + rng.Next() * 0.06f, 0.07f, 0.3f, 1500f, 420f, 0.5f, 0.012f);
-            Bubbles(made, rng, 16, 0.05f, 0.5f, 420f, 1300f, 0.28f);
-            return Finish(made);
+            float[] made = Make(0.85f);
+            Thud(made, 0.03f, rng.Range(60f, 68f), 40f, 0.3f, 0.6f);
+            Wash(made, rng, 0f, 0.07f, 0.34f, 720f, 150f, 0.9f);
+            Wash(made, rng, 0.26f + rng.Next() * 0.06f, 0.1f, 0.34f, 480f, 130f, 0.5f);
+            Bubbles(made, rng, 11, 0.08f, 0.6f, 120f, 380f, 0.3f);
+            return Finish(Drown(made, 1.1f, 0.32f));
         }
 
-        /// <summary>Chest deep: a slow heavy surge, more felt than heard.</summary>
+        /// <summary>Chest deep: a slow black surge, with something under it that is not the hunter.</summary>
         public static float[] DeepStep(int seed)
         {
             var rng = new Rng(300 + seed);
-            float[] made = Make(1.05f);
-            Wash(made, rng, 0f, 0.16f, 0.5f, 620f, 170f, 0.9f);
-            Bubbles(made, rng, 12, 0.12f, 0.75f, 170f, 520f, 0.3f);
-            return Finish(made);
+            float[] made = Make(1.2f);
+            Wash(made, rng, 0f, 0.2f, 0.6f, 270f, 85f, 0.9f);
+            Moan(made, 0.05f, 1.1f, rng.Range(80f, 92f), rng.Range(48f, 56f), 0.3f);
+            Bubbles(made, rng, 9, 0.15f, 0.85f, 75f, 210f, 0.35f);
+            return Finish(Drown(made, 1.4f, 0.36f, 300f));
         }
 
-        /// <summary>A body or a tail hitting deep water, and the spray coming down after it.</summary>
+        /// <summary>One arm coming over and pulling the water back.</summary>
+        public static float[] Stroke(int seed)
+        {
+            var rng = new Rng(800 + seed);
+            float[] made = Make(0.75f);
+            Thud(made, 0f, 72f, 60f, 0.2f, 0.55f);
+            Wash(made, rng, 0f, 0.02f, 0.4f, 1100f, 140f, 0.9f);
+            Bubbles(made, rng, 8, 0.08f, 0.5f, 130f, 420f, 0.25f);
+            return Finish(Drown(made, 0.9f, 0.3f));
+        }
+
+        /// <summary>Going under: the surface shuts, and everything sinks in pitch.</summary>
+        public static float[] Plunge()
+        {
+            var rng = new Rng(810);
+            float[] made = Make(1.6f);
+            Thud(made, 0f, 44f, 80f, 0.5f, 0.8f);
+            Wash(made, rng, 0f, 0.02f, 0.7f, 1300f, 90f, 0.9f);
+            Moan(made, 0.15f, 1.4f, 96f, 41f, 0.35f);
+            Bubbles(made, rng, 22, 0.1f, 1.2f, 90f, 420f, 0.25f);
+            return Finish(Drown(made, 1.6f, 0.36f, 320f));
+        }
+
+        /// <summary>A body or a tail hitting deep water, and the weight of it coming down again.</summary>
         public static float[] Splash(int seed)
         {
             var rng = new Rng(400 + seed);
-            float[] made = Make(1.9f);
-            Thud(made, 0f, 58f, 70f, 0.2f, 0.28f);
-            Wash(made, rng, 0f, 0.012f, 0.5f, 6000f, 500f, 1f);
-            Wash(made, rng, 0.28f, 0.16f, 0.9f, 5200f, 1700f, 0.32f, 0.05f);
-            Bubbles(made, rng, 60, 0.1f, 1.45f, 260f, 2400f, 0.2f);
-            return Finish(made);
+            float[] made = Make(2f);
+            Thud(made, 0f, 46f, 95f, 0.55f, 0.9f);
+            Wash(made, rng, 0f, 0.012f, 0.65f, 3200f, 150f, 1f);
+            Wash(made, rng, 0.3f, 0.2f, 1f, 1100f, 220f, 0.5f);
+            Bubbles(made, rng, 45, 0.1f, 1.5f, 90f, 700f, 0.2f);
+            return Finish(Drown(made, 2f, 0.34f));
         }
 
-        /// <summary>One small thing going in: an arrow, or an eye going under.</summary>
+        /// <summary>One small thing going in, and how far down it goes.</summary>
         public static float[] Plop(int seed)
         {
             var rng = new Rng(500 + seed);
-            float[] made = Make(0.4f);
-            Bubbles(made, rng, 1, 0.012f, 0.012f, 420f, 520f, 1f);
-            Bubbles(made, rng, 5, 0.05f, 0.25f, 800f, 2100f, 0.3f);
-            Wash(made, rng, 0f, 0.003f, 0.05f, 6000f, 2500f, 0.35f, 0.09f);
-            return Finish(made);
+            float[] made = Make(0.6f);
+            Bubbles(made, rng, 1, 0.012f, 0.012f, 170f, 215f, 1f);
+            Bubbles(made, rng, 4, 0.08f, 0.4f, 200f, 480f, 0.3f);
+            Wash(made, rng, 0f, 0.006f, 0.09f, 1500f, 300f, 0.4f);
+            return Finish(Drown(made, 1.3f, 0.4f, 500f));
         }
 
-        /// <summary>Small waves touching something. Quiet enough to doubt.</summary>
+        /// <summary>Slow water moving against something. Quiet enough to doubt.</summary>
         public static float[] Lap(int seed)
         {
             var rng = new Rng(600 + seed);
-            float[] made = Make(0.9f);
-            Wash(made, rng, 0f, 0.2f, 0.35f, 1100f, 320f, 0.6f, 0.008f);
-            Bubbles(made, rng, 7, 0.15f, 0.65f, 300f, 900f, 0.4f);
-            return Finish(made);
+            float[] made = Make(1.1f);
+            Wash(made, rng, 0f, 0.28f, 0.45f, 380f, 110f, 0.7f);
+            Bubbles(made, rng, 6, 0.2f, 0.8f, 100f, 300f, 0.4f);
+            return Finish(Drown(made, 1.1f, 0.36f));
+        }
+
+        /// <summary>What deep water sounds like when nothing moves in it. Eight seconds, and it loops without a seam.</summary>
+        public static float[] Undertow()
+        {
+            const int seconds = 8;
+            var rng = new Rng(820);
+            float[] made = Make(seconds), noise = Make(seconds);
+            for (int i = 0; i < noise.Length; i++) noise[i] = rng.Signed();
+            float low = 0f, lower = 0f;
+            // The first lap only settles the filter, so the end meets the beginning.
+            for (int i = 0; i < noise.Length * 2; i++)
+            {
+                float t = i % noise.Length / (float)Rate, breath = 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * t / 4f), keep = 1f - Mathf.Exp(-2f * Mathf.PI * Mathf.Lerp(70f, 170f, breath) / Rate);
+                low += (noise[i % noise.Length] - low) * keep;
+                lower += (low - lower) * keep;
+                if (i < noise.Length) continue;
+                // Whole numbers of turns in the loop. Each pair sits an eighth of a hertz or more apart, so it slowly beats.
+                float Tone(float hertz) => Mathf.Sin(2f * Mathf.PI * hertz * t);
+                float drone = Tone(41f) + Tone(41.25f) + 0.7f * (Tone(82.5f) + Tone(83.125f)) + 0.4f * (Tone(116.5f) + Tone(117.25f));
+                made[i - noise.Length] = lower * (4f + 6f * breath) + drone * 0.09f;
+            }
+            float most = 0.0001f;
+            foreach (float sample in made) most = Mathf.Max(most, Mathf.Abs(sample));
+            for (int i = 0; i < made.Length; i++) made[i] *= Peak / most;
+            return made;
         }
 
         /// <summary>The crocodile, sure of you: slow beats too low to place, that shake the water.</summary>

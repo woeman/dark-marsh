@@ -54,7 +54,7 @@ namespace DarkMarsh
                 case Slot.Fang: return L("leather", 0.62f, 0.53f, 0.36f, 0.45f, 0f, 0.4f);
                 case Slot.Furnace: return L("ember", 0.05f, 0.04f, 0.03f, 0.2f, 0f, 1f, 2f);
                 case Slot.Sprite: return L("flame", 0.05f, 0.04f, 0.03f, 0.1f);
-                case Slot.Stone: return L("stone", 0.60f, 0.605f, 0.58f, 0.24f, 0f, 1.65f);
+                case Slot.Stone: return L("stone", 0.92f, 0.925f, 0.88f, 0.24f, 0f, 1.65f);
                 case Slot.Gilt: return L("gilt", 0.90f, 0.72f, 0.34f, 0.60f, 0.92f, 1.0f);
                 case Slot.Flesh: return L("flesh", 0.60f, 0.30f, 0.29f, 0.68f, 0f, 1.40f);
                 case Slot.Shroud: return L("shroud", 0.16f, 0.12f, 0.135f, 0.12f, 0f, 1.10f, 2f);

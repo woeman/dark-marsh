@@ -462,11 +462,11 @@ namespace DarkMarsh
                 toldSwim = true;
                 if (hitTimer <= 0f) Note("Shift to sprint. C to dive out of sight", 5f);
             }
-            if (motion.Stroked) { sounds.Stroke(); puffs.Spray(surface + ahead * 0.9f, 0.7f, 3); }
-            if (motion.WentUnder) { sounds.Plunge(); puffs.Spray(surface, 1f, 5); }
+            if (motion.Stroked) { puffs.Spray(surface + ahead * 0.9f, 0.7f, 3); }
+            if (motion.WentUnder) { puffs.Spray(surface, 1f, 5); }
             motion.WentUnder = false;
             if (motion.Gasped) sounds.Gasp();
-            if (motion.CameUp) { sounds.Surface(); puffs.Spray(surface, 0.8f, 4); }
+            if (motion.CameUp) { puffs.Spray(surface, 0.8f, 4); }
             // The water is too dark to see into, so bubbles mark the way.
             bubbleTimer -= dt;
             if (!motion.Submerged || bubbleTimer > 0f || dt <= 0f) return;
