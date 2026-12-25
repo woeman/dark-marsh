@@ -5,7 +5,7 @@ namespace DarkMarsh
     /// <summary>How the hunter moves through ankle-deep, waist-deep and swimming water, and what the fog does to them.</summary>
     public sealed class HunterMotion
     {
-        public const float WalkSpeed = 2.6f, RunSpeed = 5.2f;
+        public const float WalkSpeed = 2.6f, RunSpeed = 5.2f, SneakSpeed = 1.7f;
 
         public Vector3 Position = new Vector3(MarshMap.Start.x, 1f, MarshMap.Start.z);
         public float Yaw;
@@ -14,6 +14,16 @@ namespace DarkMarsh
 
         public float Depth => Mathf.Max(0f, -MarshMap.Floor(Position));
         public float Speed => Mathf.Sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+
+        /// <summary>What the creatures can make out. Reeds only hide someone who is down in them.</summary>
+        public Presence Presence
+        {
+            get
+            {
+                bool low = Pose.Crouch > 0.6f || Pose.Swim > 0.5f;
+                return new Presence { Position = Position, Low = low, Hidden = Pose.Crouch > 0.6f && MarshMap.InReeds(Position), Loud = Speed > 3.2f };
+            }
+        }
 
         public static float SpeedInWater(float depth)
         {
@@ -38,12 +48,13 @@ namespace DarkMarsh
             velocity = knock = Vector3.zero;
         }
 
-        public void Tick(float dt, float time, Vector3 wish, bool run, in FogRing ring, bool aiming = false, float aimYaw = 0f)
+        public void Tick(float dt, float time, Vector3 wish, bool run, in FogRing ring, bool aiming = false, float aimYaw = 0f, bool sneak = false)
         {
             float depth = Depth;
             bool swimming = depth > MarshMap.SwimDepth;
-            run &= !aiming;
-            Vector3 target = Vector3.ClampMagnitude(wish, 1f) * (run && !swimming ? RunSpeed : WalkSpeed) * SpeedInWater(depth) * (1f - Pose.Stagger * 0.7f) * (aiming ? 0.62f : 1f);
+            sneak &= !swimming;
+            run &= !aiming && !sneak;
+            Vector3 target = Vector3.ClampMagnitude(wish, 1f) * (run && !swimming ? RunSpeed : sneak ? SneakSpeed : WalkSpeed) * SpeedInWater(depth) * (1f - Pose.Stagger * 0.7f) * (aiming ? 0.62f : 1f);
             velocity = Vector3.MoveTowards(velocity, target, dt * (swimming ? 5f : 16f));
             Vector3 step = ring.Bend(Position, velocity, time) + knock;
             knock = Vector3.MoveTowards(knock, Vector3.zero, dt * 18f);
@@ -63,6 +74,7 @@ namespace DarkMarsh
             float ahead = velocity.x * Mathf.Sin(Yaw * Mathf.Deg2Rad) + velocity.z * Mathf.Cos(Yaw * Mathf.Deg2Rad);
             Pose.Aim = Mathf.MoveTowards(Pose.Aim, aiming ? 1f : 0f, dt * 4.5f);
             Pose.Stride += (ahead < -0.1f ? -dt : dt) * (2.2f + Speed * 1.7f) * Mathf.Clamp01(Speed);
+            Pose.Crouch = Mathf.MoveTowards(Pose.Crouch, sneak ? 1f : 0f, dt * 4.5f);
             Pose.Swim = Mathf.MoveTowards(Pose.Swim, swimming ? 1f : 0f, dt * 2.5f);
             Pose.Stagger = Mathf.MoveTowards(Pose.Stagger, 0f, dt * 0.8f);
         }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DarkMarsh
 {
-    public enum WeakPoint { Throat, Furnace, Pipes }
+    public enum WeakPoint { Throat, Cage, Pipes }
 
     public enum Struck { Ground, Water, Timber, Armour, WeakPoint, King }
 
@@ -14,7 +14,8 @@ namespace DarkMarsh
         public Vector3 Tip, Velocity, Direction;
         public bool Flying = true, Wet;
         public float Age, Force;
-        /// <summary>The machine part it is stuck in, if any, and where on that part.</summary>
+        /// <summary>The machine and part it is stuck in, if any, and where on that part.</summary>
+        public HitBody Target;
         public Part Part;
         public Vector3 LocalTip, LocalDirection;
     }
@@ -41,11 +42,19 @@ namespace DarkMarsh
         /// <summary>One-frame events.</summary>
         public bool Loosed, DrawBegan, PickedUp;
 
-        readonly MachineBody machine;
+        readonly HitBody[] targets;
         float reload, linger, restock;
         bool armed, holding;
 
-        public Archery(MachineBody machine) => this.machine = machine;
+        public Archery(params HitBody[] targets) => this.targets = targets;
+
+        HitBody HitAt(Vector3 point, out Part part, out WeakPoint? weak)
+        {
+            foreach (HitBody target in targets) if (target.Hit(point, out part, out weak)) return target;
+            part = null;
+            weak = null;
+            return null;
+        }
 
         /// <param name="hold">The draw button is down. Letting go looses the arrow.</param>
         /// <param name="able">False while swimming, knocked down or unconscious.</param>
@@ -54,7 +63,7 @@ namespace DarkMarsh
             Loosed = DrawBegan = PickedUp = false;
             Strikes.Clear();
             Vector3 chest = hunter + Vector3.up * 1.55f + Vector3.Cross(Vector3.up, look).normalized * 0.08f;
-            Sight(chest, eye, look, story);
+            Sight(chest, eye, look);
 
             reload = Mathf.Max(0f, reload - dt);
             linger = Mathf.Max(0f, linger - dt);
@@ -89,16 +98,17 @@ namespace DarkMarsh
         static float Flat(Vector3 a, Vector3 b) => Mathf.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
 
         /// <summary>Finds what the crosshair is on and how to throw an arrow there.</summary>
-        void Sight(Vector3 chest, Vector3 eye, Vector3 look, Story story)
+        void Sight(Vector3 chest, Vector3 eye, Vector3 look)
         {
             Marked = null;
             float near = Mathf.Max(0.5f, Vector3.Dot(chest - eye, look) + 0.8f), far = near;
             for (; far < 90f; far += Step * 2f)
             {
                 Vector3 point = eye + look * far;
-                if (machine.Hit(point, out _, out WeakPoint? weak))
+                HitBody target = HitAt(point, out _, out WeakPoint? weak);
+                if (target != null)
                 {
-                    if (weak.HasValue && story.CanWound(weak.Value)) Marked = weak;
+                    if (weak.HasValue && target.CanWound(weak.Value)) Marked = weak;
                     break;
                 }
                 if (point.y < MarshMap.Floor(point) || MarshMap.Timber(point)) break;
@@ -140,17 +150,19 @@ namespace DarkMarsh
                 Vector3 before = arrow.Tip;
                 arrow.Tip += move / steps;
                 if (before.y > 0f && arrow.Tip.y <= 0f && !arrow.Wet) { arrow.Wet = true; Report(Struck.Water, arrow); }
-                if (machine.Hit(arrow.Tip, out Part part, out WeakPoint? weak))
+                HitBody target = HitAt(arrow.Tip, out Part part, out WeakPoint? weak);
+                if (target != null)
                 {
-                    if (weak.HasValue && story.CanWound(weak.Value))
+                    if (weak.HasValue && target.CanWound(weak.Value))
                     {
                         Report(Struck.WeakPoint, arrow);
                         arrow.Flying = false;
+                        arrow.Target = target;
                         arrow.Part = part;
-                        Frame frame = machine.FrameOf(part);
+                        Frame frame = target.FrameOf(part);
                         arrow.LocalTip = frame.LocalPoint(arrow.Tip);
                         arrow.LocalDirection = frame.LocalDirection(arrow.Direction);
-                        story.Wound(weak.Value, arrow.Force);
+                        target.Wound(weak.Value, arrow.Force);
                         return;
                     }
                     // Armour throws it back. It drops into the marsh and can be picked up again.
@@ -171,7 +183,7 @@ namespace DarkMarsh
 
         void Follow(Arrow arrow)
         {
-            Frame frame = machine.FrameOf(arrow.Part);
+            Frame frame = arrow.Target.FrameOf(arrow.Part);
             arrow.Tip = frame.Point(arrow.LocalTip);
             arrow.Direction = frame.Direction(arrow.LocalDirection);
         }

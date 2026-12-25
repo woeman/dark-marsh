@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DarkMarsh
@@ -10,7 +11,7 @@ namespace DarkMarsh
     /// </summary>
     public sealed class Story
     {
-        public const float MachineSpeed = 2.5f, KingSpeed = 3.2f, HammerReach = 3.4f, ScreamTime = 2.6f;
+        public const float MachineSpeed = 2.5f, KingSpeed = 3.2f, HammerReach = 4.7f, HammerAngle = 15f, ScreamTime = 2.6f;
         public const int HunterHealth = 3, MachineHealth = 3;
 
         public Beat Beat { get; private set; }
@@ -38,8 +39,33 @@ namespace DarkMarsh
         public bool HammerLanded, KingLanded, HunterHit, BeatChanged, MachineScreamed, Interrupted;
         public Vector3 ImpactPoint;
 
+        /// <summary>The giant's light, and the King's, which only searches once the machine is down.</summary>
+        public readonly Gaze MachineGaze = new Gaze(0f, 27f, 17f), KingGaze = new Gaze(14f, 62f, 9f);
+
+        /// <summary>The small machines, each on a short route across the way through.</summary>
+        public readonly Automaton[] Automatons =
+        {
+            new Automaton(AutomatonKind.Crawler, new Vector3(-20f, 0f, -40f), new Vector3(-20f, 0f, -24f)),
+            new Automaton(AutomatonKind.Warden, new Vector3(-2f, 0f, -14f), new Vector3(0f, 0f, -28f)),
+            new Automaton(AutomatonKind.Crawler, new Vector3(9f, 0f, -11f), new Vector3(13f, 0f, -24f)),
+            new Automaton(AutomatonKind.Warden, new Vector3(42f, 0f, -11f), new Vector3(43f, 0f, -24f)),
+        };
+
+        public struct Escape { public Vector3 From; public float Size; }
+        /// <summary>Sprites that got out this frame.</summary>
+        public readonly List<Escape> Escapes = new List<Escape>();
+
+        /// <summary>The most any creature has noticed, whether one is chasing, and whether one can see the hunter now.</summary>
+        public float Notice { get; private set; }
+        public bool Hunted { get; private set; }
+        public bool Watched { get; private set; }
+
+        static readonly Vector3[] MachineRoute = { new Vector3(6f, 0f, 10f), new Vector3(14f, 0f, 3f), new Vector3(27f, 0f, 4f), new Vector3(38f, 0f, 0f), new Vector3(27f, 0f, 4f), new Vector3(12f, 0f, 0f), new Vector3(-2f, 0f, -4f) };
+        int machineNext;
+        float machinePause, healTimer;
+
         float hammerTimer, kingTimer, disturbance, safeTimer, screamTimer, staggerTimer, downTimer;
-        bool kingLeft;
+        Vector3 lastHunter;
 
         public bool MachineBroken => MachineDamage >= MachineHealth;
 
@@ -49,13 +75,13 @@ namespace DarkMarsh
             {
                 switch (Beat)
                 {
-                    case Beat.SettingOut: return "Follow the drag marks west";
+                    case Beat.SettingOut: return "Follow the drag marks west. Stay out of the lights";
                     case Beat.TheEdge: return "The black fog will not let you through. Head for the lantern at the stilt camp";
                     case Beat.TheMarshFloorMoves:
-                        return Machine.Rise < 1f ? "Something is digging its way up" : MachineBroken ? "You brought it down. The ground is still shaking"
-                            : Broken(WeakPoint.Throat) && Broken(WeakPoint.Furnace) ? "Now the pipes on its back. Shoot over its shoulders, or get behind it" : "Shoot its fires: the throat, the belly, the pipes on its back";
+                        return Machine.Rise < 1f ? "Something is digging its way up" : MachineGaze.Hunting ? "It has seen you. Get out of its light" : MachineBroken ? "You brought it down. The ground is still shaking"
+                            : Broken(WeakPoint.Throat) && Broken(WeakPoint.Cage) ? "Now the pipes on its back. Shoot over its shoulders, or get behind it" : "Sneak east, out of its light. Or shoot its throat, its cage and the pipes on its back";
                     case Beat.TheHillOpensItsEye: return "The hill is moving";
-                    case Beat.TwoGiants: return MachineBroken ? "Get out while the King turns. East, past the camp" : "Keep clear while they fight";
+                    case Beat.TwoGiants: return MachineBroken ? "The King is searching. Stay out of its light and go east" : "Slip away east, past the camp, while they fight";
                     default: return Finished ? "The marsh opens up. The King is still out there" : "The fog is pulling back";
                 }
             }
@@ -69,13 +95,14 @@ namespace DarkMarsh
         public bool CanWound(WeakPoint weak) => Machine.Rise >= 1f && !MachineBroken && !Broken(weak);
 
         /// <summary>
-        /// An arrow in a weak point. The throat stops a raised hammer. Breaking the furnace slows its blows, breaking the
+        /// An arrow in a weak point. The throat stops a raised hammer. Cracking the cage slows its blows, breaking the
         /// pipes slows its walk, and breaking all three brings it down without the King.
         /// </summary>
         public void Wound(WeakPoint weak, float force)
         {
             if (!CanWound(weak)) return;
             Machine.Flinch = Mathf.Max(Machine.Flinch, force);
+            MachineGaze.Hear(lastHunter, 5f);
             Weak[(int)weak] = Mathf.Max(0f, Weak[(int)weak] - force);
             // Rounding would otherwise leave a sliver that needs one more arrow.
             if (Weak[(int)weak] < 0.05f) Weak[(int)weak] = 0f;
@@ -90,8 +117,8 @@ namespace DarkMarsh
             hammerTimer = 0f;
             staggerTimer = 3f;
             Machine.ThroatOut = Broken(WeakPoint.Throat);
-            Machine.FurnaceOut = Broken(WeakPoint.Furnace);
-            if (Broken(WeakPoint.Throat) && Broken(WeakPoint.Furnace) && Broken(WeakPoint.Pipes)) MachineDamage = MachineHealth;
+            Machine.CageCracked = Broken(WeakPoint.Cage);
+            if (Broken(WeakPoint.Throat) && Broken(WeakPoint.Cage) && Broken(WeakPoint.Pipes)) MachineDamage = MachineHealth;
             else if (!Broken(WeakPoint.Throat)) { screamTimer = ScreamTime; MachineScreamed = true; }
         }
 
@@ -112,7 +139,6 @@ namespace DarkMarsh
             Beat = beat;
             BeatTime = 0f;
             BeatChanged = true;
-            Health = HunterHealth;
         }
 
         /// <summary>Moves on to the next beat, for testing one part of the scene.</summary>
@@ -126,14 +152,69 @@ namespace DarkMarsh
             if (Beat >= Beat.TwoGiants) { King.Rise = 1f; King.EyeOpen = 1f; }
         }
 
-        public void Tick(float dt, Vector3 hunter)
+        /// <summary>Every creature that can see. A closed gaze sees nothing.</summary>
+        public IEnumerable<Gaze> Gazes
         {
+            get
+            {
+                yield return MachineGaze;
+                yield return KingGaze;
+                foreach (Automaton automaton in Automatons) yield return automaton.Gaze;
+            }
+        }
+
+        /// <summary>A noise makes every creature within earshot look at it. A stray arrow is a good way to turn a light away.</summary>
+        public void Hear(Vector3 point, float within)
+        {
+            foreach (Gaze gaze in Gazes) if (gaze.Open && Distance(gaze.Eye, point) < within) gaze.Hear(point);
+        }
+
+        void Watch(float dt, Presence hunter)
+        {
+            // The scene is won: nothing gets a last hit in while the fog lifts.
+            hunter.Hidden |= Beat == Beat.TheWayOut;
+            MachineGaze.Open = Machine.Rise >= 1f && !MachineBroken && Beat == Beat.TheMarshFloorMoves && screamTimer <= 0f;
+            MachineGaze.Eye = MachinePosition;
+            MachineGaze.Yaw = MachineYaw + Machine.Look;
+            KingGaze.Open = Beat == Beat.TwoGiants && MachineBroken;
+            KingGaze.Eye = KingPosition;
+            KingGaze.Yaw = KingYaw + King.Look;
+            MachineGaze.Tick(dt, hunter);
+            KingGaze.Tick(dt, hunter);
+            if (MachineGaze.Found && !Broken(WeakPoint.Throat)) { screamTimer = ScreamTime * 0.6f; MachineScreamed = true; }
+            if (hunter.Loud) Hear(hunter.Position, 7f);
+
+            foreach (Automaton automaton in Automatons)
+            {
+                automaton.Tick(dt, hunter);
+                if (automaton.Landed) Hurt(hunter.Position, automaton.ImpactPoint, 1.5f);
+                if (!automaton.Broke) continue;
+                Escapes.Add(new Escape { From = automaton.Root + Vector3.up * (automaton.Kind == AutomatonKind.Crawler ? 0.7f : 1.9f), Size = automaton.SpriteSize });
+            }
+
+            Notice = 0f;
+            Hunted = Watched = false;
+            foreach (Gaze gaze in Gazes)
+            {
+                Notice = Mathf.Max(Notice, gaze.Notice);
+                Hunted |= gaze.Hunting;
+                Watched |= gaze.Seeing;
+            }
+            healTimer = Hunted || Health >= HunterHealth ? 0f : healTimer + dt;
+            if (healTimer > 10f) { healTimer = 0f; Health++; }
+        }
+
+        public void Tick(float dt, in Presence presence)
+        {
+            Vector3 hunter = lastHunter = presence.Position;
             HammerLanded = KingLanded = HunterHit = BeatChanged = MachineScreamed = Interrupted = false;
             Burst = null;
+            Escapes.Clear();
             BeatTime += dt;
             safeTimer -= dt;
             Machine.Time += dt;
             King.Time += dt;
+            Watch(dt, presence);
 
             switch (Beat)
             {
@@ -149,7 +230,7 @@ namespace DarkMarsh
                     if (Machine.Rise < 1f)
                     {
                         Machine.Rise = Mathf.Min(1f, Machine.Rise + dt / 9f);
-                        // It stands, finds the hunter and screams before it moves.
+                        // It stands and screams before it starts to search.
                         if (Machine.Rise >= 1f) { screamTimer = ScreamTime; MachineScreamed = true; }
                     }
                     else if (MachineBroken)
@@ -161,9 +242,11 @@ namespace DarkMarsh
                     }
                     else
                     {
-                        MoveMachine(dt, hunter, hunter);
-                        disturbance += dt / 95f + (HammerLanded ? 0.06f : 0f) + Machine.Choked * dt / 40f;
-                        if (disturbance >= 1f) Enter(Beat.TheHillOpensItsEye);
+                        if (MachineGaze.Hunting) MoveMachine(dt, MachineGaze.LastSeen, hunter, MachineGaze.Seeing);
+                        else Patrol(dt);
+                        disturbance += dt / 130f + (HammerLanded ? 0.06f : 0f) + Machine.Choked * dt / 40f;
+                        // Someone who sneaks past to the way out still sees the hill wake.
+                        if (disturbance >= 1f || Distance(hunter, MarshMap.WayOut) < 14f) Enter(Beat.TheHillOpensItsEye);
                     }
                     break;
                 case Beat.TheHillOpensItsEye:
@@ -172,22 +255,25 @@ namespace DarkMarsh
                     King.Rise = Mathf.Clamp01((BeatTime - 4f) / 14f);
                     // The machine turns to the bigger threat, which gives the hunter time to look.
                     if (MachineBroken) BreakMachine(dt);
-                    else MoveMachine(dt, KingFront, hunter);
+                    else MoveMachine(dt, KingFront, hunter, false);
                     if (King.Rise >= 1f) Enter(Beat.TwoGiants);
                     break;
                 case Beat.TwoGiants:
-                    if (!MachineBroken) MoveMachine(dt, Distance(hunter, MachinePosition) < 12f && Distance(MachinePosition, KingPosition) > 20f ? hunter : KingFront, hunter);
+                    if (!MachineBroken) MoveMachine(dt, KingFront, hunter, false);
                     else BreakMachine(dt);
-                    MoveKing(dt, MachineBroken ? hunter : MachinePosition, hunter);
-                    if (MachineBroken && Distance(hunter, MarshMap.WayOut) < 9f) Enter(Beat.TheWayOut);
+                    if (!MachineBroken) MoveKing(dt, MachinePosition);
+                    else if (KingGaze.Hunting || kingTimer > 0f) MoveKing(dt, KingGaze.LastSeen);
+                    else SearchWithKing(dt);
+                    if ((MachineBroken || BeatTime > 18f) && Distance(hunter, MarshMap.WayOut) < 9f) Enter(Beat.TheWayOut);
                     break;
                 case Beat.TheWayOut:
-                    BreakMachine(dt);
+                    if (MachineBroken) BreakMachine(dt);
+                    else MoveMachine(dt, KingFront, hunter, false);
                     LeaveWithTheFog(dt);
                     Finished |= BeatTime > 14f;
                     break;
             }
-            WatchHunter(dt, hunter);
+            TurnMask(dt);
             Ring.Centre = Vector3.Lerp(Vector3.zero, new Vector3(KingPosition.x - MarshMap.KingRest.x, 0f, KingPosition.z - MarshMap.KingRest.z), 0.3f);
             Dawn = Mathf.MoveTowards(Dawn, DawnTarget(hunter), dt * 0.035f);
         }
@@ -211,7 +297,24 @@ namespace DarkMarsh
 
         static Vector3 Forward(float yaw) => new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(yaw * Mathf.Deg2Rad));
 
-        void MoveMachine(float dt, Vector3 goal, Vector3 hunter)
+        void Patrol(float dt)
+        {
+            if (MachineGaze.Curious || MachineGaze.Suspicious)
+            {
+                Machine.StrideAmount = Mathf.MoveTowards(Machine.StrideAmount, 0f, dt * 3f);
+                Machine.Hammer = Mathf.MoveTowards(Machine.Hammer > 1f ? 0f : Machine.Hammer, 0f, dt * 2.5f);
+                hammerTimer = 0f;
+                if (staggerTimer <= 0f) MachineYaw = Mathf.MoveTowardsAngle(MachineYaw, Yaw(MachinePosition, MachineGaze.Suspicious ? MachineGaze.LastSeen : MachineGaze.Noise), (MachineGaze.Suspicious ? 14f : 32f) * dt);
+                return;
+            }
+            machinePause -= dt;
+            if (Distance(MachinePosition, MachineRoute[machineNext]) < HammerReach + 0.4f) { machineNext = (machineNext + 1) % MachineRoute.Length; machinePause = 3f; }
+            // It turns to its next stop at once but waits before walking, which gives the hunter time to move.
+            MoveMachine(dt, MachineRoute[machineNext], lastHunter, false, machinePause > 0f ? 0f : 0.62f);
+        }
+
+        /// <param name="strike">It can see the hunter, so it swings when they are close enough.</param>
+        void MoveMachine(float dt, Vector3 goal, Vector3 hunter, bool strike, float speed = 1f)
         {
             float mud = MarshMap.Mud(MachinePosition);
             Machine.Choked = Mathf.MoveTowards(Machine.Choked, mud > 0.4f ? 1f : 0f, dt * (mud > 0.4f ? 0.35f : 0.12f));
@@ -226,16 +329,16 @@ namespace DarkMarsh
                 return;
             }
             float before = Machine.Hammer;
-            if (hammerTimer > 0f || Distance(hunter, MachinePosition) < HammerReach + 1.4f)
+            if (hammerTimer > 0f || strike && Distance(hunter, MachinePosition) < HammerReach + 1.4f)
             {
                 // Slow wind-up, fast drop, long recovery: time to step aside.
-                hammerTimer += dt * Mathf.Lerp(1f, 0.55f, Machine.Choked) * (Broken(WeakPoint.Furnace) ? 0.65f : 1f);
+                hammerTimer += dt * Mathf.Lerp(1f, 0.55f, Machine.Choked) * (Broken(WeakPoint.Cage) ? 0.65f : 1f);
                 Machine.Hammer = hammerTimer < 1.3f ? hammerTimer / 1.3f : hammerTimer < 1.5f ? 1f + (hammerTimer - 1.3f) / 0.2f : hammerTimer < 2.1f ? 2f : 0f;
                 if (before < 2f && Machine.Hammer >= 2f)
                 {
                     HammerLanded = true;
-                    ImpactPoint = MachinePosition + Forward(MachineYaw + 22f) * HammerReach;
-                    Hurt(hunter, ImpactPoint, 2.3f);
+                    ImpactPoint = MachinePosition + Forward(MachineYaw + HammerAngle) * HammerReach;
+                    Hurt(hunter, ImpactPoint, 2.5f);
                 }
                 if (hammerTimer > 3f) hammerTimer = 0f;
                 if (hammerTimer < 1f && hammerTimer > 0f) MachineYaw = Mathf.MoveTowardsAngle(MachineYaw, Yaw(MachinePosition, hunter), 70f * dt);
@@ -243,21 +346,25 @@ namespace DarkMarsh
                 return;
             }
             Machine.Hammer = 0f;
-            bool walk = Distance(goal, MachinePosition) > HammerReach;
+            bool walk = speed > 0f && Distance(goal, MachinePosition) > HammerReach;
             MachineYaw = Mathf.MoveTowardsAngle(MachineYaw, Yaw(MachinePosition, goal), 55f * dt * pace);
             Machine.StrideAmount = Mathf.MoveTowards(Machine.StrideAmount, walk ? 1f : 0f, dt * 2f);
             if (!walk) return;
-            Vector3 next = MachinePosition + Forward(MachineYaw) * MachineSpeed * pace * dt;
+            Vector3 next = MachinePosition + Forward(MachineYaw) * MachineSpeed * speed * pace * dt;
             // It wrecks the ground around the camp but cannot climb it.
             if (Distance(next, MarshMap.Camp) > 9f || Distance(next, MarshMap.Camp) > Distance(MachinePosition, MarshMap.Camp)) MachinePosition = next;
-            Machine.Stride += dt * MachineSpeed * pace * 1.15f;
+            Machine.Stride += dt * MachineSpeed * speed * pace * 0.9f;
         }
 
-        /// <summary>The mask keeps facing the hunter whatever the body is doing, even while it fights the King.</summary>
-        void WatchHunter(float dt, Vector3 hunter)
+        /// <summary>The head sweeps while it searches, and locks on once it has seen or heard something.</summary>
+        void TurnMask(float dt)
         {
-            float look = Mathf.Clamp(Mathf.DeltaAngle(MachineYaw, Yaw(MachinePosition, hunter)), -62f, 62f);
-            Machine.Look = Mathf.MoveTowards(Machine.Look, look, dt * 55f);
+            float look = Mathf.Sin(Machine.Time * 0.42f) * 26f;
+            if (MachineGaze.Suspicious || MachineGaze.Hunting || MachineGaze.Curious)
+                look = Mathf.Clamp(Mathf.DeltaAngle(MachineYaw, Yaw(MachinePosition, MachineGaze.Curious && !MachineGaze.Suspicious ? MachineGaze.Noise : MachineGaze.LastSeen)), -62f, 62f);
+            else if (Beat != Beat.TheMarshFloorMoves) look = 0f;
+            Machine.Look = Mathf.MoveTowards(Machine.Look, look, dt * 38f);
+            Machine.Anger = Mathf.MoveTowards(Machine.Anger, MachineGaze.Hunting || Beat >= Beat.TheHillOpensItsEye ? 1f : 0f, dt * 1.5f);
             staggerTimer = Mathf.Max(0f, staggerTimer - dt);
             Machine.Flinch = Mathf.MoveTowards(Machine.Flinch, 0f, dt * 2.6f);
             screamTimer = Mathf.Max(0f, screamTimer - dt);
@@ -268,15 +375,30 @@ namespace DarkMarsh
         void BreakMachine(float dt)
         {
             Machine.Broken = Mathf.MoveTowards(Machine.Broken, 1f, dt / 2.2f);
+            if (Machine.Broken >= 0.55f && !Machine.Empty)
+            {
+                Machine.Empty = true;
+                Escapes.Add(new Escape { From = MachineRoot + Forward(MachineYaw) * 1.6f + Vector3.up * 4.2f, Size = MachineModel.SpriteSize * MachineModel.Size });
+            }
             Machine.StrideAmount = 0f;
             Machine.Hammer = 0f;
         }
 
-        void MoveKing(float dt, Vector3 target, Vector3 hunter)
+        /// <summary>Its one eye sweeps the marsh while it wades slowly toward the camp.</summary>
+        void SearchWithKing(float dt)
+        {
+            Vector3 goal = KingGaze.Curious ? KingGaze.Noise : new Vector3(24f, 0f, 2f);
+            KingYaw = Mathf.MoveTowardsAngle(KingYaw, Yaw(KingPosition, goal), 8f * dt);
+            King.Look = Mathf.MoveTowards(King.Look, Mathf.Sin(King.Time * 0.33f) * 30f, dt * 14f);
+            King.StrikeRight = Mathf.MoveTowards(King.StrikeRight, 0f, dt);
+            StepKing(dt, Distance(KingPosition, goal) > 34f && !KingGaze.Seeing ? 0.6f : 0f);
+        }
+
+        void MoveKing(float dt, Vector3 target)
         {
             float distance = Distance(KingPosition, target);
             float yaw = Yaw(KingPosition, target);
-            King.Look = Mathf.MoveTowards(King.Look, Mathf.Clamp(Mathf.DeltaAngle(KingYaw, Yaw(KingPosition, hunter)), -35f, 35f), dt * 18f);
+            King.Look = Mathf.MoveTowards(King.Look, Mathf.Clamp(Mathf.DeltaAngle(KingYaw, Yaw(KingPosition, target)), -35f, 35f), dt * 18f);
             bool striking = kingTimer > 0f;
             if (striking || distance < KingModel.StrikeReach + 1.5f && Mathf.Abs(Mathf.DeltaAngle(KingYaw, yaw)) < 14f)
             {
@@ -288,7 +410,7 @@ namespace DarkMarsh
                     KingLanded = true;
                     ImpactPoint = KingFront;
                     if (!MachineBroken && Distance(MachinePosition, ImpactPoint) < 7f) MachineDamage++;
-                    Hurt(hunter, ImpactPoint, 6f);
+                    Hurt(lastHunter, ImpactPoint, 6f);
                 }
                 if (kingTimer > 6.5f) { kingTimer = 0f; King.StrikeRight = 0f; }
                 King.StrideAmount = Mathf.MoveTowards(King.StrideAmount, 0f, dt);
@@ -320,7 +442,8 @@ namespace DarkMarsh
         void Hurt(Vector3 hunter, Vector3 point, float radius)
         {
             if (safeTimer > 0f || Distance(hunter, point) > radius) return;
-            safeTimer = 2f;
+            ImpactPoint = point;
+            safeTimer = 2.5f;
             Health--;
             HunterHit = true;
         }
@@ -329,6 +452,8 @@ namespace DarkMarsh
         public void Recover()
         {
             Health = HunterHealth;
+            foreach (Gaze gaze in Gazes) gaze.Calm();
+            foreach (Automaton automaton in Automatons) automaton.Calm();
             safeTimer = 5f;
             hammerTimer = 0f;
         }

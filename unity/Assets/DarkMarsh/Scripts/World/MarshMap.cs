@@ -117,6 +117,49 @@ namespace DarkMarsh
             return point.y > DeckHeight && point.y < 4.2f && Flat(Camp + new Vector3(1.6f, 0f, 1f), point.x, point.z) < 1.8f;
         }
 
+        /// <summary>How far a level line of sight gets before a trunk or the camp's hut stops it.</summary>
+        public static float Sight(Vector3 from, Vector3 way, float range)
+        {
+            trees ??= Trees();
+            foreach (Spot tree in trees) range = Cut(from, way, range, tree.Position, 0.5f * tree.Size);
+            return Cut(from, way, range, Camp + new Vector3(1.6f, 0f, 1f), 1.9f);
+        }
+
+        static float Cut(Vector3 from, Vector3 way, float range, Vector3 centre, float radius)
+        {
+            float x = centre.x - from.x, z = centre.z - from.z, along = x * way.x + z * way.z, square = x * x + z * z - along * along;
+            if (along <= 0f || along - radius > range || square > radius * radius) return range;
+            return Mathf.Min(range, Mathf.Max(0f, along - Mathf.Sqrt(radius * radius - square)));
+        }
+
+        static List<Spot> reeds;
+
+        /// <summary>True where reeds are thick enough to hide someone crouching.</summary>
+        public static bool InReeds(Vector3 position)
+        {
+            reeds ??= Reeds();
+            foreach (Spot reed in reeds) if (Flat(reed.Position, position.x, position.z) < 1.3f) return true;
+            return false;
+        }
+
+        static float[] ground;
+
+        /// <summary>The height of whatever light falls on, water included. Rounded to a one-metre grid, so it is cheap to ask for often.</summary>
+        public static float Surface(float x, float z)
+        {
+            const int count = (int)(HalfSize * 2f) + 1;
+            if (ground == null)
+            {
+                ground = new float[count * count];
+                for (int row = 0; row < count; row++)
+                    for (int column = 0; column < count; column++) ground[row * count + column] = Mathf.Max(0f, Height(column - HalfSize, row - HalfSize));
+            }
+            x = Mathf.Clamp(x + HalfSize, 0f, count - 1.001f);
+            z = Mathf.Clamp(z + HalfSize, 0f, count - 1.001f);
+            int i = (int)x, k = (int)z;
+            return Mathf.Lerp(Mathf.Lerp(ground[k * count + i], ground[k * count + i + 1], x - i), Mathf.Lerp(ground[(k + 1) * count + i], ground[(k + 1) * count + i + 1], x - i), z - k);
+        }
+
         static Vector3 PushFrom(Vector3 position, Vector3 centre, float radius)
         {
             float x = position.x - centre.x, z = position.z - centre.z, d = Mathf.Sqrt(x * x + z * z);
