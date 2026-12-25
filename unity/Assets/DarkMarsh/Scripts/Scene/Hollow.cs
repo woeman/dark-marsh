@@ -7,7 +7,7 @@ using UnityEngine.Rendering.HighDefinition;
 namespace DarkMarsh
 {
     /// <summary>Builds the Hollow when Play starts and runs it: input, camera, giants, light and sound.</summary>
-    public sealed class Hollow : MonoBehaviour
+    public sealed partial class Hollow : MonoBehaviour
     {
         [Tooltip("Degrees turned per pixel of mouse movement")]
         [SerializeField] float mouseSensitivity = 0.12f;
@@ -115,6 +115,7 @@ namespace DarkMarsh
             noteTimer = 9f;
             showHelp = true;
             LockCursor(true);
+            if (watching) NewPilot();
             Step(0f);
         }
 
@@ -250,10 +251,10 @@ namespace DarkMarsh
 
         void Update()
         {
+            if (Menu()) return;
             Keyboard keys = Keyboard.current;
             if (keys != null)
             {
-                if (keys.escapeKey.wasPressedThisFrame) LockCursor(Cursor.lockState != CursorLockMode.Locked);
                 if (keys.f1Key.wasPressedThisFrame) showHelp = !showHelp;
                 if (keys.cKey.wasPressedThisFrame) GoLow();
                 // For testing. Out of reach of the camera hand, and not in the help line.
@@ -267,7 +268,9 @@ namespace DarkMarsh
             // The click that takes the mouse back is not also a shot.
             if (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) { LockCursor(true); mouseReady = false; }
             if (mouse != null && !mouse.leftButton.isPressed) mouseReady = true;
-            Step(Mathf.Min(Time.deltaTime, 0.05f));
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            Step(dt);
+            if (watching) TickWatching(dt);
         }
 
         /// <summary>One button for getting out of sight: sneak on foot, dive in deep water.</summary>
@@ -375,10 +378,13 @@ namespace DarkMarsh
             yaw += look.x;
             pitch = Mathf.Clamp(pitch - look.y, -38f, 60f);
             wish = Quaternion.Euler(0f, yaw, 0f) * new Vector3(move.x, 0f, move.y);
+            if (watching) Steer(dt, look.sqrMagnitude > 0.01f, out wish, out run);
         }
 
         void ReadBow(out bool hold, out bool cancel)
         {
+            if (lowerBow) { hold = cancel = true; lowerBow = false; return; }
+            if (watching) { hold = pilot.Hold; cancel = pilot.Cancel; return; }
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
             Gamepad pad = Gamepad.current;
@@ -576,6 +582,8 @@ namespace DarkMarsh
         {
             float unit = Screen.height / 1080f;
             style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            if (paused) { DrawPause(); return; }
+            if (watching) { DrawWatching(); return; }
             void Text(string text, float y, int size, float alpha)
             {
                 style.fontSize = Mathf.RoundToInt(size * unit);
@@ -656,7 +664,7 @@ namespace DarkMarsh
             if (archery.Aiming || archery.Quiver < HunterModel.QuiverSize) Text(archery.Quiver == 0 ? "No arrows. Pick some up, or go to the camp" : "Arrows " + archery.Quiver, 815f, 22, 0.8f);
             Text(story.Objective, 900f, 30, Mathf.Clamp01(noteTimer) * 0.6f + 0.4f);
             if (story.Health < Story.HunterHealth) Text(story.Health == 1 ? "Badly hurt" : "Hurt", 850f, 24, 0.9f);
-            if (showHelp) Text("WASD move   Shift run or sprint   C sneak or dive   Mouse or IJKL look   Hold Space or click to draw, let go to shoot   Q cancel   Hold R to restart   Esc free the mouse   F1 hide this", 990f, 22, 0.75f);
+            if (showHelp) Text("WASD move   Shift run or sprint   C sneak or dive   Mouse or IJKL look   Hold Space or click to draw, let go to shoot   Q cancel   Hold R to restart   Esc pause   P watch   F1 hide this", 990f, 22, 0.75f);
         }
     }
 }

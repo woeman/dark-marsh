@@ -26,7 +26,8 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 | Hold R for a second | Restart |
 | F1 | Hide or show the controls |
 | F9 | Skip to the next beat, for testing |
-| Esc | Free the mouse |
+| Esc or Start | Pause, and free the mouse. R in the pause menu restarts at once |
+| P or Select | Watch the game play itself. Move or shoot to take over |
 
 ## What happens
 
@@ -37,6 +38,15 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 5. The King attacks the machine if it is still standing. Escape east while they fight. Once the machine is down, the King searches for you.
 6. The way out is the gap in the fog between the two bright lanterns. Going there early always works: wait there and the fog thins.
 7. The King walks away and the fog pulls back with it.
+
+## Watch it play itself
+
+Press **P** at any time, or in the pause menu. The hunter carries on alone from where they stand, with no text on the screen after the first few seconds.
+
+- I, J, K and L still turn the camera. It goes back to following the action about 2.5 seconds after you let go.
+- Move, shoot or press C, and the hunter is yours again.
+- The first run hunts the machines and brings the giant down with the bow. The next swims and sneaks past them all. It keeps swapping, starting again a few seconds after each ending.
+- It plays by the same rules as you: it can miss, be seen and be hurt.
 
 ## Sneaking
 
@@ -140,6 +150,7 @@ To repeat the play check, which takes under a minute and needs only the .NET 8 S
 ```bash
 cd tools/playtest
 dotnet run -- play
+dotnet run -- watch
 dotnet run -- export out.bin 'giant@0,0,180{Anger=1}' 'hunter@2,-5,0'
 python3 render.py out.bin out.jpg --mood marsh
 dotnet run -- listen sounds
