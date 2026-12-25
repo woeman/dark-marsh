@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,7 +7,8 @@ namespace DarkMarsh
     public enum Slot
     {
         Mud, Bark, WetBark, Moss, HangingMoss, Leaves, Reed, DeadReed, Brass, DarkMetal, Furnace, Eye,
-        Timber, Thatch, Rope, Bone, Cloth, Leather, Skin, Lantern
+        Timber, Thatch, Rope, Bone, Cloth, Leather, Skin, Lantern,
+        OldBrass, Rot, Cloak, LeafGreen, LeafBrown, Hair, Paint, EyeWhite, Iris, Pupil, Fang, Feather
     }
 
     /// <summary>Rotation in Unity's Euler order, in managed code so shapes can be checked outside Unity.</summary>
@@ -45,18 +47,24 @@ namespace DarkMarsh
         readonly List<int> groups = new List<int>();
         int group;
         Frame frame = Frame.Identity;
+        float scale = 1f;
 
-        public Shape Place(Vector3 position, Vector3 euler = default)
+        public Shape Place(Vector3 position, Vector3 euler = default, float scale = 1f)
         {
             frame = Frame.At(position, euler);
+            this.scale = scale;
             return this;
         }
 
-        public void ResetPlace() => frame = Frame.Identity;
+        public void ResetPlace()
+        {
+            frame = Frame.Identity;
+            scale = 1f;
+        }
 
         public int Vertex(Vector3 position, Vector2 uv)
         {
-            Vertices.Add(frame.Point(position));
+            Vertices.Add(frame.Point(position * scale));
             Uvs.Add(uv);
             groups.Add(group);
             return Vertices.Count - 1;
@@ -74,7 +82,7 @@ namespace DarkMarsh
         {
             Vector3 pa = Vertices[a], pb = Vertices[b], pc = Vertices[c];
             Vector3 normal = Vector3.Cross(pb - pa, pc - pa);
-            if (Vector3.Dot(normal, (pa + pb + pc) / 3f - frame.Point(inside)) >= 0f) Triangle(a, b, c);
+            if (Vector3.Dot(normal, (pa + pb + pc) / 3f - frame.Point(inside * scale)) >= 0f) Triangle(a, b, c);
             else Triangle(a, c, b);
         }
 
@@ -121,6 +129,108 @@ namespace DarkMarsh
             }
             if (capStart) Cap(path[0], first, sides, path[1]);
             if (capEnd) Cap(path[path.Count - 1], first + (path.Count - 1) * ring, sides, path[path.Count - 2]);
+            return this;
+        }
+
+        /// <summary>A limb with an oval section. Radii are (along the wide axis, across it).</summary>
+        public Shape Sweep(IReadOnlyList<Vector3> path, IReadOnlyList<Vector2> radii, Vector3 wide, int sides, float uvScale = 4f, bool capStart = true, bool capEnd = true)
+        {
+            NextGroup();
+            int first = Vertices.Count, ring = sides + 1;
+            float along = 0f, around = Mathf.Max(1f, Mathf.Round((radii[radii.Count / 2].x + radii[radii.Count / 2].y) * Mathf.PI * uvScale));
+            for (int i = 0; i < path.Count; i++)
+            {
+                Vector3 forward = (path[Mathf.Min(i + 1, path.Count - 1)] - path[Mathf.Max(i - 1, 0)]).normalized;
+                if (i > 0) along += (path[i] - path[i - 1]).magnitude;
+                Vector3 side = (wide - forward * Vector3.Dot(wide, forward)).normalized, other = Vector3.Cross(forward, side);
+                for (int s = 0; s <= sides; s++)
+                {
+                    float angle = s % sides / (float)sides * Mathf.PI * 2f;
+                    Vertex(path[i] + side * (Mathf.Cos(angle) * radii[i].x) + other * (Mathf.Sin(angle) * radii[i].y), new Vector2(s / (float)sides * around, along * uvScale));
+                }
+            }
+            for (int i = 0; i < path.Count - 1; i++)
+            {
+                Vector3 inside = (path[i] + path[i + 1]) * 0.5f;
+                for (int s = 0; s < sides; s++)
+                {
+                    int a = first + i * ring + s, b = a + 1, c = a + ring, d = c + 1;
+                    TriangleAwayFrom(a, b, c, inside);
+                    TriangleAwayFrom(b, d, c, inside);
+                }
+            }
+            if (capStart) Cap(path[0], first, sides, path[1]);
+            if (capEnd) Cap(path[path.Count - 1], first + (path.Count - 1) * ring, sides, path[path.Count - 2]);
+            return this;
+        }
+
+        /// <summary>A sheet from a function of u and v, facing away from a point. Cells can be left out to make cracks and torn edges.</summary>
+        public Shape Surface(int across, int down, bool closed, Func<float, float, Vector3> at, Vector3 inside, Func<Vector3, bool> keep = null, float uvAcross = 1f, float uvDown = 1f)
+        {
+            NextGroup();
+            int ring = across + 1;
+            var points = new Vector3[ring * (down + 1)];
+            for (int j = 0; j <= down; j++)
+                for (int i = 0; i <= across; i++) points[j * ring + i] = at((closed ? i % across : i) / (float)across, j / (float)down);
+
+            // One facing for the whole sheet, so creases such as a mouth cannot flip single triangles.
+            var cells = new List<int>();
+            float facing = 0f;
+            void Add(int a, int b, int c)
+            {
+                if (points[a] == points[b] || points[b] == points[c] || points[a] == points[c]) return;
+                Vector3 middle = (points[a] + points[b] + points[c]) / 3f;
+                if (keep != null && !keep(middle)) return;
+                facing += Vector3.Dot(Vector3.Cross(points[b] - points[a], points[c] - points[a]), middle - inside);
+                cells.Add(a); cells.Add(b); cells.Add(c);
+            }
+            for (int j = 0; j < down; j++)
+                for (int i = 0; i < across; i++)
+                {
+                    int a = j * ring + i;
+                    Add(a, a + 1, a + ring);
+                    Add(a + 1, a + ring + 1, a + ring);
+                }
+            var used = new Dictionary<int, int>();
+            int Use(int i)
+            {
+                if (!used.TryGetValue(i, out int index)) used[i] = index = Vertex(points[i], new Vector2(i % ring / (float)across * uvAcross, i / ring / (float)down * uvDown));
+                return index;
+            }
+            for (int i = 0; i < cells.Count; i += 3)
+            {
+                int a = Use(cells[i]), b = Use(cells[i + 1]), c = Use(cells[i + 2]);
+                if (facing >= 0f) Triangle(a, b, c);
+                else Triangle(a, c, b);
+            }
+            return this;
+        }
+
+        /// <summary>A pointed leaf plate with a raised rib. The material draws both sides.</summary>
+        public Shape Leaf(Vector3 root, Vector3 along, Vector3 outward, float length, float width, float curl = 0f, bool toothed = false)
+        {
+            NextGroup();
+            along = along.normalized;
+            outward = (outward - along * Vector3.Dot(outward, along)).normalized;
+            Vector3 side = Vector3.Cross(outward, along);
+            int rows = toothed ? 8 : 5, first = Vertices.Count;
+            for (int r = 0; r <= rows; r++)
+            {
+                float t = r / (float)rows, half = width * 0.5f * (t < 0.35f ? Mathf.Lerp(0.6f, 1f, t / 0.35f) : 1f - Mathf.Pow((t - 0.35f) / 0.65f, 1.5f));
+                if (toothed && r % 2 == 1) half *= 0.74f;
+                Vector3 middle = root + along * (length * t) + outward * (curl * length * t * t);
+                Vertex(middle - side * half, new Vector2(0f, t));
+                Vertex(middle + outward * (width * 0.13f * (1f - t)), new Vector2(0.5f, t));
+                Vertex(middle + side * half, new Vector2(1f, t));
+            }
+            Vector3 inside = root + along * (length * 0.5f) - outward * 10f;
+            for (int r = 0; r < rows; r++)
+                for (int k = 0; k < 2; k++)
+                {
+                    int a = first + r * 3 + k, b = a + 1, c = a + 3, d = c + 1;
+                    TriangleAwayFrom(a, b, c, inside);
+                    if (r < rows - 1) TriangleAwayFrom(b, d, c, inside);
+                }
             return this;
         }
 
@@ -260,7 +370,7 @@ namespace DarkMarsh
             (int, int, int, int) Key(int i)
             {
                 Vector3 p = Vertices[i];
-                return (groups[i], Mathf.RoundToInt(p.x * 500f), Mathf.RoundToInt(p.y * 500f), Mathf.RoundToInt(p.z * 500f));
+                return (groups[i], Mathf.RoundToInt(p.x * 2000f), Mathf.RoundToInt(p.y * 2000f), Mathf.RoundToInt(p.z * 2000f));
             }
             for (int t = 0; t < Triangles.Count; t += 3)
             {
@@ -275,7 +385,7 @@ namespace DarkMarsh
             }
             var normals = new Vector3[Vertices.Count];
             for (int i = 0; i < normals.Length; i++)
-                normals[i] = sums.TryGetValue(Key(i), out Vector3 sum) && sum.sqrMagnitude > 1e-14f ? sum.normalized : Vector3.up;
+                normals[i] = sums.TryGetValue(Key(i), out Vector3 sum) && sum.sqrMagnitude > 1e-30f ? (sum / Mathf.Sqrt(sum.sqrMagnitude)) : Vector3.up;
             return normals;
         }
     }
