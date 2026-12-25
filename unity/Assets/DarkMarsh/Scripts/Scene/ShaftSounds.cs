@@ -325,6 +325,33 @@ namespace DarkMarsh
             return Finish(s, 0.65f, false, 1.2f);
         }
 
+        /// <summary>Seamless loop of cold grey rain pattering over the top marsh and misting into the upper Shaft.</summary>
+        public static float[] RainAbove()
+        {
+            const float len = 6f;
+            var s = new float[Samples(len)];
+            var rng = new Rng(777);
+            var noise = new float[s.Length];
+            for (int i = 0; i < noise.Length; i++) noise[i] = rng.Signed();
+            Band hiss = new Band(1320f, 820f), patter = new Band(660f, 440f), wash = new Band(260f, 160f);
+            const int settle = Rate / 4;
+            for (int i = -settle; i < s.Length; i++)
+            {
+                int at = (i + s.Length) % s.Length;
+                double t = at / (double)Rate;
+                float x = noise[at];
+                float gust = 0.84f + 0.16f * Mathf.Sin((float)(t * 2.0 * Math.PI / 3.0));
+                float v = (hiss.Step(x) * 0.42f + patter.Step(x) * 0.85f + wash.Step(x) * 0.80f) * gust;
+                if (i >= 0) s[i] = v;
+            }
+            for (int d = 0; d < 42; d++)
+            {
+                float start = rng.Range(0.15f, len - 0.15f);
+                Ring(s, start, rng.Range(1100f, 2600f), rng.Range(0.025f, 0.065f), rng.Range(28f, 52f), 0f, true);
+            }
+            return Finish(s, 0.56f, true, 1.15f);
+        }
+
         /// <summary>Arrow clanging against carved stone or bronze in the hollow Shaft.</summary>
         public static float[] ArrowClang()
         {
@@ -341,7 +368,7 @@ namespace DarkMarsh
     public sealed class ShaftSounds
     {
         readonly AudioSource[] pipeLoops = new AudioSource[4];
-        readonly AudioSource waterLoop, subLoop, hammersLoop, crawlerLoop, shots;
+        readonly AudioSource waterLoop, rainLoop, subLoop, hammersLoop, crawlerLoop, shots;
         readonly AudioClip bellClip, pulseClip, snuffClip, playerKnockClip, replyKnockClip, stepStoneClip, stepRootClip, stepWetClip, creakClip, looseClip, clangClip, chitterClip;
 
         public ShaftSounds(Transform listener)
@@ -360,6 +387,7 @@ namespace DarkMarsh
             for (int i = 0; i < 4; i++)
                 pipeLoops[i] = MakeLoop("ShaftPipe " + i, ShaftWave.PipeBreath(i));
             waterLoop = MakeLoop("ShaftWater", ShaftWave.WaterAbyss());
+            rainLoop = MakeLoop("ShaftRain", ShaftWave.RainAbove());
             subLoop = MakeLoop("ShaftSubNote", ShaftWave.SubNote());
             hammersLoop = MakeLoop("ShaftHammers", ShaftWave.DeepHammers());
             crawlerLoop = MakeLoop("ShaftCrawlerTicks", Voices.CrawlerTicks());
@@ -450,6 +478,10 @@ namespace DarkMarsh
             // Thin waterfall pouring over the lip into nothingness.
             float nearRim = 1f / (1f + Mathf.Abs(hunterPos.y) * 0.032f);
             waterLoop.volume = Mathf.MoveTowards(waterLoop.volume, Mathf.Lerp(0.14f, 0.42f, nearRim) * Mathf.Lerp(0.55f, 1f, inShaft), step);
+
+            // Rain falling from the overcast sky above — clearly audible at the rim and upper stair, fading as rain vanishes below -45 m.
+            float rainFade = Mathf.Clamp01(Mathf.InverseLerp(-58f, -4f, hunterPos.y));
+            rainLoop.volume = Mathf.MoveTowards(rainLoop.volume, Mathf.Lerp(0.03f, 0.28f, rainFade), step);
 
             // Very low sub-note felt more than heard, deepening as you descend.
             subLoop.volume = Mathf.MoveTowards(subLoop.volume, Mathf.Lerp(0.16f, 0.48f, depth) * Mathf.Lerp(0.4f, 1f, inShaft), step);

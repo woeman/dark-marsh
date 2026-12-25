@@ -11,6 +11,9 @@ namespace DarkMarsh
     {
         public const int DropStreamCount = 54;
         public const int CityLightCount = 120;
+        public const int RainCount = 64;
+        public const float RainTopY = 20f;
+        public const float RainVanishY = -62f;
 
         /// <summary>Builds the thin delicate ring of marsh water spilling over the sinkhole lip and breaking into slender streams.</summary>
         public static void BuildWaterLip(Part waterLip)
@@ -168,12 +171,79 @@ namespace DarkMarsh
             return new Vector3(Mathf.Cos(a2) * 34.5f, ShaftMap.CityLayer3Y + 2.2f, Mathf.Sin(a2) * 34.5f);
         }
 
-        /// <summary>Updates all 84 city light carrier Parts from the story's current street clock.</summary>
+        /// <summary>Updates all 120 city light carrier Parts from the story's current street clock.</summary>
         public static void PoseCityLights(Part[] lights, float streetClock)
         {
             if (lights == null) return;
             for (int i = 0; i < lights.Length; i++)
                 lights[i].Position = CityLightPosition(i, streetClock);
+        }
+
+        /// <summary>Builds slender raindrop streak clusters that fall from the grey sky above and evaporate high above the city.</summary>
+        public static Part[] BuildRain(Rig rig, Part root)
+        {
+            var rain = new Part[RainCount];
+            var rng = new Rng(8400);
+            for (int i = 0; i < RainCount; i++)
+            {
+                Part p = rain[i] = rig.Add("ShaftRain " + i, root, Vector3.zero);
+                p.Euler = new Vector3(4.5f, 0f, -6.0f);
+                for (int k = 0; k < 4; k++)
+                {
+                    Vector3 off = new Vector3(rng.Signed() * 1.4f, -k * rng.Range(1.4f, 3.1f), rng.Signed() * 1.4f);
+                    float len = rng.Range(0.45f, 0.92f);
+                    p[Slot.Glass].Blob(off, new Vector3(0.011f, len, 0.011f), 0f, 0, 3, 4);
+                }
+            }
+            return rain;
+        }
+
+        /// <summary>
+        /// Moves rain streaks downward from the overcast sky past the hunter; interior Shaft rain slows in the dry
+        /// violet updraft and vanishes cleanly above Y = -62 m so it never reaches the city or bottom.
+        /// </summary>
+        public static void PoseRain(Part[] rain, float time)
+        {
+            if (rain == null) return;
+            for (int i = 0; i < rain.Length; i++)
+            {
+                bool onMarsh = i < 24;
+                float seed = (i * 0.754877f) % 1f;
+                float angle = (i * 2.399963f) % (Mathf.PI * 2f);
+                float r = onMarsh
+                    ? Mathf.Lerp(17.8f, 35.0f, (i % 12) / 11f)
+                    : Mathf.Lerp(1.6f, 15.0f, Mathf.Sqrt(((i - 24) + 0.5f) / 40f));
+                float period = onMarsh ? 1.45f + (i % 5) * 0.14f : 4.8f + (i % 7) * 0.32f;
+                float phase = ((time / period) + seed) % 1f;
+                if (phase < 0f) phase += 1f;
+
+                float y;
+                bool vanished;
+                if (onMarsh)
+                {
+                    y = Mathf.Lerp(RainTopY, 0.2f, phase);
+                    vanished = false;
+                }
+                else
+                {
+                    // Decelerates slightly as it meets the warm rising Shaft mist and evaporates completely before RainVanishY.
+                    float dropFrac = 1f - Mathf.Pow(1f - phase, 1.38f);
+                    y = Mathf.Lerp(RainTopY, RainVanishY + 2f, dropFrac);
+                    vanished = phase > 0.88f || y <= RainVanishY + 4f;
+                }
+
+                float drift = (RainTopY - y) * 0.055f;
+                float x = Mathf.Cos(angle) * r + drift;
+                float z = Mathf.Sin(angle) * r - drift * 0.45f;
+                // Keep interior rain strictly inside the Shaft throat.
+                if (!onMarsh)
+                {
+                    float rr = Mathf.Sqrt(x * x + z * z);
+                    if (rr > 15.2f) { float s = 15.2f / rr; x *= s; z *= s; }
+                }
+                rain[i].Position = new Vector3(x, y, z);
+                rain[i].Hidden = vanished;
+            }
         }
     }
 }

@@ -131,7 +131,7 @@ namespace DarkMarsh
             {
                 Part p = model.Parts[i];
                 Transform tr = rigView[p];
-                bool isWater = p == model.WaterLip || p.Name.StartsWith("ShaftWaterDrop");
+                bool isWater = p == model.WaterLip || p.Name.StartsWith("ShaftWaterDrop") || p.Name.StartsWith("ShaftRain");
                 bool isCityLight = p.Name.StartsWith("CityLight");
                 bool isCandle = p.Name.StartsWith("ChapelFlame");
                 foreach (MeshRenderer mr in tr.GetComponentsInChildren<MeshRenderer>())
@@ -454,8 +454,15 @@ namespace DarkMarsh
             // Great Bell pendulum swing.
             shaft.GreatBell.Euler = new Vector3(0f, 0f, story.BellAngle);
 
-            // Falling water drops & 84 ordered city processional lights.
+            // Falling water drops, weather rain from above (evaporating before the bottom), and 120 city lights.
             ShaftLife.PoseFallingDrops(shaft.FallingDrops, story.Time);
+            ShaftLife.PoseRain(shaft.Rain, story.Time);
+            for (int i = 0; i < shaft.Rain.Length; i++)
+            {
+                Part rp = shaft.Rain[i];
+                float fade = Mathf.Clamp01(Mathf.InverseLerp(ShaftLife.RainVanishY + 2f, -42f, rp.Position.y));
+                shaftView[rp].localScale = new Vector3(1f, Mathf.Lerp(0.15f, 1f, fade), 1f);
+            }
             ShaftLife.PoseCityLights(shaft.CityLights, story.StreetClock);
 
             // Wax Chapel 240 still flames (never flicker; individual extinguished candles disappear permanently).

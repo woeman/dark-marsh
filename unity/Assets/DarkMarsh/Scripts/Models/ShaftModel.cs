@@ -14,6 +14,7 @@ namespace DarkMarsh
         public readonly Part CityLayer1, CityLayer2, CityLayer3;
         public readonly Part[] PipeRanks = new Part[4];
         public readonly Part[] FallingDrops;
+        public readonly Part[] Rain;
         public readonly Part[] ChapelFlames;
         public readonly Part[] CityLights;
 
@@ -52,6 +53,7 @@ namespace DarkMarsh
             BuildCityLayer3(CityLayer3);
 
             FallingDrops = ShaftLife.BuildFallingDrops(this, Root);
+            Rain = ShaftLife.BuildRain(this, Root);
             ChapelFlames = ShaftLife.BuildChapelFlames(this, WaxChapel);
             CityLights = ShaftLife.BuildCityLights(this, CityLayer2);
 
@@ -59,6 +61,7 @@ namespace DarkMarsh
             foreach (Part part in new[] { Wall, Stairs, WaxChapel, SealedDoor, GreatBell, CityLayer1, CityLayer2, CityLayer3 })
                 GothicCraft.ProjectPart(part, 0.32f);
             ShaftLife.PoseFallingDrops(FallingDrops, 0f);
+            ShaftLife.PoseRain(Rain, 0f);
             ShaftLife.PoseCityLights(CityLights, 0f);
         }
 

@@ -191,6 +191,7 @@ static class ShaftExport
             ("pipe-0", true, () => ShaftWave.PipeBreath(0)),
             ("pipe-3", true, () => ShaftWave.PipeBreath(3)),
             ("water-abyss", true, ShaftWave.WaterAbyss),
+            ("rain-above", true, ShaftWave.RainAbove),
             ("sub-note", true, ShaftWave.SubNote),
             ("deep-hammers", true, ShaftWave.DeepHammers),
             ("great-bell", false, ShaftWave.GreatBell),
@@ -238,6 +239,20 @@ static class ShaftExport
         Console.WriteLine($"  TOTAL ENTIRE SCENE: {totalTris:N0} tris (budget: < 900,000 in view)");
         Check(totalTris < 900000, $"Total entire scene ({totalTris:N0} tris) is strictly under 900,000 triangle view budget!");
 
+        // Verify Part 7.1 weather rain falls past hunter and vanishes cleanly before reaching the bottom.
+        bool passedHunter = false, reachedBottom = false;
+        for (int step = 0; step < 60; step++)
+        {
+            ShaftLife.PoseRain(shaft.Rain, step * 0.1f);
+            foreach (Part rp in shaft.Rain)
+            {
+                if (rp.Hidden) continue;
+                if (rp.Position.y < -10f && rp.Position.y > -45f) passedHunter = true;
+                if (rp.Position.y <= ShaftLife.RainVanishY) reachedBottom = true;
+            }
+        }
+        Check(passedHunter && !reachedBottom, $"Weather rain falls past hunter and evaporates above Y={ShaftLife.RainVanishY:0} m (never reaches bottom)");
+
         Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED." : $"{failures} CHECK(S) FAILED.");
         return failures == 0 ? 0 : 1;
     }
@@ -268,6 +283,7 @@ static class ShaftExport
         // Pose the Crawler midway along its WNW bay climb so it sits squarely on dark carved stonework!
         story.Tick(11.5f, ShaftMap.Start, 0f, false, Vector3.forward, 1.15f, false, false, false, ShaftMap.Start);
         ShaftLife.PoseFallingDrops(shaft.FallingDrops, 2.4f);
+        ShaftLife.PoseRain(shaft.Rain, 2.4f);
         ShaftLife.PoseCityLights(shaft.CityLights, 12.5f);
         // Pose the Great Bell slightly canted so its crack and clapper catch rim light cleanly.
         shaft.GreatBell.Euler = new Vector3(0f, 0f, 5f);
@@ -392,7 +408,7 @@ static class ShaftExport
     static string ResolveMaterialKey(bool isShaft, string partName, Slot slot)
     {
         if (!isShaft) return slot.ToString();
-        if (partName == "ShaftWaterLip" || partName.StartsWith("ShaftWaterDrop")) return "ShaftWater";
+        if (partName == "ShaftWaterLip" || partName.StartsWith("ShaftWaterDrop") || partName.StartsWith("ShaftRain")) return "ShaftWater";
         if (partName.StartsWith("CityLight")) return "ShaftCityLight";
         if (partName.StartsWith("ChapelFlame")) return "ShaftStillCandle";
         if (slot == Slot.Glass) return "ShaftColdGlass";
