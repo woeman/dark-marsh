@@ -11,7 +11,7 @@ namespace DarkMarsh
     {
         public enum Mood { Drift, Stalk, Coil, Lunge, Hold, Slip, Aground, Dead }
 
-        public const float FullHealth = 4f, Length = 7.4f;
+        public const float FullHealth = 5f, Length = 7.4f;
         /// <summary>Faster than a calm swimmer and a diver, slower than a sprint stroke.</summary>
         public const float DriftSpeed = 1.1f, StalkSpeed = 2.4f, LungeSpeed = 9f, SlipSpeed = 3.2f;
         /// <summary>The water goes tight for this long before it comes. That is the time there is to dive or get out.</summary>

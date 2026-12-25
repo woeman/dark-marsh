@@ -11,6 +11,10 @@ namespace DarkMarsh
         readonly Exposure exposure;
         readonly GradientSky sky;
         readonly Fog fog;
+        readonly Vignette vignette;
+        readonly FilmGrain grain;
+        readonly ChromaticAberration fringe;
+        readonly ColorAdjustments colours;
         readonly Transform ring;
         readonly Transform[] banks;
         readonly float[] bankAngles;
@@ -62,7 +66,17 @@ namespace DarkMarsh
             var occlusion = profile.Add<ScreenSpaceAmbientOcclusion>();
             occlusion.intensity.Override(1.1f);
             occlusion.radius.Override(3f);
-            profile.Add<Vignette>().intensity.Override(0.26f);
+            // These four belong to dread and are set every frame.
+            vignette = profile.Add<Vignette>();
+            vignette.intensity.overrideState = vignette.smoothness.overrideState = true;
+            grain = profile.Add<FilmGrain>();
+            grain.type.Override(FilmGrainLookup.Medium2);
+            grain.intensity.overrideState = true;
+            grain.response.Override(0.7f);
+            fringe = profile.Add<ChromaticAberration>();
+            fringe.intensity.overrideState = true;
+            colours = profile.Add<ColorAdjustments>();
+            colours.saturation.overrideState = colours.contrast.overrideState = true;
             profile.Add<HDShadowSettings>().maxShadowDistance.Override(140f);
 
             sun = new GameObject("Dawn light").AddComponent<Light>();
@@ -164,7 +178,8 @@ namespace DarkMarsh
             return (made, angles);
         }
 
-        public void Tick(float dawn, in FogRing edge)
+        /// <param name="dread">0 to 1. It closes the picture in and drains it, but never hides a light or a path.</param>
+        public void Tick(float dawn, in FogRing edge, float dread = 0f)
         {
             ring.localPosition = edge.Centre;
             ring.localScale = new Vector3(edge.Scale, 1f, edge.Scale);
@@ -174,15 +189,25 @@ namespace DarkMarsh
                 banks[i].localPosition = point + point.normalized * (8f / edge.Scale) + Vector3.up * 7f;
             }
 
-            if (Mathf.Abs(dawn - shownDawn) < 0.0005f) return;
-            shownDawn = dawn;
-            DawnLight now = Now = DawnLight.At(dawn);
+            bool lightMoved = Mathf.Abs(dawn - shownDawn) >= 0.0005f;
+            if (lightMoved) { shownDawn = dawn; Now = DawnLight.At(dawn); }
+            DawnLight now = Now;
+            // Squared, so it is barely there until something is close.
+            float fear = Mathf.Clamp01(dread);
+            fear *= fear;
+            vignette.intensity.value = Mathf.Lerp(0.26f, 0.46f, fear);
+            vignette.smoothness.value = Mathf.Lerp(0.2f, 0.42f, fear);
+            grain.intensity.value = Mathf.Lerp(0f, 0.55f, fear);
+            fringe.intensity.value = Mathf.Lerp(0f, 0.16f, fear);
+            colours.saturation.value = Mathf.Lerp(0f, -30f, fear);
+            colours.contrast.value = Mathf.Lerp(0f, 8f, fear);
+            fog.meanFreePath.value = now.FogDistance * Mathf.Lerp(1f, 0.8f, fear);
+            if (!lightMoved) return;
             sky.top.value = now.SkyTop;
             sky.middle.value = now.SkyHorizon;
             sky.bottom.value = now.SkyBottom;
             sky.multiplier.value = now.Nits;
             exposure.fixedExposure.value = now.Exposure;
-            fog.meanFreePath.value = now.FogDistance;
             fog.albedo.value = now.Fog;
             sun.color = now.Sun;
             sun.intensity = now.SunStrength * now.Nits * Mathf.PI;

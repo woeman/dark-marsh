@@ -182,7 +182,7 @@ namespace DarkMarsh
             for (int i = 0; i < made.Length; i++)
             {
                 float t = i / (float)Rate;
-                made[i] += rng.Signed() * Mathf.Exp(-t * 170f) * 0.9f + (Mathf.Sin(t * 2f * Mathf.PI * 780f) + 0.6f * Mathf.Sin(t * 2f * Mathf.PI * 1270f)) * Mathf.Exp(-t * 75f) * 0.45f;
+                made[i] += (rng.Signed() * Mathf.Exp(-t * 170f) * 0.9f + (Mathf.Sin(t * 2f * Mathf.PI * 780f) + 0.6f * Mathf.Sin(t * 2f * Mathf.PI * 1270f)) * Mathf.Exp(-t * 75f) * 0.45f) * Mathf.Clamp01(t * 1500f);
             }
             return Finish(made);
         }
