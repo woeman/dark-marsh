@@ -1,0 +1,319 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace DarkMarsh
+{
+    /// <summary>Builds the Hollow when Play starts and runs it: input, camera, giants, light and sound.</summary>
+    public sealed class Hollow : MonoBehaviour
+    {
+        [Tooltip("Degrees turned per pixel of mouse movement")]
+        [SerializeField] float mouseSensitivity = 0.12f;
+        [Tooltip("Metres from the hunter to the camera")]
+        [SerializeField] float cameraDistance = 5.2f;
+
+        Story story;
+        HunterMotion motion;
+        HunterModel hunter;
+        MachineModel machine;
+        KingModel king;
+        RigView hunterView, machineView, kingView;
+        Atmosphere atmosphere;
+        Puffs puffs;
+        Sounds sounds;
+        Camera view;
+        float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, noteTimer = 9f, zoom;
+        bool showHelp = true;
+        GUIStyle style;
+
+        void Awake()
+        {
+            var world = new GameObject("The Hollow").transform;
+            BuildMarsh(world);
+            hunterView = new RigView(hunter = new HunterModel(), world);
+            machineView = new RigView(machine = new MachineModel(), world);
+            kingView = new RigView(king = new KingModel(), world);
+            AddLamp(hunterView[hunter.LanternPart], new Vector3(0f, -0.1f, 0f), 7f, 15f, new Color(1f, 0.68f, 0.36f));
+            AddLamp(machineView[machine.Chest], new Vector3(0f, 1.1f, 2f), 40f, 16f, new Color(1f, 0.42f, 0.14f));
+            AddLamp(kingView[king.Head], KingModel.EyeOffset + new Vector3(0f, 0f, 4f), 500f, 40f, new Color(1f, 0.55f, 0.16f));
+
+            view = Camera.main;
+            if (view == null) view = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+            if (!view.TryGetComponent(out AudioListener _)) view.gameObject.AddComponent<AudioListener>();
+            if (!view.TryGetComponent(out HDAdditionalCameraData data)) data = view.gameObject.AddComponent<HDAdditionalCameraData>();
+            data.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing;
+            data.clearColorMode = HDAdditionalCameraData.ClearColorMode.Sky;
+            view.fieldOfView = 58f;
+            view.nearClipPlane = 0.1f;
+            view.farClipPlane = 700f;
+
+            atmosphere = new Atmosphere(world);
+            puffs = new Puffs(220, world);
+            sounds = new Sounds(view.transform);
+            Restart();
+        }
+
+        void Restart()
+        {
+            story = new Story();
+            motion = new HunterMotion();
+            motion.PlaceAt(MarshMap.Start);
+            yaw = -20f;
+            pitch = 8f;
+            noteTimer = 9f;
+            showHelp = true;
+            LockCursor(true);
+            Step(0f);
+        }
+
+        static void LockCursor(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+
+        static void AddLamp(Transform parent, Vector3 offset, float candela, float range, Color colour)
+        {
+            var lamp = new GameObject("Lamp");
+            lamp.SetActive(false);
+            lamp.transform.SetParent(parent, false);
+            lamp.transform.localPosition = offset;
+            var light = lamp.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = colour;
+            light.range = range;
+            lamp.AddComponent<HDAdditionalLightData>();
+            light.lightUnit = LightUnit.Candela;
+            light.intensity = candela;
+            lamp.SetActive(true);
+        }
+
+        static void BuildMarsh(Transform world)
+        {
+            RigView.Renderer("Marsh floor", RigView.ToMesh(MarshMap.Ground()), Slot.Mud, world);
+
+            var trees = new List<(Slot slot, Mesh mesh)>[Props.TreeKinds];
+            for (int kind = 0; kind < trees.Length; kind++)
+            {
+                trees[kind] = new List<(Slot, Mesh)>();
+                foreach (KeyValuePair<Slot, Shape> piece in Props.Tree(kind).Parts[0].Shapes) trees[kind].Add((piece.Key, RigView.ToMesh(piece.Value)));
+            }
+            var forest = new GameObject("Drowned trees").transform;
+            forest.SetParent(world, false);
+            foreach (MarshMap.Spot spot in MarshMap.Trees())
+            {
+                var tree = new GameObject("Tree").transform;
+                tree.SetParent(forest, false);
+                tree.localPosition = spot.Position;
+                tree.localEulerAngles = new Vector3(0f, spot.Turn, 0f);
+                tree.localScale = Vector3.one * spot.Size;
+                foreach ((Slot slot, Mesh mesh) in trees[spot.Kind % trees.Length]) RigView.Renderer(slot.ToString(), mesh, slot, tree);
+            }
+
+            // Reeds are merged into patches so the ones out of view cost nothing.
+            var patches = new Dictionary<(int, int, Slot), Shape>();
+            var rng = new Rng(5);
+            foreach (MarshMap.Spot spot in MarshMap.Reeds())
+            {
+                var key = (Mathf.FloorToInt(spot.Position.x / 30f), Mathf.FloorToInt(spot.Position.z / 30f), spot.Kind == 1 ? Slot.DeadReed : Slot.Reed);
+                if (!patches.TryGetValue(key, out Shape patch)) patches[key] = patch = new Shape();
+                Props.ReedClump(patch, spot, rng);
+            }
+            var reeds = new GameObject("Reeds").transform;
+            reeds.SetParent(world, false);
+            foreach (KeyValuePair<(int, int, Slot), Shape> patch in patches) RigView.Renderer("Reeds", RigView.ToMesh(patch.Value), patch.Key.Item3, reeds);
+
+            Place(Props.Camp(), world, MarshMap.Camp, 0f);
+            Place(Props.Boat(false), world, MarshMap.Start + new Vector3(3.6f, -0.35f, -5.5f), 24f);
+            Place(Props.Boat(true), world, MarshMap.Camp + new Vector3(-11f, 0.02f, 5f), 105f, 28f);
+            Vector3 tracks = MarshMap.TracksEnd * 0.9f;
+            tracks.y = MarshMap.Height(tracks.x, tracks.z);
+            Place(Props.Tracks(), world, tracks, 40f);
+            AddLamp(world, MarshMap.Camp + Props.LanternSpot + new Vector3(0f, -0.35f, 0f), 22f, 24f, new Color(1f, 0.66f, 0.34f));
+        }
+
+        static void Place(Rig rig, Transform world, Vector3 position, float turn, float roll = 0f)
+        {
+            Transform root = new RigView(rig, world).Root;
+            root.localPosition = position;
+            root.localEulerAngles = new Vector3(0f, turn, roll);
+        }
+
+        void Update()
+        {
+            Keyboard keys = Keyboard.current;
+            if (keys != null)
+            {
+                if (keys.escapeKey.wasPressedThisFrame) LockCursor(Cursor.lockState != CursorLockMode.Locked);
+                if (keys.hKey.wasPressedThisFrame) showHelp = !showHelp;
+                if (keys.nKey.wasPressedThisFrame) story.Skip();
+                if (keys.rKey.wasPressedThisFrame) { Restart(); return; }
+            }
+            Mouse mouse = Mouse.current;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame) LockCursor(true);
+            Step(Mathf.Min(Time.deltaTime, 0.05f));
+        }
+
+        void Step(float dt)
+        {
+            ReadInput(dt, out Vector3 wish, out bool run);
+            // Skipping may have changed the beat already, so react after the tick as well.
+            Beat before = story.Beat;
+            bool wasFresh = story.BeatTime == 0f && before != Beat.SettingOut;
+            motion.Tick(dt, Time.time, blackout > 0f ? Vector3.zero : wish, run, story.Ring);
+            story.Tick(dt, motion.Position);
+            if (story.BeatChanged || wasFresh) OnBeat();
+            React(dt);
+
+            hunter.Apply(motion.Pose);
+            hunterView.Root.SetPositionAndRotation(motion.Position, Quaternion.Euler(0f, motion.Yaw, 0f));
+            hunterView.Sync();
+            machine.Apply(story.Machine);
+            float sink = MarshMap.Mud(story.MachinePosition) * 0.9f;
+            machineView.Root.SetPositionAndRotation(new Vector3(story.MachinePosition.x, MarshMap.Height(story.MachinePosition.x, story.MachinePosition.z) - sink + 0.3f, story.MachinePosition.z), Quaternion.Euler(0f, story.MachineYaw, 0f));
+            machineView.Sync();
+            machineView.Root.gameObject.SetActive(story.Machine.Rise > 0f);
+            king.Apply(story.King);
+            kingView.Root.SetPositionAndRotation(new Vector3(story.KingPosition.x, -1f, story.KingPosition.z), Quaternion.Euler(0f, story.KingYaw, 0f));
+            kingView.Sync();
+
+            atmosphere.Tick(story.Dawn, story.Ring);
+            MoveCamera(dt);
+            puffs.Tick(dt, view.transform.rotation, atmosphere.Now.Steam);
+            float digging = Mathf.Max(story.Machine.Rise > 0f && story.Machine.Rise < 1f ? 0.7f : 0f, story.King.Rise > 0f && story.King.Rise < 1f ? 1f : 0f);
+            shake = Mathf.Max(shake, digging * 0.35f);
+            sounds.Tick(dt, story.Ring.Inside(motion.Position), digging, story.Dawn);
+        }
+
+        void ReadInput(float dt, out Vector3 wish, out bool run)
+        {
+            Vector2 move = Vector2.zero, look = Vector2.zero;
+            run = false;
+            Keyboard keys = Keyboard.current;
+            if (keys != null)
+            {
+                move.x = (keys.dKey.isPressed || keys.rightArrowKey.isPressed ? 1f : 0f) - (keys.aKey.isPressed || keys.leftArrowKey.isPressed ? 1f : 0f);
+                move.y = (keys.wKey.isPressed || keys.upArrowKey.isPressed ? 1f : 0f) - (keys.sKey.isPressed || keys.downArrowKey.isPressed ? 1f : 0f);
+                run = keys.leftShiftKey.isPressed;
+            }
+            if (Mouse.current != null && Cursor.lockState == CursorLockMode.Locked) look = Mouse.current.delta.ReadValue() * mouseSensitivity;
+            Gamepad pad = Gamepad.current;
+            if (pad != null)
+            {
+                move += pad.leftStick.ReadValue();
+                look += pad.rightStick.ReadValue() * 150f * dt;
+                run |= pad.leftStickButton.isPressed || pad.rightTrigger.isPressed;
+            }
+            lookIdle = look.sqrMagnitude > 0.01f ? 0f : lookIdle + dt;
+            yaw += look.x;
+            pitch = Mathf.Clamp(pitch - look.y, -38f, 60f);
+            wish = Quaternion.Euler(0f, yaw, 0f) * new Vector3(move.x, 0f, move.y);
+        }
+
+        void OnBeat()
+        {
+            noteTimer = 8f;
+            if (story.Beat == Beat.TheMarshFloorMoves) puffs.Spray(story.MachinePosition, 5f, 24);
+            if (story.Beat == Beat.TheHillOpensItsEye) sounds.Groan();
+        }
+
+        void React(float dt)
+        {
+            if (story.HammerLanded)
+            {
+                float distance = Vector3.Distance(story.ImpactPoint, motion.Position);
+                sounds.Hammer(distance);
+                puffs.Spray(story.ImpactPoint, 3f, 12);
+                shake = Mathf.Max(shake, 1f / (1f + distance * 0.12f));
+            }
+            if (story.KingLanded)
+            {
+                sounds.Slam();
+                puffs.Spray(story.ImpactPoint, 9f, 34);
+                shake = 1.3f;
+            }
+            if (story.HunterHit)
+            {
+                motion.Knock(story.ImpactPoint);
+                if (story.Health <= 0) blackout = 2.4f;
+            }
+            if (blackout > 0f && (blackout -= dt) <= 0f)
+            {
+                motion.PlaceAt(MarshMap.Camp + new Vector3(-2.4f, 0f, -1f));
+                story.Recover();
+            }
+
+            noteTimer -= dt;
+            steamTimer -= dt;
+            if (steamTimer > 0f || dt <= 0f) return;
+            steamTimer = 0.1f;
+            float rise = story.Machine.Rise;
+            if (rise > 0.2f && story.Machine.Broken < 1f && Random.value > story.Machine.Choked * 0.8f)
+            {
+                Vector3 vent = MachineModel.Vents[Random.Range(0, MachineModel.Vents.Length)];
+                Transform chest = machineView[machine.Chest];
+                puffs.Steam(chest.TransformPoint(vent), chest.TransformDirection(new Vector3(0f, 1.6f, vent.z)), story.Machine.Broken > 0f ? 2.2f : 0.9f);
+            }
+            if (rise > 0f && rise < 1f) puffs.Spray(story.MachinePosition + Random.insideUnitSphere * 2f, 2.4f, 1);
+            if (story.King.Rise > 0f && story.King.Rise < 1f)
+                puffs.Spray(story.KingPosition + Quaternion.Euler(0f, Random.value * 360f, 0f) * Vector3.forward * Random.Range(12f, 22f), 6f, 2);
+            if (story.King.Rise > 0.3f)
+            {
+                Transform body = kingView[king.Body];
+                puffs.BlackBreath(body.TransformPoint(new Vector3(Random.Range(-8f, 8f), -3f, Random.Range(-14f, 12f))), Vector3.down * 2f, 6f);
+            }
+        }
+
+        void MoveCamera(float dt)
+        {
+            // Show the hill waking, unless the player is steering the camera.
+            if (story.Beat == Beat.TheHillOpensItsEye && story.BeatTime < 16f && lookIdle > 0.6f)
+            {
+                Vector3 to = story.KingPosition - motion.Position;
+                float ease = 1f - Mathf.Exp(-dt * 1.6f);
+                yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, ease);
+                pitch = Mathf.Lerp(pitch, Mathf.Lerp(0f, -14f, story.King.Rise), ease);
+            }
+            // Pull back when something enormous is close.
+            float near = Mathf.Min(story.King.Rise > 0.5f ? Vector3.Distance(story.KingPosition, motion.Position) * 0.5f : 99f, story.Machine.Rise > 0f ? Vector3.Distance(story.MachinePosition, motion.Position) : 99f);
+            zoom = Mathf.MoveTowards(zoom, near < 26f ? 2.6f : 0f, dt * 1.5f);
+
+            Quaternion turn = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 focus = motion.Position + Vector3.up * Mathf.Lerp(1.55f, 1.75f, motion.Pose.Swim);
+            Vector3 place = focus + turn * new Vector3(0.55f, 0.15f, -(cameraDistance + zoom));
+            place.y = Mathf.Max(place.y, Mathf.Max(0.35f, MarshMap.Height(place.x, place.z) + 0.4f));
+            shake = Mathf.MoveTowards(shake, 0f, dt * 0.9f);
+            float t = Time.time * 23f;
+            var jolt = new Vector3(Mathf.PerlinNoise(t, 1f) - 0.5f, Mathf.PerlinNoise(1f, t) - 0.5f, 0f) * shake;
+            view.transform.SetPositionAndRotation(place + turn * jolt * 0.5f, turn * Quaternion.Euler(jolt.y * 3f, jolt.x * 3f, 0f));
+        }
+
+        void OnGUI()
+        {
+            float unit = Screen.height / 1080f;
+            style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            void Text(string text, float y, int size, float alpha)
+            {
+                style.fontSize = Mathf.RoundToInt(size * unit);
+                var area = new Rect(Screen.width * 0.15f, y * unit, Screen.width * 0.7f, 90f * unit);
+                style.normal.textColor = new Color(0f, 0f, 0f, alpha * 0.8f);
+                GUI.Label(new Rect(area.x + 2f * unit, area.y + 2f * unit, area.width, area.height), text, style);
+                style.normal.textColor = new Color(0.92f, 0.9f, 0.84f, alpha);
+                GUI.Label(area, text, style);
+            }
+            if (blackout > 0f)
+            {
+                GUI.color = new Color(0f, 0f, 0f, Mathf.Clamp01(2.6f - Mathf.Abs(blackout - 1.2f) * 2f));
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                Text("You wake at the camp, half drowned", 495f, 34, 1f);
+                return;
+            }
+            Text(story.Objective, 900f, 30, Mathf.Clamp01(noteTimer) * 0.6f + 0.4f);
+            if (story.Health < Story.HunterHealth) Text(story.Health == 1 ? "Badly hurt" : "Hurt", 850f, 24, 0.9f);
+            if (showHelp) Text("WASD move   Shift run   Mouse look   N next beat   R restart   Esc free the mouse   H hide this", 990f, 22, 0.75f);
+        }
+    }
+}

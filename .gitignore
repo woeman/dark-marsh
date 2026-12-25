@@ -1,6 +1,3 @@
-# The engine is undecided, so this covers Godot, Unreal and Unity.
-# Trim it to one engine once that choice is made.
-
 # Operating systems
 .DS_Store
 Thumbs.db
@@ -24,24 +21,6 @@ desktop.ini
 .env.*
 !.env.example
 
-# Godot
-.godot/
-*.translation
-export_credentials.cfg
-
-# Unreal
-Binaries/
-DerivedDataCache/
-Intermediate/
-Saved/
-
-# Unity
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Ll]ogs/
-/[Uu]ser[Ss]ettings/
-
 # Art tool backups
 *.blend1
 *.blend2
@@ -56,3 +35,4 @@ _site/
 .bundle/
 vendor/
 Gemfile.lock
+__pycache__/
