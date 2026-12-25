@@ -218,6 +218,7 @@ namespace DarkMarsh
                 {
                     dart += dt;
                     Step(Gaze.Forward(Yaw) * DartSpeed * dt);
+                    if (!struck && Bait(story)) { struck = true; Reel(); return; }
                     if (!spare && !struck && Gaze.Flat(Position, prey) < Touch) { story.CatchSprite(Position); struck = true; Reel(); return; }
                     if (dart > 0.55f) Enter(SpritePhase.Hunting);
                     story.Hear(Position, 7f);
@@ -262,6 +263,23 @@ namespace DarkMarsh
                 Vector3 next = Position + delta;
                 Vector3 pushed = MarshMap.PushOut(new Vector3(next.x, 0f, next.z), 0.38f);
                 Position = new Vector3(pushed.x, next.y, pushed.z);
+            }
+
+            /// <summary>A dart that meets a living machine spends itself on the cage instead of the hunter.</summary>
+            bool Bait(Story story)
+            {
+                foreach (Automaton machine in story.Automatons)
+                {
+                    if (machine.Broken || Gaze.Flat(Position, machine.Position) > Touch + 0.5f) continue;
+                    machine.Wound(1f, Position);
+                    return true;
+                }
+                if (!story.Mourner.Broken && story.Mourner.Awake && Gaze.Flat(Position, story.Mourner.Position) < Touch + 0.7f)
+                {
+                    story.Mourner.Wound(1f, Position);
+                    return true;
+                }
+                return false;
             }
 
             void Reel()

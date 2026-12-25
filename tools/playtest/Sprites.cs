@@ -386,6 +386,20 @@ static class Sprites
         SpriteJournal.Session.Record(tells.TellsOf(0), tells.SoulOf(0));
         string line = SpriteJournal.Session.AfterRun();
         Check(line != null && line.Length > 8 && !line.ToLowerInvariant().Contains("soul") && !line.ToLowerInvariant().Contains("smith") && !line.ToLowerInvariant().Contains("ghost"), "the journal offers one short line and never names the secret", line ?? "none");
+
+        int baitSeed = SeedWhere(s => s.SoulOf(1) == SoulKind.Spiteful);
+        var bait = new Trial(baitSeed);
+        bait.Story.Automatons[0].Position = bait.Story.Automatons[1].Position + new Vector3(4.2f, 0f, 0f);
+        bait.Motion.PlaceAt(bait.Story.Automatons[1].Position + new Vector3(7.5f, 0f, 0f));
+        float before = bait.Story.Automatons[0].Health;
+        bait.Break(1);
+        for (int i = 0; i < 60 * 5; i++)
+        {
+            bait.Story.Automatons[0].Position = bait.Story.Automatons[1].Position + new Vector3(4.2f, 0f, 0f);
+            bait.Motion.PlaceAt(bait.Story.Automatons[1].Position + new Vector3(7.5f, 0f, 0f));
+            bait.Step(Vector3.zero);
+        }
+        Check(bait.Story.Automatons[0].Health < before, "a hunter can lure a Spiteful sprite into a living machine", $"health {before:0} -> {bait.Story.Automatons[0].Health:0}");
     }
 
     static void ShootSprite(Trial run)
