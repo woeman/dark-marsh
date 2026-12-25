@@ -8,7 +8,8 @@ namespace DarkMarsh
     {
         Mud, Bark, WetBark, Moss, HangingMoss, Leaves, Reed, DeadReed, Brass, DarkMetal, Furnace, Eye,
         Timber, Thatch, Rope, Bone, Cloth, Leather, Skin, Lantern,
-        OldBrass, Rot, Cloak, LeafGreen, LeafBrown, Hair, Paint, EyeWhite, Iris, Pupil, Fang, Sprite, Feather
+        OldBrass, Rot, Cloak, LeafGreen, LeafBrown, Hair, Paint, EyeWhite, Iris, Pupil, Fang, Sprite, Feather,
+        Stone, Gilt, Flesh, Shroud, Wax, Glass, OldBone
     }
 
     /// <summary>Rotation in Unity's Euler order, in managed code so shapes can be checked outside Unity.</summary>
@@ -384,6 +385,45 @@ namespace DarkMarsh
             Triangle(a, c, b);
             Triangle(b, c, d);
             Triangle(c, e, d);
+            return this;
+        }
+
+        /// <summary>Box-projects UVs by each triangle's dominant axis so carved stone, gilt, flesh and bone keep an even grain.</summary>
+        public Shape Project(float scale = 1f)
+        {
+            var axisOf = new int[Vertices.Count];
+            for (int i = 0; i < axisOf.Length; i++) axisOf[i] = -1;
+            var copies = new Dictionary<(int, int), int>();
+            Vector2 Uv(Vector3 p, int axis) => axis == 1 ? new Vector2(p.x, p.z) * scale : axis == 0 ? new Vector2(p.z, p.y) * scale : new Vector2(p.x, p.y) * scale;
+            for (int t = 0; t < Triangles.Count; t += 3)
+            {
+                Vector3 a = Vertices[Triangles[t]], b = Vertices[Triangles[t + 1]], c = Vertices[Triangles[t + 2]];
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+                int axis = ay >= ax && ay >= az ? 1 : ax >= az ? 0 : 2;
+                for (int k = 0; k < 3; k++)
+                {
+                    int v = Triangles[t + k];
+                    if (axisOf[v] == -1)
+                    {
+                        axisOf[v] = axis;
+                        Uvs[v] = Uv(Vertices[v], axis);
+                    }
+                    else if (axisOf[v] != axis)
+                    {
+                        var key = (v, axis);
+                        if (!copies.TryGetValue(key, out int copy))
+                        {
+                            copy = Vertices.Count;
+                            Vertices.Add(Vertices[v]);
+                            Uvs.Add(Uv(Vertices[v], axis));
+                            groups.Add(groups[v]);
+                            copies[key] = copy;
+                        }
+                        Triangles[t + k] = copy;
+                    }
+                }
+            }
             return this;
         }
 

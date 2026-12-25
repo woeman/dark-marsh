@@ -7,6 +7,9 @@ namespace DarkMarsh
     {
         public const int Size = 256;
 
+        /// <summary>Stone, gilt, flesh and leaded glass paint at 512 so masonry, filigree and veins hold up close.</summary>
+        public static int Resolution(string kind) => kind == "stone" || kind == "gilt" || kind == "flesh" || kind == "glass" ? 512 : Size;
+
         public struct Look
         {
             public string Surface;
@@ -29,7 +32,7 @@ namespace DarkMarsh
                 case Slot.Reed: return L("plain", 0.33f, 0.36f, 0.17f, 0.3f);
                 case Slot.DeadReed: return L("plain", 0.60f, 0.55f, 0.42f, 0.12f);
                 case Slot.Brass: return L("metal", 0.72f, 0.50f, 0.25f, 0.62f, 1f, 0.5f);
-                case Slot.DarkMetal: return L("metal", 0.23f, 0.21f, 0.20f, 0.5f, 1f, 0.7f);
+                case Slot.DarkMetal: return L("metal", 0.16f, 0.15f, 0.15f, 0.36f, 0.88f, 0.75f);
                 case Slot.Timber: return L("bark", 0.40f, 0.32f, 0.23f, 0.25f, 0f, 0.8f);
                 case Slot.Thatch: return L("bark", 0.52f, 0.44f, 0.28f, 0.1f, 0f, 1.2f, 2f);
                 case Slot.Rope: return L("plain", 0.50f, 0.43f, 0.31f, 0.1f);
@@ -51,31 +54,41 @@ namespace DarkMarsh
                 case Slot.Fang: return L("leather", 0.62f, 0.53f, 0.36f, 0.45f, 0f, 0.4f);
                 case Slot.Furnace: return L("ember", 0.05f, 0.04f, 0.03f, 0.2f, 0f, 1f, 2f);
                 case Slot.Sprite: return L("flame", 0.05f, 0.04f, 0.03f, 0.1f);
+                case Slot.Stone: return L("stone", 0.43f, 0.435f, 0.415f, 0.24f, 0f, 1.65f);
+                case Slot.Gilt: return L("gilt", 0.90f, 0.72f, 0.34f, 0.60f, 0.92f, 1.0f);
+                case Slot.Flesh: return L("flesh", 0.60f, 0.30f, 0.29f, 0.68f, 0f, 1.40f);
+                case Slot.Shroud: return L("shroud", 0.16f, 0.12f, 0.135f, 0.12f, 0f, 1.10f, 2f);
+                case Slot.Wax: return L("wax", 0.86f, 0.77f, 0.56f, 0.55f, 0f, 0.75f);
+                case Slot.Glass: return L("glass", 0.16f, 0.10f, 0.06f, 0.88f, 0.12f, 0.9f);
+                case Slot.OldBone: return L("oldbone", 0.80f, 0.74f, 0.61f, 0.34f, 0f, 0.95f);
                 default: return L("plain", 0.05f, 0.04f, 0.03f, 0.8f);
             }
         }
 
-        /// <summary>Light given off, in screen terms. The furnace also uses its texture, so it looks like coals instead of a lamp.</summary>
-        public static Color Glow(Slot slot) => slot == Slot.Eye ? new Color(5.5f, 2.1f, 0.25f) : slot == Slot.Furnace ? new Color(4.2f, 3.2f, 2.2f)
-            : slot == Slot.Sprite ? new Color(4.4f, 3.4f, 2.4f) : slot == Slot.Lantern ? new Color(5f, 2.8f, 1f) : Color.black;
+        /// <summary>Light given off, in screen terms. The furnace, sprite and glass also use their texture.</summary>
+        public static Color Glow(Slot slot) => slot == Slot.Eye ? new Color(5.5f, 2.1f, 0.25f) : slot == Slot.Furnace ? new Color(4.6f, 2.8f, 1.1f)
+            : slot == Slot.Sprite ? new Color(5.8f, 3.2f, 0.95f) : slot == Slot.Glass ? new Color(3.0f, 1.45f, 0.48f)
+            : slot == Slot.Lantern ? new Color(5f, 2.8f, 1f) : Color.black;
 
         /// <summary>The glow follows the texture instead of being even.</summary>
-        public static bool GlowTextured(Slot slot) => slot == Slot.Furnace || slot == Slot.Sprite;
+        public static bool GlowTextured(Slot slot) => slot == Slot.Furnace || slot == Slot.Sprite || slot == Slot.Glass;
 
         public static bool Cutout(Slot slot) => slot == Slot.Leaves || slot == Slot.HangingMoss || slot == Slot.Rot;
 
         public static bool TwoSided(Slot slot) => Cutout(slot) || slot == Slot.Reed || slot == Slot.DeadReed || slot == Slot.Cloth || slot == Slot.Cloak
-            || slot == Slot.LeafGreen || slot == Slot.LeafBrown || slot == Slot.Feather || slot == Slot.OldBrass || slot == Slot.Hair || slot == Slot.Paint;
+            || slot == Slot.LeafGreen || slot == Slot.LeafBrown || slot == Slot.Feather || slot == Slot.OldBrass || slot == Slot.Hair || slot == Slot.Paint
+            || slot == Slot.Shroud || slot == Slot.Gilt || slot == Slot.Stone;
 
         /// <summary>Paints a tiling texture. Returns false when the surface needs no normal map.</summary>
         public static bool Paint(string kind, out Color32[] pixels, out Color32[] normals)
         {
-            var heights = new float[Size * Size];
-            pixels = new Color32[Size * Size];
-            for (int y = 0; y < Size; y++)
-                for (int x = 0; x < Size; x++)
+            int size = Resolution(kind);
+            var heights = new float[size * size];
+            pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
                 {
-                    float u = x / (float)Size, v = y / (float)Size, height = 0.5f, shade = 1f, alpha = 1f;
+                    float u = x / (float)size, v = y / (float)size, height = 0.5f, shade = 1f, alpha = 1f;
                     float broad = Noise.Tiling(u * 4f, v * 4f, 4, 1), fine = Noise.Tiling(u * 32f, v * 32f, 32, 2), mid = Noise.Tiling(u * 12f, v * 12f, 12, 3);
                     var tint = new Vector3(1f, 1f, 1f);
                     switch (kind)
@@ -95,9 +108,10 @@ namespace DarkMarsh
                             shade = 0.5f + height * 0.9f;
                             break;
                         case "metal":
-                            float pit = Mathf.Clamp01((mid * 0.6f + fine * 0.4f - 0.55f) * 4f);
-                            height = 1f - pit * 0.6f;
-                            shade = Mathf.Lerp(1f, 0.42f, pit) * (0.85f + broad * 0.25f);
+                            float pit = Mathf.Clamp01((mid * 0.55f + fine * 0.45f - 0.58f) * 3.2f);
+                            float forge = Noise.Tiling(u * 48f, v * 48f, 48, 19);
+                            height = 0.82f - pit * 0.45f + (forge - 0.5f) * 0.14f;
+                            shade = Mathf.Lerp(0.95f, 0.58f, pit) * (0.82f + broad * 0.22f + (forge - 0.5f) * 0.12f);
                             break;
                         case "patina":
                             // Dull old bronze, stained by long green runs, with silt only in the deepest pits.
@@ -115,10 +129,10 @@ namespace DarkMarsh
                             height = 1f - heat;
                             break;
                         case "flame":
-                            // Tongues of fire running up the body, from deep orange to nearly white.
-                            float lick = Noise.Tiling(u * 7f, v * 3f + broad * 1.2f, 7, 15) * 0.65f + mid * 0.35f, hot = Mathf.Clamp01((lick - 0.3f) * 2.1f);
-                            tint = new Vector3(1f, Mathf.Lerp(0.3f, 0.86f, hot), Mathf.Lerp(0.03f, 0.42f, hot * hot));
-                            shade = Mathf.Lerp(0.5f, 1f, hot);
+                            // Fierce furnace tongues of fire: blazing orange-gold into white-hot seams.
+                            float lick = Noise.Tiling(u * 7f, v * 3f + broad * 1.2f, 7, 15) * 0.65f + mid * 0.35f, hot = Mathf.Clamp01((lick - 0.28f) * 2.2f);
+                            tint = new Vector3(1f, Mathf.Lerp(0.24f, 0.82f, hot), Mathf.Lerp(0.01f, 0.28f, hot * hot));
+                            shade = Mathf.Lerp(0.55f, 1.0f, hot);
                             break;
                         case "leather":
                             // Creased hide: narrow dark lines between soft cells.
@@ -162,12 +176,100 @@ namespace DarkMarsh
                             alpha = strand * 1.2f * Mathf.Clamp01(border * 3f) > 0.35f + (1f - v) * 0.45f ? 1f : 0f;
                             shade = 0.6f + strand * 0.6f;
                             break;
+                        case "stone":
+                            // Weathered cathedral ashlar masonry: dressed stone blocks, recessed mortar, chisel grain, rain streaks and lichen.
+                            float courseY = v * 6f;
+                            int rowIdx = Mathf.FloorToInt(courseY);
+                            float blockX = u * 3f + (rowIdx % 2) * 0.5f;
+                            float fx = Mathf.Repeat(blockX, 1f), fy = Mathf.Repeat(courseY, 1f);
+                            float stoneWarp = (Noise.Tiling(u * 18f, v * 18f, 18, 21) - 0.5f) * 0.035f;
+                            float edgeX = Mathf.Min(fx, 1f - fx) + stoneWarp, edgeY = Mathf.Min(fy, 1f - fy) + stoneWarp;
+                            float mortar = 1f - Mathf.SmoothStep(0.012f, 0.042f, Mathf.Min(edgeX * 1.6f, edgeY));
+                            float grit = Noise.Tiling(u * 64f, v * 64f, 64, 22), stonePit = Mathf.Clamp01((Noise.Tiling(u * 24f, v * 24f, 24, 23) - 0.62f) * 4f);
+                            float rain = Noise.Tiling(u * 16f, v * 3f, 16, 24), blockTone = Noise.Tiling(Mathf.Floor(blockX) * 0.33f, rowIdx * 0.16f, 6, 25);
+                            float chisel = Mathf.Abs(Mathf.Sin((u * 38f + v * 14f + broad * 1.5f) * Mathf.PI));
+                            float damp = Mathf.Clamp01((rain * 0.65f + broad * 0.35f - 0.48f) * 2.8f);
+                            tint = Vector3.Lerp(new Vector3(0.95f, 0.94f, 0.91f), new Vector3(0.68f, 0.74f, 0.66f), damp * 0.55f);
+                            tint = Vector3.Lerp(tint, new Vector3(0.45f, 0.43f, 0.40f), mortar * 0.75f);
+                            height = Mathf.Clamp01(0.78f - mortar * 0.52f - stonePit * 0.25f + (grit - 0.5f) * 0.2f + (chisel - 0.5f) * 0.06f);
+                            shade = (0.64f + blockTone * 0.24f + grit * 0.18f - stonePit * 0.25f - damp * 0.18f) * (1f - mortar * 0.58f);
+                            break;
+                        case "gilt":
+                            // Antique hammered cathedral gold leaf: organic beaten relief, subtle gothic rib fluting and blackened patina crevices.
+                            float flute = Mathf.Pow(Mathf.Abs(Mathf.Sin((u * 12f + (broad - 0.5f) * 0.35f) * Mathf.PI)), 2.5f);
+                            float scroll = Mathf.Abs(Noise.Tiling(u * 16f + broad * 0.5f, v * 16f - mid * 0.4f, 16, 26) - 0.5f) * 2f;
+                            float chase = Mathf.SmoothStep(0.15f, 0.72f, scroll * 0.65f + flute * 0.35f);
+                            float hammer = Noise.Tiling(u * 54f, v * 54f, 54, 27);
+                            float tarnish = Mathf.Clamp01((broad * 0.55f + mid * 0.45f - 0.35f) * 2.4f);
+                            float grime = Mathf.Clamp01((1f - chase) * (0.42f + tarnish * 0.58f));
+                            tint = Vector3.Lerp(new Vector3(1.06f, 0.90f, 0.60f), new Vector3(0.36f, 0.30f, 0.18f), grime * 0.76f);
+                            height = Mathf.Clamp01(0.34f + chase * 0.48f + (hammer - 0.5f) * 0.22f - tarnish * 0.08f);
+                            shade = 0.56f + chase * 0.46f + hammer * 0.14f - grime * 0.30f;
+                            break;
+                        case "flesh":
+                            // Wet veined eldritch flesh: fibrous pale-bruised tissue cut by dark branching veins and clammy pores.
+                            float wx = (Noise.Tiling(u * 6f, v * 6f, 6, 30) - 0.5f) * 0.18f, wy = (Noise.Tiling(u * 6f, v * 6f, 6, 31) - 0.5f) * 0.18f;
+                            float vein1 = 1f - Mathf.Abs(Noise.Tiling((u + wx) * 10f, (v + wy) * 10f, 10, 32) - 0.5f) * 2f;
+                            float vein2 = 1f - Mathf.Abs(Noise.Tiling((u - wy) * 22f, (v + wx) * 22f, 22, 33) - 0.5f) * 2f;
+                            float veins = Mathf.Clamp01(Mathf.Pow(vein1, 7f) * 1.15f + Mathf.Pow(vein2, 9f) * 0.75f);
+                            float sinew = Noise.Tiling(u * 28f + wx * 3f, v * 6f + wy * 2f, 28, 34);
+                            float pore = Noise.Tiling(u * 72f, v * 72f, 72, 35);
+                            float bruise = Mathf.SmoothStep(0.3f, 0.75f, broad * 0.6f + mid * 0.4f);
+                            tint = Vector3.Lerp(new Vector3(0.95f, 0.76f, 0.70f), new Vector3(0.58f, 0.26f, 0.32f), bruise);
+                            tint = Vector3.Lerp(tint, new Vector3(0.24f, 0.06f, 0.11f), veins * 0.88f);
+                            height = Mathf.Clamp01(0.42f + sinew * 0.28f + veins * 0.26f + (pore - 0.5f) * 0.14f);
+                            shade = 0.66f + sinew * 0.26f + pore * 0.1f - veins * 0.34f;
+                            break;
+                        case "shroud":
+                            // Heavy funerary burial weave: soot-darkened cloth with coarse threads, damp blotches and threadbare stripes.
+                            float sw = Mathf.Sin(u * Mathf.PI * 2f * 64f), sf = Mathf.Sin(v * Mathf.PI * 2f * 64f);
+                            float twill = Mathf.Sin((u * 56f + v * 56f) * Mathf.PI);
+                            float fray = Noise.Tiling(u * 14f, v * 4f, 14, 37);
+                            float soot = Mathf.SmoothStep(0.35f, 0.8f, broad * 0.6f + fray * 0.4f);
+                            tint = Vector3.Lerp(new Vector3(1f, 0.9f, 0.88f), new Vector3(0.45f, 0.42f, 0.44f), soot * 0.65f);
+                            height = Mathf.Clamp01(0.5f + (sw * 0.16f + sf * 0.16f + twill * 0.14f) + (mid - 0.5f) * 0.25f);
+                            shade = 0.54f + height * 0.34f + broad * 0.26f - soot * 0.18f;
+                            break;
+                        case "wax":
+                            // Melted tallow wax: vertical drip lobes with warm translucent-looking pooling.
+                            float drip = Noise.Tiling(u * 14f, v * 2f, 14, 41);
+                            float runW = Noise.Tiling(u * 26f, v * 4f + drip * 0.6f, 26, 42);
+                            height = Mathf.Clamp01(0.45f + drip * 0.35f + runW * 0.2f);
+                            tint = Vector3.Lerp(new Vector3(0.86f, 0.74f, 0.54f), new Vector3(1.04f, 0.98f, 0.84f), height);
+                            shade = 0.76f + height * 0.28f;
+                            break;
+                        case "glass":
+                            // Gothic leaded stained glass: black lead diamond quarries & vertical mullions around glowing amber-ruby panes.
+                            float d1 = Mathf.Abs(Mathf.Repeat((u * 8f + v * 4f), 1f) - 0.5f) * 2f;
+                            float d2 = Mathf.Abs(Mathf.Repeat((u * 8f - v * 4f), 1f) - 0.5f) * 2f;
+                            float mullion = Mathf.Abs(Mathf.Repeat(u * 4f, 1f) - 0.5f) * 2f;
+                            float came = Mathf.Clamp01(1f - Mathf.Min(Mathf.Min(d1, d2) * 1.4f, mullion) * 13f);
+                            float paneSeed = Noise.Tiling(Mathf.Floor((u * 8f + v * 4f)) * 0.125f, Mathf.Floor((u * 8f - v * 4f)) * 0.125f, 8, 45);
+                            float mottle = Noise.Tiling(u * 20f, v * 20f, 20, 46);
+                            Vector3 amber = new Vector3(1.0f, 0.70f, 0.22f), ruby = new Vector3(0.95f, 0.22f, 0.12f), pale = new Vector3(1.0f, 0.88f, 0.58f);
+                            Vector3 pane = paneSeed < 0.45f ? Vector3.Lerp(ruby, amber, paneSeed / 0.45f) : Vector3.Lerp(amber, pale, (paneSeed - 0.45f) / 0.55f);
+                            float bubble = 0.7f + mottle * 0.4f;
+                            tint = Vector3.Lerp(pane * bubble, new Vector3(0.03f, 0.03f, 0.035f), came);
+                            height = Mathf.Clamp01(0.32f + came * 0.62f + (mottle - 0.5f) * 0.12f);
+                            shade = Mathf.Lerp(0.95f, 0.12f, came);
+                            break;
+                        case "oldbone":
+                            // Ancient carved funerary ivory & catacomb bone: smooth aged patina, fine marrow grain and subtle hairline cracks.
+                            float grainB = Noise.Tiling(u * 42f, v * 6f, 42, 50);
+                            float crackB = 1f - Mathf.Abs(Noise.Tiling(u * 10f + broad * 0.35f, v * 3f, 10, 51) - 0.5f) * 2f;
+                            float fissure = Mathf.Pow(crackB, 22f);
+                            float stain = Mathf.SmoothStep(0.32f, 0.82f, broad * 0.65f + mid * 0.35f);
+                            tint = Vector3.Lerp(new Vector3(1.0f, 0.96f, 0.89f), new Vector3(0.74f, 0.64f, 0.49f), stain * 0.58f);
+                            tint = Vector3.Lerp(tint, new Vector3(0.42f, 0.34f, 0.25f), fissure * 0.42f);
+                            height = Mathf.Clamp01(0.64f + (grainB - 0.5f) * 0.12f - fissure * 0.28f - fine * 0.06f);
+                            shade = 0.80f + grainB * 0.16f - stain * 0.14f - fissure * 0.24f;
+                            break;
                     }
-                    heights[y * Size + x] = height;
-                    pixels[y * Size + x] = new Color32(Byte(tint.x * shade), Byte(tint.y * shade), Byte(tint.z * shade), Byte(alpha));
+                    heights[y * size + x] = height;
+                    pixels[y * size + x] = new Color32(Byte(tint.x * shade), Byte(tint.y * shade), Byte(tint.z * shade), Byte(alpha));
                 }
             bool bumpy = kind != "plain" && kind != "leaves" && kind != "flame" && kind != "strands";
-            normals = bumpy ? Normals(heights) : null;
+            normals = bumpy ? Normals(heights, size) : null;
             return bumpy;
         }
 
@@ -190,16 +292,16 @@ namespace DarkMarsh
             return 0f;
         }
 
-        static Color32[] Normals(float[] heights)
+        static Color32[] Normals(float[] heights, int size)
         {
-            var pixels = new Color32[Size * Size];
-            for (int y = 0; y < Size; y++)
-                for (int x = 0; x < Size; x++)
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
                 {
-                    float left = heights[y * Size + (x + Size - 1) % Size], right = heights[y * Size + (x + 1) % Size];
-                    float below = heights[(y + Size - 1) % Size * Size + x], above = heights[(y + 1) % Size * Size + x];
+                    float left = heights[y * size + (x + size - 1) % size], right = heights[y * size + (x + 1) % size];
+                    float below = heights[(y + size - 1) % size * size + x], above = heights[(y + 1) % size * size + x];
                     Vector3 n = new Vector3((left - right) * 3f, (below - above) * 3f, 1f).normalized;
-                    pixels[y * Size + x] = new Color32((byte)(n.x * 127f + 128f), (byte)(n.y * 127f + 128f), (byte)(n.z * 127f + 128f), 255);
+                    pixels[y * size + x] = new Color32((byte)(n.x * 127f + 128f), (byte)(n.y * 127f + 128f), (byte)(n.z * 127f + 128f), 255);
                 }
             return pixels;
         }

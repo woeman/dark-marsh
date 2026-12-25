@@ -75,13 +75,14 @@ namespace DarkMarsh
         {
             if (surfaces.TryGetValue(kind, out var made) && made.colour != null) return made;
             bool bumpy = Surfaces.Paint(kind, out Color32[] pixels, out Color32[] bumps);
-            Texture2D colour = Load(kind, pixels, false);
-            return surfaces[kind] = (colour, bumpy ? Load(kind + " normal", bumps, true) : null);
+            int size = Surfaces.Resolution(kind);
+            Texture2D colour = Load(kind, size, pixels, false);
+            return surfaces[kind] = (colour, bumpy ? Load(kind + " normal", size, bumps, true) : null);
         }
 
-        static Texture2D Load(string name, Color32[] pixels, bool linear)
+        static Texture2D Load(string name, int size, Color32[] pixels, bool linear)
         {
-            var texture = new Texture2D(Surfaces.Size, Surfaces.Size, TextureFormat.RGBA32, true, linear) { name = name, anisoLevel = 8 };
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true, linear) { name = name, anisoLevel = 8 };
             texture.SetPixels32(pixels);
             texture.Apply(true, true);
             return texture;
