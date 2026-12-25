@@ -7,8 +7,10 @@ namespace DarkMarsh
     public sealed class Sounds
     {
         const int Rate = 44100;
+        const float OpenAir = 22000f, UnderWater = 700f;
         readonly AudioSource insects, water, rumble, silence, shots;
-        readonly AudioClip hammer, bell, slam, groan, scream, creak, loose, clang, thunk, pierce, burst, alert, escape;
+        readonly AudioClip hammer, bell, slam, groan, scream, creak, loose, clang, thunk, pierce, burst, alert, escape, stroke, plunge, gasp;
+        readonly AudioLowPassFilter muffle;
 
         public Sounds(Transform listener)
         {
@@ -35,6 +37,8 @@ namespace DarkMarsh
             rumble = Loop("Rumble", Clip("Rumble", 4f, (t, i) => (deep += (rng.Signed() - deep) * 0.012f) * 3f + Mathf.Sin(t * 2f * Mathf.PI * 31f) * 0.2f));
             silence = Loop("Fog hum", Clip("Fog hum", 4f, (t, i) => Mathf.Sin(t * 2f * Mathf.PI * 46f) * 0.16f + Mathf.Sin(t * 2f * Mathf.PI * 46.5f) * 0.16f));
             shots = listener.gameObject.AddComponent<AudioSource>();
+            muffle = listener.gameObject.AddComponent<AudioLowPassFilter>();
+            muffle.cutoffFrequency = OpenAir;
             hammer = Clip("Hammer", 1.2f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (52f + 90f * Mathf.Exp(-t * 22f))) + Mathf.Sin(t * 2f * Mathf.PI * 613f) * 0.25f * Mathf.Exp(-t * 7f) + rng.Signed() * 0.35f * Mathf.Exp(-t * 14f)) * Mathf.Exp(-t * 5f) * 0.7f);
             // Cracked cathedral siege bell: heavy impact thud layered with detuned minor-third bronze partials that beat and ring across the marsh.
             bell = Clip("Bell toll", 3.8f, (t, i) =>
@@ -72,6 +76,11 @@ namespace DarkMarsh
             // Two rising notes of struck metal: something has seen you.
             alert = Clip("Seen", 0.9f, (t, i) => { float n = t < 0.18f ? 0f : 1f, s = t - n * 0.18f, tone = n > 0f ? 740f : 494f; return (Mathf.Sin(s * 2f * Mathf.PI * tone) + 0.5f * Mathf.Sin(s * 2f * Mathf.PI * tone * 2.76f)) * Mathf.Exp(-s * 7f) * 0.45f; });
             escape = Clip("Sprite escaping", 3f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (420f + 260f * t) + 5f * Mathf.Sin(t * 2f * Mathf.PI * 11f)) * 0.3f + rng.Signed() * 0.12f) * Mathf.Clamp01(t * 6f) * Mathf.Exp(-t * 1.1f));
+            float wash = 0f, drop = 0f, inhale = 0f;
+            stroke = Clip("Swim stroke", 0.45f, (t, i) => (wash += (rng.Signed() - wash) * Mathf.Lerp(0.5f, 0.08f, t / 0.45f)) * Mathf.Clamp01(t * 60f) * Mathf.Exp(-t * 9f) * 0.9f);
+            plunge = Clip("Going under", 0.9f, (t, i) => ((drop += (rng.Signed() - drop) * Mathf.Lerp(0.4f, 0.03f, t / 0.9f)) * 1.4f + Mathf.Sin(t * 2f * Mathf.PI * (70f + 90f * Mathf.Exp(-t * 9f))) * 0.3f) * Mathf.Clamp01(t * 40f) * Mathf.Exp(-t * 5f));
+            // Water breaking, then one hard breath in.
+            gasp = Clip("Gasp", 1.1f, (t, i) => { inhale += (rng.Signed() - inhale) * 0.6f; float air2 = Mathf.Clamp01((t - 0.12f) * 9f) * Mathf.Clamp01((0.85f - t) * 4f); return inhale * (Mathf.Exp(-t * 12f) * 0.7f + air2 * (0.35f + 0.15f * Mathf.Sin(t * 2f * Mathf.PI * 31f))); });
             groan = Clip("Groan", 6f, (t, i) =>
             {
                 float pitch = 41f + 9f * Mathf.Sin(t * 0.9f) + 3f * Mathf.Sin(t * 5.3f), envelope = Mathf.Clamp01(t * 1.2f) * Mathf.Clamp01((6f - t) * 0.6f), sum = 0f;
@@ -100,10 +109,15 @@ namespace DarkMarsh
         public void Burst() => shots.PlayOneShot(burst, 1f);
         /// <summary>A weak point sounds clear at any range, so a good shot is never in doubt.</summary>
         public void Land(Struck what, float distance) => shots.PlayOneShot(what == Struck.WeakPoint ? pierce : what == Struck.Armour ? clang : thunk, what == Struck.WeakPoint ? 0.9f : 0.6f / (1f + distance * 0.05f));
+        public void Stroke() => shots.PlayOneShot(stroke, 0.55f);
+        public void Plunge() => shots.PlayOneShot(plunge, 0.7f);
+        public void Surface() => shots.PlayOneShot(stroke, 0.35f);
+        public void Gasp() => shots.PlayOneShot(gasp, 0.8f);
         public void Groan() => shots.PlayOneShot(groan, 0.9f);
 
-        public void Tick(float dt, float insideFogEdge, float digging, float dawn)
+        public void Tick(float dt, float insideFogEdge, float digging, float dawn, float under)
         {
+            muffle.cutoffFrequency = Mathf.Lerp(OpenAir, UnderWater, Mathf.Sqrt(under));
             float alive = Mathf.Clamp01((insideFogEdge - 2f) / 13f), step = dt * 0.8f;
             insects.volume = Mathf.MoveTowards(insects.volume, alive * Mathf.Lerp(0.55f, 0.15f, dawn) * (1f - digging), step);
             water.volume = Mathf.MoveTowards(water.volume, alive * 0.5f, step);
