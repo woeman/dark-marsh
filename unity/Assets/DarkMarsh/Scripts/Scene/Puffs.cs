@@ -60,6 +60,16 @@ namespace DarkMarsh
                 });
         }
 
+        /// <summary>Breath breaking the surface over a diver.</summary>
+        public void Bubble(Vector3 at) => Add(new Puff
+        {
+            Position = at + new Vector3(Random.Range(-0.25f, 0.25f), 0f, Random.Range(-0.25f, 0.25f)), Life = Random.Range(0.7f, 1.3f), Size = Random.Range(0.08f, 0.2f), Grow = 0.22f,
+            Alpha = 0.8f, Tint = new Color(0.75f, 0.8f, 0.74f), FollowsDawn = true
+        });
+
+        /// <summary>The lantern showing through the water, so a diver is never lost from view.</summary>
+        public void Glow(Vector3 at) => Add(new Puff { Position = at, Life = 0.5f, Size = 1.1f, Grow = 0.5f, Alpha = 0.5f, Tint = new Color(1.6f, 0.95f, 0.4f), FollowsDawn = true });
+
         public void BlackBreath(Vector3 at, Vector3 push, float size) => Add(new Puff
         {
             Position = at, Velocity = push, Life = Random.Range(3f, 5f), Size = size, Grow = size * 0.6f, Gravity = 0.25f, Alpha = 0.75f, Tint = new Color(0.004f, 0.004f, 0.006f)

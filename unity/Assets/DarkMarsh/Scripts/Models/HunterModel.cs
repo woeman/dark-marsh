@@ -524,6 +524,10 @@ namespace DarkMarsh
             public float Aim, Draw, AimPitch;
             /// <summary>0 upright, 1 low to the ground.</summary>
             public float Crouch;
+            /// <summary>0 to 1: how far into the sprint stroke, and how far under water.</summary>
+            public float Sprint, Dive;
+            /// <summary>Degrees the free arm has swung through its overarm stroke.</summary>
+            public float Stroke;
             public bool HasArrow;
             /// <summary>Arrows used up, so an untouched pose shows a full quiver.</summary>
             public int Spent;
@@ -533,12 +537,15 @@ namespace DarkMarsh
         {
             float gait = Mathf.Clamp01(pose.Speed / 5f), swing = Mathf.Sin(pose.Stride) * 34f * gait, breath = Mathf.Sin(pose.Time * 1.4f);
             Hips.Position = Hips.RestPosition + new Vector3(0f, Mathf.Abs(Mathf.Cos(pose.Stride)) * 0.04f * gait - 0.02f, 0f);
-            Hips.Euler = new Vector3(pose.Swim * 48f + pose.Stagger * 30f, 0f, pose.Stagger * Mathf.Sin(pose.Time * 7f) * 9f);
+            // Swimming leans forward, sprinting lies flat along the surface and diving points slightly down on the way under.
+            float flat = Mathf.Max(pose.Sprint, pose.Dive) * pose.Swim, tilt = pose.Swim * 48f + pose.Sprint * pose.Swim * (1f - pose.Dive) * 30f + pose.Dive * 42f;
+            Hips.Position += new Vector3(0f, 0.33f * pose.Sprint * pose.Swim * (1f - pose.Dive), 0f);
+            Hips.Euler = new Vector3(tilt + pose.Stagger * 30f, 0f, pose.Stagger * Mathf.Sin(pose.Time * 7f) * 9f);
             Torso.Euler = new Vector3(3f + gait * 9f + breath, Mathf.Sin(pose.Stride) * 6f * gait, 0f);
-            Head.Euler = new Vector3(-pose.Swim * 40f - gait * 6f - breath * 0.6f, Mathf.Sin(pose.Time * 0.43f) * 7f * (1f - gait), 0f);
+            Head.Euler = new Vector3(-pose.Swim * 40f - flat * 18f - gait * 6f - breath * 0.6f, Mathf.Sin(pose.Time * 0.43f) * 7f * (1f - gait), 0f);
             for (int i = 0; i < 2; i++)
             {
-                float s = i == 0 ? 1f : -1f, kick = Mathf.Sin(pose.Stride * 1.3f + i * Mathf.PI) * 24f * pose.Swim, thigh = -swing * s * (1f - pose.Swim) + kick;
+                float s = i == 0 ? 1f : -1f, kick = Mathf.Sin(pose.Stride * (1.3f + pose.Sprint) + i * Mathf.PI) * 24f * pose.Swim, thigh = -swing * s * (1f - pose.Swim) + kick;
                 Thighs[i].Euler = new Vector3(thigh - 2f, 0f, s * 2f);
                 Shins[i].Euler = new Vector3((Mathf.Max(0f, Mathf.Cos(pose.Stride + i * Mathf.PI)) * 46f * gait + 4f) * (1f - pose.Swim) + 12f * pose.Swim, 0f, 0f);
                 // The skirt lifts ahead of the thigh so the leg does not cut through it.
@@ -562,13 +569,13 @@ namespace DarkMarsh
                 }
             }
 
-            Arms[0].Euler = new Vector3(swing * 0.8f - 4f - pose.Swim * (70f + Mathf.Sin(pose.Stride) * 40f), 0f, 11f);
+            Arms[0].Euler = new Vector3(swing * 0.8f - 4f - pose.Swim * (70f + Mathf.Sin(pose.Stride) * 40f * (1f - pose.Sprint)) + pose.Stroke, 0f, 11f);
             Forearms[0].Euler = new Vector3(-14f - gait * 34f, 0f, -4f);
-            // The bow arm swings less, and holds the bow clear of the water when swimming.
+            // The bow arm swings less, and holds the bow clear of the water when swimming. Lying flat, the bow points ahead to cut the water.
             Arms[1].Euler = new Vector3(4f - swing * 0.35f - pose.Swim * 100f, 0f, -13f);
             Forearms[1].Euler = new Vector3(-20f - gait * 14f - pose.Swim * 20f, 0f, 4f);
             Bow.Euler = new Vector3(0f, 62f, 0f);
-            BowHold.Euler = new Vector3(128f - gait * 10f - pose.Swim * 60f, 0f, 0f);
+            BowHold.Euler = new Vector3(128f - gait * 10f - pose.Swim * 60f - flat * 72f, 0f, 0f);
 
             for (int i = 0; i < QuiverSize; i++) QuiverArrows[i].Hidden = i >= QuiverSize - pose.Spent - (pose.HasArrow ? 1 : 0);
             Nocked.Hidden = !pose.HasArrow;
@@ -576,11 +583,11 @@ namespace DarkMarsh
             BendBow(back);
             if (pose.Aim > 0f) AimBow(pose, back);
 
-            float trail = gait * 15f + pose.Swim * 12f, flutter = Mathf.Sin(pose.Stride * 2f) * 4f * gait;
+            float trail = (gait * 15f + pose.Swim * 12f) * (1f - flat * 0.85f), flutter = Mathf.Sin(pose.Stride * 2f) * 4f * gait;
             CapeTop.Euler = new Vector3(trail * 0.6f + flutter * 0.5f + breath * 0.8f, 0f, Mathf.Sin(pose.Stride) * 2.5f * gait);
             CapeTail.Euler = new Vector3(trail + flutter + Mathf.Sin(pose.Time * 1.1f) * 1.4f, 0f, Mathf.Sin(pose.Stride - 0.7f) * 4f * gait);
             Mane.Euler = new Vector3(gait * 14f + Mathf.Sin(pose.Stride * 2f - 0.6f) * 5f * gait + breath, 0f, Mathf.Sin(pose.Stride - 0.5f) * 6f * gait);
-            LanternPart.Euler = new Vector3(-pose.Swim * 48f - gait * 6f + Mathf.Sin(pose.Stride * 2f - 0.8f) * 9f * gait, 0f, Mathf.Sin(pose.Stride - 0.8f) * 8f * gait);
+            LanternPart.Euler = new Vector3(-tilt - gait * 6f + Mathf.Sin(pose.Stride * 2f - 0.8f) * 9f * gait, 0f, Mathf.Sin(pose.Stride - 0.8f) * 8f * gait);
         }
 
         const float Brace = 0.165f, StringHalf = 0.655f, FullDraw = 0.455f;
