@@ -8,7 +8,7 @@ namespace DarkMarsh
     {
         const int Rate = 44100;
         readonly AudioSource insects, water, rumble, silence, shots;
-        readonly AudioClip hammer, slam, groan;
+        readonly AudioClip hammer, slam, groan, scream;
 
         public Sounds(Transform listener)
         {
@@ -38,6 +38,16 @@ namespace DarkMarsh
             hammer = Clip("Hammer", 1.2f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (52f + 90f * Mathf.Exp(-t * 22f))) + Mathf.Sin(t * 2f * Mathf.PI * 613f) * 0.25f * Mathf.Exp(-t * 7f) + rng.Signed() * 0.35f * Mathf.Exp(-t * 14f)) * Mathf.Exp(-t * 5f) * 0.7f);
             float body = 0f;
             slam = Clip("Slam", 2.4f, (t, i) => ((body += (rng.Signed() - body) * 0.05f) * 2.4f + Mathf.Sin(t * 2f * Mathf.PI * (28f + 40f * Mathf.Exp(-t * 9f)))) * Mathf.Exp(-t * 2.2f) * 0.8f);
+            // Torn metal: sliding tones that never agree, over a low growl.
+            float hiss = 0f;
+            scream = Clip("Scream", 3.2f, (t, i) =>
+            {
+                float envelope = Mathf.Clamp01(t * 7f) * Mathf.Clamp01((3.2f - t) * 0.9f), bend = 1f + 0.55f * Mathf.Sin(Mathf.Min(t * 1.1f, 1.57f)) - 0.12f * t, wobble = 5.5f * Mathf.Sin(t * 2f * Mathf.PI * 27f), sum = 0f;
+                foreach (float tone in new[] { 233f, 311f, 427f, 659f, 1103f }) sum += Mathf.Sin(t * 2f * Mathf.PI * tone * bend + wobble * tone / 420f) * (120f / (tone * 0.35f + 60f));
+                hiss += (rng.Signed() - hiss) * 0.45f;
+                float growl = Mathf.Sin(t * 2f * Mathf.PI * 47f + 3f * Mathf.Sin(t * 2f * Mathf.PI * 23f));
+                return (sum * 0.22f + hiss * 0.3f + growl * 0.3f) * envelope;
+            });
             groan = Clip("Groan", 6f, (t, i) =>
             {
                 float pitch = 41f + 9f * Mathf.Sin(t * 0.9f) + 3f * Mathf.Sin(t * 5.3f), envelope = Mathf.Clamp01(t * 1.2f) * Mathf.Clamp01((6f - t) * 0.6f), sum = 0f;
@@ -57,6 +67,7 @@ namespace DarkMarsh
 
         public void Hammer(float distance) => shots.PlayOneShot(hammer, 1f / (1f + distance * 0.05f));
         public void Slam() => shots.PlayOneShot(slam, 1f);
+        public void Scream(float distance) => shots.PlayOneShot(scream, 1f / (1f + distance * 0.02f));
         public void Groan() => shots.PlayOneShot(groan, 0.9f);
 
         public void Tick(float dt, float insideFogEdge, float digging, float dawn)

@@ -11,6 +11,8 @@ namespace DarkMarsh
     {
         [Tooltip("Degrees turned per pixel of mouse movement")]
         [SerializeField] float mouseSensitivity = 0.12f;
+        [Tooltip("Degrees turned per second by the I, J, K and L keys")]
+        [SerializeField] float keyLookSpeed = 110f;
         [Tooltip("Metres from the hunter to the camera")]
         [SerializeField] float cameraDistance = 5.2f;
 
@@ -24,6 +26,8 @@ namespace DarkMarsh
         Puffs puffs;
         Sounds sounds;
         Camera view;
+        Light furnaceLamp, throatLamp;
+        Vector2 keyLook;
         float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, noteTimer = 9f, zoom;
         bool showHelp = true;
         GUIStyle style;
@@ -35,8 +39,9 @@ namespace DarkMarsh
             hunterView = new RigView(hunter = new HunterModel(), world);
             machineView = new RigView(machine = new MachineModel(), world);
             kingView = new RigView(king = new KingModel(), world);
-            AddLamp(hunterView[hunter.LanternPart], new Vector3(0f, -0.1f, 0f), 7f, 15f, new Color(1f, 0.68f, 0.36f));
-            AddLamp(machineView[machine.Chest], new Vector3(0f, 1.1f, 2f), 40f, 16f, new Color(1f, 0.42f, 0.14f));
+            AddLamp(hunterView[hunter.LanternPart], new Vector3(-0.05f, -0.12f, 0.05f), 7f, 15f, new Color(1f, 0.68f, 0.36f));
+            furnaceLamp = AddLamp(machineView[machine.Chest], new Vector3(0f, 0.5f, 1.7f), FurnaceCandela, 17f, new Color(1f, 0.42f, 0.14f));
+            throatLamp = AddLamp(machineView[machine.Head], new Vector3(0f, 0.1f, 0.85f), 0f, 9f, new Color(1f, 0.45f, 0.16f));
             AddLamp(kingView[king.Head], KingModel.EyeOffset + new Vector3(0f, 0f, 4f), 500f, 40f, new Color(1f, 0.55f, 0.16f));
 
             view = Camera.main;
@@ -74,7 +79,9 @@ namespace DarkMarsh
             Cursor.visible = !locked;
         }
 
-        static void AddLamp(Transform parent, Vector3 offset, float candela, float range, Color colour)
+        const float FurnaceCandela = 44f;
+
+        static Light AddLamp(Transform parent, Vector3 offset, float candela, float range, Color colour)
         {
             var lamp = new GameObject("Lamp");
             lamp.SetActive(false);
@@ -88,6 +95,7 @@ namespace DarkMarsh
             light.lightUnit = LightUnit.Candela;
             light.intensity = candela;
             lamp.SetActive(true);
+            return light;
         }
 
         static void BuildMarsh(Transform world)
@@ -175,6 +183,10 @@ namespace DarkMarsh
             machineView.Root.SetPositionAndRotation(new Vector3(story.MachinePosition.x, MarshMap.Height(story.MachinePosition.x, story.MachinePosition.z) - sink + 0.3f, story.MachinePosition.z), Quaternion.Euler(0f, story.MachineYaw, 0f));
             machineView.Sync();
             machineView.Root.gameObject.SetActive(story.Machine.Rise > 0f);
+            // The fire flickers, flares when it screams and dies when it is broken.
+            float flicker = Mathf.Lerp(0.72f, 1.15f, Mathf.PerlinNoise(Time.time * 7f, 0.3f)) * (1f - story.Machine.Choked * 0.5f) * (1f - story.Machine.Broken * 0.9f);
+            furnaceLamp.intensity = FurnaceCandela * flicker * (1f + story.Machine.Scream);
+            throatLamp.intensity = 9f * flicker * (1f + story.Machine.Scream * 4f);
             king.Apply(story.King);
             kingView.Root.SetPositionAndRotation(new Vector3(story.KingPosition.x, -1f, story.KingPosition.z), Quaternion.Euler(0f, story.KingYaw, 0f));
             kingView.Sync();
@@ -200,6 +212,13 @@ namespace DarkMarsh
             }
             if (Mouse.current != null && Cursor.lockState == CursorLockMode.Locked) look = Mouse.current.delta.ReadValue() * mouseSensitivity;
             Gamepad pad = Gamepad.current;
+            if (keys != null)
+            {
+                var held = new Vector2((keys.lKey.isPressed ? 1f : 0f) - (keys.jKey.isPressed ? 1f : 0f), (keys.iKey.isPressed ? 1f : 0f) - (keys.kKey.isPressed ? 1f : 0f));
+                // A short ease in and out, so tapping a key nudges the view instead of jerking it.
+                keyLook = Vector2.MoveTowards(keyLook, held, dt * 7f);
+                look += new Vector2(keyLook.x, keyLook.y * 0.7f) * keyLookSpeed * dt;
+            }
             if (pad != null)
             {
                 move += pad.leftStick.ReadValue();
@@ -228,6 +247,11 @@ namespace DarkMarsh
                 puffs.Spray(story.ImpactPoint, 3f, 12);
                 shake = Mathf.Max(shake, 1f / (1f + distance * 0.12f));
             }
+            if (story.MachineScreamed)
+            {
+                sounds.Scream(Vector3.Distance(story.MachinePosition, motion.Position));
+                shake = 0.9f;
+            }
             if (story.KingLanded)
             {
                 sounds.Slam();
@@ -254,7 +278,7 @@ namespace DarkMarsh
             {
                 Vector3 vent = MachineModel.Vents[Random.Range(0, MachineModel.Vents.Length)];
                 Transform chest = machineView[machine.Chest];
-                puffs.Steam(chest.TransformPoint(vent), chest.TransformDirection(new Vector3(0f, 1.6f, vent.z)), story.Machine.Broken > 0f ? 2.2f : 0.9f);
+                puffs.Steam(chest.TransformPoint(vent), chest.TransformDirection(new Vector3(vent.x * 0.4f, 1.6f, -0.7f)), story.Machine.Broken > 0f ? 2.2f : 0.9f);
             }
             if (rise > 0f && rise < 1f) puffs.Spray(story.MachinePosition + Random.insideUnitSphere * 2f, 2.4f, 1);
             if (story.King.Rise > 0f && story.King.Rise < 1f)
@@ -313,7 +337,7 @@ namespace DarkMarsh
             }
             Text(story.Objective, 900f, 30, Mathf.Clamp01(noteTimer) * 0.6f + 0.4f);
             if (story.Health < Story.HunterHealth) Text(story.Health == 1 ? "Badly hurt" : "Hurt", 850f, 24, 0.9f);
-            if (showHelp) Text("WASD move   Shift run   Mouse look   N next beat   R restart   Esc free the mouse   H hide this", 990f, 22, 0.75f);
+            if (showHelp) Text("WASD move   Shift run   Mouse or IJKL look   N next beat   R restart   Esc free the mouse   H hide this", 990f, 22, 0.75f);
         }
     }
 }

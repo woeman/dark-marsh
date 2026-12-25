@@ -10,7 +10,7 @@ namespace DarkMarsh
     /// </summary>
     public sealed class Story
     {
-        public const float MachineSpeed = 2.5f, KingSpeed = 3.2f, HammerReach = 3.4f;
+        public const float MachineSpeed = 2.5f, KingSpeed = 3.2f, HammerReach = 3.4f, ScreamTime = 2.6f;
         public const int HunterHealth = 3, MachineHealth = 3;
 
         public Beat Beat { get; private set; }
@@ -29,10 +29,10 @@ namespace DarkMarsh
         public int MachineDamage { get; private set; }
 
         /// <summary>One-frame events for sound, spray and camera shake.</summary>
-        public bool HammerLanded, KingLanded, HunterHit, BeatChanged;
+        public bool HammerLanded, KingLanded, HunterHit, BeatChanged, MachineScreamed;
         public Vector3 ImpactPoint;
 
-        float hammerTimer, kingTimer, disturbance, safeTimer;
+        float hammerTimer, kingTimer, disturbance, safeTimer, screamTimer;
         bool kingLeft;
 
         public bool MachineBroken => MachineDamage >= MachineHealth;
@@ -71,12 +71,13 @@ namespace DarkMarsh
             if (Beat == Beat.TwoGiants) MachineDamage = MachineHealth;
             Enter(Beat + 1);
             if (Beat >= Beat.TheHillOpensItsEye) Machine.Rise = 1f;
+            screamTimer = 0f;
             if (Beat >= Beat.TwoGiants) { King.Rise = 1f; King.EyeOpen = 1f; }
         }
 
         public void Tick(float dt, Vector3 hunter)
         {
-            HammerLanded = KingLanded = HunterHit = BeatChanged = false;
+            HammerLanded = KingLanded = HunterHit = BeatChanged = MachineScreamed = false;
             BeatTime += dt;
             safeTimer -= dt;
             Machine.Time += dt;
@@ -93,8 +94,13 @@ namespace DarkMarsh
                     if (Distance(hunter, MarshMap.Camp) < 15f) Enter(Beat.TheMarshFloorMoves);
                     break;
                 case Beat.TheMarshFloorMoves:
-                    Machine.Rise = Mathf.Min(1f, Machine.Rise + dt / 9f);
-                    if (Machine.Rise >= 1f)
+                    if (Machine.Rise < 1f)
+                    {
+                        Machine.Rise = Mathf.Min(1f, Machine.Rise + dt / 9f);
+                        // It stands, finds the hunter and screams before it moves.
+                        if (Machine.Rise >= 1f) { screamTimer = ScreamTime; MachineScreamed = true; }
+                    }
+                    else if (screamTimer <= 0f)
                     {
                         MoveMachine(dt, hunter, hunter);
                         disturbance += dt / 40f + (HammerLanded ? 0.12f : 0f) + Machine.Choked * dt / 12f;
@@ -121,6 +127,7 @@ namespace DarkMarsh
                     Finished |= BeatTime > 14f;
                     break;
             }
+            WatchHunter(dt, hunter);
             Ring.Centre = Vector3.Lerp(Vector3.zero, new Vector3(KingPosition.x - MarshMap.KingRest.x, 0f, KingPosition.z - MarshMap.KingRest.z), 0.3f);
             Dawn = Mathf.MoveTowards(Dawn, DawnTarget(hunter), dt * 0.035f);
         }
@@ -176,6 +183,16 @@ namespace DarkMarsh
             // It wrecks the ground around the camp but cannot climb it.
             if (Distance(next, MarshMap.Camp) > 9f || Distance(next, MarshMap.Camp) > Distance(MachinePosition, MarshMap.Camp)) MachinePosition = next;
             Machine.Stride += dt * MachineSpeed * pace * 1.15f;
+        }
+
+        /// <summary>The mask keeps facing the hunter whatever the body is doing, even while it fights the King.</summary>
+        void WatchHunter(float dt, Vector3 hunter)
+        {
+            float look = Mathf.Clamp(Mathf.DeltaAngle(MachineYaw, Yaw(MachinePosition, hunter)), -62f, 62f);
+            Machine.Look = Mathf.MoveTowards(Machine.Look, look, dt * 55f);
+            screamTimer = Mathf.Max(0f, screamTimer - dt);
+            float spent = ScreamTime - screamTimer;
+            Machine.Scream = MachineBroken ? 0f : Mathf.Clamp01(spent * 4f) * Mathf.Clamp01(screamTimer * 1.6f);
         }
 
         void BreakMachine(float dt)
