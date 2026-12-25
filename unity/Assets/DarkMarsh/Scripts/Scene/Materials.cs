@@ -107,6 +107,23 @@ namespace DarkMarsh
             return texture;
         }
 
+        /// <summary>Clear in the middle and solid at the edges of the screen, for the moment of being hurt.</summary>
+        public static Texture2D Edges()
+        {
+            const int size = 64;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (size - 1f) * 2f - 1f, v = y / (size - 1f) * 2f - 1f;
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.SmoothStep(0f, 1f, (Mathf.Sqrt(u * u + v * v) - 0.55f) / 0.8f) * 255f));
+                }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "edges", wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
+
         /// <summary>A pool of light: soft inside, with a clear line at its sides and far end so nobody has to guess where it stops.</summary>
         public static Texture2D Wedge()
         {

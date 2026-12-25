@@ -149,7 +149,75 @@ namespace DarkMarsh
             return rig;
         }
 
-        /// <summary>The crocodile's drag marks and the broken spear left beside them, leading to the fog.</summary>
+        /// <summary>A leaning pole with a lit lantern, set by the hunters who came before. Origin at the marsh floor.</summary>
+        public static Rig LampPole(int seed)
+        {
+            var rng = new Rng(400 + seed * 7);
+            var rig = new Rig();
+            Part pole = rig.Add("Lantern pole", null, Vector3.zero);
+            var top = new Vector3(0f, 2.3f, 0f);
+            pole[Slot.Timber].Tube(new[] { new Vector3(rng.Signed() * 0.3f, -0.7f, rng.Signed() * 0.3f), top * 0.5f, top, top + new Vector3(0.32f, 0.12f, 0f) }, new[] { 0.06f, 0.055f, 0.045f, 0.03f }, 7, 0.2f, seed);
+            pole[Slot.Rope].Tube(new[] { top + new Vector3(0.3f, 0.11f, 0f), top + LampHang + Vector3.up * 0.15f }, new[] { 0.012f, 0.012f }, 4);
+            pole[Slot.DarkMetal].Place(top + LampHang).Lathe(8, false, new Vector2(0.09f, 0.11f), new Vector2(0.05f, 0.17f), new Vector2(0.01f, 0.19f));
+            pole[Slot.DarkMetal].Place(top + LampHang).Lathe(8, false, new Vector2(0.08f, -0.13f), new Vector2(0.09f, -0.1f));
+            pole[Slot.Lantern].Blob(top + LampHang, new Vector3(0.065f, 0.1f, 0.065f), 0f, 0, 7, 9);
+            pole[Slot.Cloth].Card(top + new Vector3(-0.05f, -0.35f, 0.05f), new Vector3(0.05f, 0f, 0.02f), Vector3.up * 0.28f);
+            return rig;
+        }
+
+        /// <summary>Where the lantern hangs, from the top of its pole.</summary>
+        static readonly Vector3 LampHang = new Vector3(0.3f, -0.16f, 0f);
+        public static readonly Vector3 LampSpot = new Vector3(0.3f, 2.14f, 0f);
+
+        /// <summary>
+        /// Where the crocodile hauled itself toward the fog: a trough between two ridges of pushed-up mud that stand just clear
+        /// of the water, with the reeds beside it broken outward, and a broken spear. In world space.
+        /// </summary>
+        public static Rig DragMarks()
+        {
+            var rng = new Rng(77);
+            var rig = new Rig();
+            Part marks = rig.Add("Drag marks", null, Vector3.zero);
+            for (int leg = 0; leg < 3; leg++)
+            {
+                Vector3 from = MarshMap.Trail[leg], to = MarshMap.Trail[leg + 1], way = (to - from).normalized, side = Vector3.Cross(Vector3.up, way);
+                float length = (to - from).magnitude;
+                Vector3 At(float along, float across, float lift)
+                {
+                    Vector3 p = from + way * along + side * (across + Mathf.Sin(along * 0.45f) * 0.35f);
+                    p.y = Mathf.Max(MarshMap.Height(p.x, p.z), 0f) + lift;
+                    return p;
+                }
+                for (int s = -1; s <= 1; s += 2)
+                    for (float along = leg == 0 ? 5f : 0.5f; along < length - 2f; along += rng.Range(2.6f, 4.2f))
+                    {
+                        // Each ridge is broken into pieces, as mud is.
+                        float run = rng.Range(1.8f, 3.4f), wide = rng.Range(0.16f, 0.26f);
+                        var path = new Vector3[7];
+                        var radii = new Vector2[7];
+                        for (int i = 0; i < 7; i++)
+                        {
+                            float t = i / 6f, swell = Mathf.Sin(t * Mathf.PI);
+                            path[i] = At(along + run * t, s * (0.72f + rng.Signed() * 0.05f), -0.05f);
+                            radii[i] = new Vector2(wide * (0.35f + 0.65f * swell), 0.03f + 0.12f * swell);
+                        }
+                        marks[Slot.Mud].Sweep(path, radii, side, 8, 0.6f);
+                        for (int i = 0; i < 7; i++)
+                        {
+                            Vector3 root = At(along + rng.Next() * run, s * rng.Range(0.95f, 1.5f), -0.15f);
+                            marks[Slot.DeadReed].Blade(root, side * (s * rng.Range(0.5f, 1f)) + way * rng.Range(0.3f, 0.9f), rng.Range(0.35f, 0.8f), 0.055f, rng.Range(0f, 3.1f));
+                        }
+                    }
+            }
+            Vector3 spear = Vector3.Lerp(MarshMap.Trail[0], MarshMap.Trail[1], 0.55f);
+            spear.y = Mathf.Max(0f, MarshMap.Height(spear.x, spear.z));
+            marks[Slot.Timber].Tube(new[] { spear + new Vector3(1f, -0.3f, 0f), spear + new Vector3(1.25f, 1.05f, 0.2f) }, new[] { 0.03f, 0.026f }, 6);
+            marks[Slot.Timber].Tube(new[] { spear + new Vector3(0.3f, 0.12f, 0.5f), spear + new Vector3(-0.7f, 0.1f, 1.1f) }, new[] { 0.026f, 0.024f }, 6);
+            marks[Slot.DarkMetal].Leaf(spear + new Vector3(-0.7f, 0.1f, 1.1f), new Vector3(-1f, 0f, 0.6f), Vector3.up, 0.32f, 0.09f);
+            return rig;
+        }
+
+        /// <summary>The marker the hunters left where the drag marks go into the fog.</summary>
         public static Rig Tracks()
         {
             var rig = new Rig();

@@ -15,7 +15,7 @@ static class Playtest
         public readonly Story Story = new Story();
         public readonly HunterMotion Motion = new HunterMotion();
         public readonly Archery Bow;
-        public float Yaw = -20f, Time, Pitch = 8f;
+        public float Yaw = -36f, Time, Pitch = 8f;
         public int Hits, Falls, Shots;
         public readonly List<string> Log = new List<string>();
         readonly MachineModel giant = new MachineModel();
@@ -64,6 +64,25 @@ static class Playtest
             presence.ViewYaw = Yaw;
             presence.ViewHalf = 44.6f;
             Story.Tick(Dt, presence);
+            Motion.Position = Story.KeepOut(Motion.Position);
+            // Poses only matter to arrows, and posing is most of the work.
+            if (draw || Bow.Aiming || Bow.Arrows.Count > 0) PlaceBodies();
+            Bow.Tick(Dt, Motion.Position, draw, false, down <= 0f && Motion.Pose.Swim < 0.3f, Eye, Look, Story);
+            if (Bow.Loosed) Shots++;
+            foreach (Strike strike in Bow.Strikes) if (strike.What != Struck.WeakPoint) Story.Hear(strike.Point, 16f);
+            if (Story.BeatChanged) Note("beat: " + Story.Beat);
+            foreach (Vector3 at in Story.Tolls) Note($"a warden tolls at {at}");
+            foreach (Vector3 at in Story.Unfolds) Note($"a crawler gets up at {at}, {Gaze.Flat(at, Motion.Position):0.0} m away");
+            if (Story.MachinePeered) Note($"the giant bends down, {Gaze.Flat(Story.MachinePosition, Motion.Position):0.0} m away");
+            if (Story.Mourner.Startled) Note($"the statue is suddenly {Gaze.Flat(Story.Mourner.Position, Motion.Position):0.0} m away");
+            if (Story.Mourner.Landed) Note("the statue takes the hunter");
+            if (Story.HunterHit) { Hits++; if (Story.DeckStruck) Motion.Knock(Story.MachinePosition, 17f); else Motion.Knock(Story.ImpactPoint); Note($"hit, health {Story.Health}"); }
+            if (Story.HunterHit && Story.Health <= 0) { Falls++; down = 2.4f; }
+            if (down > 0f && (down -= Dt) <= 0f) { Motion.PlaceAt(Story.WakePoint); Story.Recover(); }
+        }
+
+        public void PlaceBodies()
+        {
             giant.Apply(Story.Machine);
             giantBody.Place(Story.MachineRoot, Story.MachineYaw, Story.Machine.Rise > 0f);
             for (int i = 0; i < smalls.Length; i++)
@@ -75,18 +94,6 @@ static class Playtest
             mourner.Apply(Story.Mourner.Pose);
             mournerBody.Shooter = Motion.Position;
             mournerBody.Place(Story.Mourner.Root, Story.Mourner.Yaw, true);
-            Bow.Tick(Dt, Motion.Position, draw, false, down <= 0f && Motion.Pose.Swim < 0.3f, Eye, Look, Story);
-            if (Bow.Loosed) Shots++;
-            foreach (Strike strike in Bow.Strikes) if (strike.What != Struck.WeakPoint) Story.Hear(strike.Point, 16f);
-            if (Story.BeatChanged) Note("beat: " + Story.Beat);
-            foreach (Vector3 at in Story.Tolls) Note($"a warden tolls at {at}");
-            foreach (Vector3 at in Story.Unfolds) Note($"a crawler gets up at {at}, {Gaze.Flat(at, Motion.Position):0.0} m away");
-            if (Story.MachinePeered) Note($"the giant bends down, {Gaze.Flat(Story.MachinePosition, Motion.Position):0.0} m away");
-            if (Story.Mourner.Startled) Note($"the statue is suddenly {Gaze.Flat(Story.Mourner.Position, Motion.Position):0.0} m away");
-            if (Story.Mourner.Landed) Note("the statue takes the hunter");
-            if (Story.HunterHit) { Hits++; Motion.Knock(Story.ImpactPoint); Note($"hit, health {Story.Health}"); }
-            if (Story.HunterHit && Story.Health <= 0) { Falls++; down = 2.4f; }
-            if (down > 0f && (down -= Dt) <= 0f) { Motion.PlaceAt(MarshMap.Camp + new Vector3(-2.4f, 0f, -1f)); Story.Recover(); }
         }
 
         public void Turn(float toward, float speed = 110f) => Yaw = Mathf.MoveTowardsAngle(Yaw, toward, speed * Dt);
@@ -115,7 +122,7 @@ static class Playtest
         while (!p.Story.Finished && p.Time < limit)
         {
             Vector3 goal = Way[next];
-            if (Gaze.Flat(p.Motion.Position, goal) < 2.5f || next == 2 && p.Story.TouchedFog) { next = Math.Min(next + 1, Way.Length - 1); continue; }
+            if (next < Way.Length - 1 && (Gaze.Flat(p.Motion.Position, goal) < 2.5f || next == 2 && p.Story.TouchedFog)) { next = Math.Min(next + 1, Way.Length - 1); continue; }
             // Beaten back to the camp: carry on from there.
             if (p.Story.Beat >= Beat.TheMarshFloorMoves && next < 6) next = 6;
             float yaw = Gaze.YawTo(p.Motion.Position, goal);
@@ -127,7 +134,7 @@ static class Playtest
             p.Turn(look > 0f ? Gaze.YawTo(p.Motion.Position, statue.Position) : yaw);
             bool hunted = p.Story.Hunted, close = careful && p.Story.Automatons.Any(a => !a.Broken && Gaze.Flat(a.Position, p.Motion.Position) < 17f);
             bool sneak = !hunted && (pace == 0 || close || careful && p.Story.Beat == Beat.TheMarshFloorMoves);
-            Vector3 wish = Gaze.Forward(yaw);
+            Vector3 wish = Gaze.Flat(p.Motion.Position, goal) < 1f ? Vector3.zero : Gaze.Forward(yaw);
             // Waits outside a light that lies across the way.
             Vector3 ahead = p.Motion.Position + wish * 2.5f;
             if (careful && !hunted && p.Story.Gazes.Any(g => g.Open && !g.Covers(p.Motion.Position) && g.Covers(ahead)) && stuck < 12f) { wish = Vector3.zero; stuck += Dt; }
@@ -225,17 +232,22 @@ static class Playtest
 
         p = new Player();
         while (p.Story.Beat < Beat.TheMarshFloorMoves) p.Story.Skip();
-        // Out in the reeds west of where it rises, away from the small machines.
-        MarshMap.Spot reed = MarshMap.Reeds().Where(r => Gaze.Flat(r.Position, MarshMap.MachineRise) is > 13f and < 20f && MarshMap.Mud(r.Position) <= 0f && r.Position.z > 4f).OrderBy(r => r.Position.z).First();
-        p.Motion.PlaceAt(reed.Position);
+        foreach (Automaton a in p.Story.Automatons) a.Wound(9f, a.Position);
+        for (int i = 0; i < 60 * 13; i++) p.Step(Vector3.zero);
+        // Stand in its light until it is sure, then run for the nearest reeds and lie low.
+        p.Motion.PlaceAt(p.Story.MachinePosition + Gaze.Forward(p.Story.MachineGaze.Yaw) * 14f);
         bool peered = false, spotted = false, lost = false;
         float deepest = 0f;
-        for (int i = 0; i < 60 * 90 && !(peered && p.Story.Machine.Peer <= 0f); i++)
+        for (int i = 0; i < 60 * 60 && !(peered && p.Story.Machine.Peer <= 0f); i++)
         {
-            bool hide = p.Story.MachineGaze.Hunting || spotted;
-            spotted |= p.Story.MachineGaze.Hunting;
+            if (!spotted && p.Story.MachineGaze.Hunting)
+            {
+                spotted = true;
+                Vector3 giant = p.Story.MachinePosition;
+                p.Motion.PlaceAt(MarshMap.Reeds().Where(r => Gaze.Flat(r.Position, giant) > 12f && MarshMap.DepthAt(r.Position) < 0.9f).OrderBy(r => Gaze.Flat(r.Position, giant)).First().Position);
+            }
             if (spotted && !p.Story.MachineGaze.Hunting) lost = true;
-            p.Step(Vector3.zero, false, hide);
+            p.Step(Vector3.zero, false, spotted);
             peered |= p.Story.MachinePeered;
             deepest = Mathf.Max(deepest, p.Story.Machine.Peer);
         }
@@ -257,6 +269,90 @@ static class Playtest
         Check(p.Story.MachineBroken, "the bow can bring down the giant", $"{p.Shots} arrows, {string.Join(" ", p.Story.Weak)}");
     }
 
+    /// <summary>A hunter facing the giant once it has risen, with the small machines out of the way.</summary>
+    static Player WithGiant()
+    {
+        var p = new Player();
+        while (p.Story.Beat < Beat.TheMarshFloorMoves) p.Story.Skip();
+        foreach (Automaton a in p.Story.Automatons) a.Wound(9f, a.Position);
+        for (int i = 0; i < 60 * 13; i++) p.Step(Vector3.zero);
+        return p;
+    }
+
+    static void Places()
+    {
+        // The deck is no longer safe, and the giant does not freeze beside it.
+        Player p = WithGiant();
+        p.Motion.PlaceAt(MarshMap.Camp);
+        bool thrown = false;
+        for (int i = 0; i < 60 * 120 && !thrown; i++) { if (i % 60 == 0) p.Story.Hear(p.Motion.Position, 60f); p.Step(Vector3.zero); thrown |= p.Story.DeckStruck; }
+        for (int i = 0; i < 90; i++) p.Step(Vector3.zero);
+        Check(thrown && !MarshMap.OnDeck(p.Motion.Position), "the giant can throw a hunter off the camp deck", $"now {Gaze.Flat(p.Motion.Position, MarshMap.Camp):0.0} m from its middle");
+
+        p = WithGiant();
+        float still = 0f, longest = 0f;
+        for (int i = 0; i < 60 * 150; i++)
+        {
+            // Always on the far side of the camp from it, making noise.
+            Vector3 camp = MarshMap.Camp, before = p.Story.MachinePosition;
+            p.Motion.PlaceAt(camp + Gaze.Forward(Gaze.YawTo(before, camp)) * 12f);
+            if (i % 60 == 0) p.Story.Hear(p.Motion.Position, 60f);
+            p.Step(Vector3.zero);
+            still = Gaze.Flat(before, p.Story.MachinePosition) < 0.001f ? still + Dt : 0f;
+            longest = Mathf.Max(longest, still);
+        }
+        Check(longest < 15f, "the giant never gets stuck on the camp", $"longest stand {longest:0.0} s");
+
+        // Nothing can be walked through.
+        float Through(Func<Vector3> middle, Player q)
+        {
+            float nearest = 99f;
+            q.Motion.PlaceAt(middle() + new Vector3(4f, 0f, 0f));
+            for (int i = 0; i < 60 * 4; i++) { q.Step(Gaze.Forward(Gaze.YawTo(q.Motion.Position, middle())), true); nearest = Mathf.Min(nearest, Gaze.Flat(q.Motion.Position, middle())); }
+            return nearest;
+        }
+        p = new Player();
+        Check(Through(() => p.Story.Mourner.Position, p) > 0.85f, "the hunter cannot walk through the statue");
+        p = new Player();
+        Check(Through(() => p.Story.Automatons[1].Position, p) > 0.75f, "or through a warden");
+        p = WithGiant();
+        Check(Through(() => p.Story.MachinePosition, p) > 1.9f, "or through the giant");
+
+        // The way out works from the start, whichever way the hunter comes.
+        p = new Player();
+        p.Motion.PlaceAt(MarshMap.WayOut);
+        while (!p.Story.Finished && p.Time < 200f) { p.Motion.PlaceAt(MarshMap.WayOut); p.Step(Vector3.zero); }
+        Check(p.Story.Finished, "someone who goes straight to the way out reaches the end", $"{p.Time:0} s");
+
+        Vector3 from = MarshMap.Start;
+        float gap = 0f;
+        bool clear = true;
+        foreach (Vector3 lamp in MarshMap.Lamps)
+        {
+            float distance = Gaze.Flat(from, lamp);
+            gap = Mathf.Max(gap, distance);
+            if (MarshMap.Sight(from, Gaze.Forward(Gaze.YawTo(from, lamp)), distance) < distance - 0.6f) { clear = false; Console.WriteLine($"      lamp at {lamp} is hidden from {from}"); }
+            if (Gaze.Flat(MarshMap.PushOut(lamp, 0.2f), lamp) > 0.01f) { clear = false; Console.WriteLine($"      lamp at {lamp} stands in something"); }
+            from = lamp;
+        }
+        Check(clear, "every lantern can be seen from the one before it", $"widest gap {gap:0} m");
+
+        foreach (Beat beat in new[] { Beat.SettingOut, Beat.TheEdge, Beat.TheMarshFloorMoves })
+        {
+            p = new Player();
+            while (p.Story.Beat < beat) p.Story.Skip();
+            p.Motion.PlaceAt(p.Story.WakePoint);
+            Vector3 wake = p.Motion.Position;
+            Check((MarshMap.OnDeck(wake) || MarshMap.DepthAt(wake) < 1f) && Gaze.Flat(MarshMap.PushOut(wake, 0.4f), wake) < 0.01f && p.Story.Automatons.All(a => Gaze.Flat(a.Position, wake) > 6f), $"the waking place in {beat} is dry and clear", $"{MarshMap.DepthAt(wake):0.0} m deep");
+        }
+
+        p = new Player();
+        foreach (Automaton a in p.Story.Automatons) a.Wound(9f, a.Position);
+        int sprites = 0;
+        for (int i = 0; i < 60 * 4; i++) { p.Step(Vector3.zero); sprites += p.Story.Escapes.Count; }
+        Check(sprites == p.Story.Automatons.Count(), "every small machine lets its sprite go", $"{sprites}");
+    }
+
     /// <summary>Holds the crosshair on a point and looses at full draw. One frame.</summary>
     static void Shoot(Player p, Func<Vector3> target)
     {
@@ -272,6 +368,7 @@ static class Playtest
     {
         failed = 0;
         if (names.Length == 0 || names.Contains("rules")) Rules();
+        if (names.Length == 0 || names.Contains("places")) Places();
         if (names.Length == 0 || names.Contains("ways"))
         {
             Player careful = Through("Careful hunter, sneaks near lights and looks back", 1, true, true);

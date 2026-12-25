@@ -133,7 +133,7 @@ namespace DarkMarsh
             else if (strike > 0f || Gaze.Hunting && Gaze.Seeing && Gaze.Flat(Position, hunter.Position) < reach + 0.3f)
             {
                 strike += dt;
-                Pose.Strike = strike < windUp ? strike / windUp : strike < windUp + 0.14f ? 1f + (strike - windUp) / 0.14f : strike < windUp + 0.5f ? 2f : 0f;
+                Pose.Strike = strike < windUp ? strike / windUp : strike < windUp + 0.14f ? 1f + (strike - windUp) / 0.14f : Mathf.Max(0f, 2f - Mathf.Max(0f, strike - windUp - 0.5f) / 0.45f);
                 if (strike >= windUp + 0.14f && strike - dt < windUp + 0.14f)
                 {
                     Landed = true;

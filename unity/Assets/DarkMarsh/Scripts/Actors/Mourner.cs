@@ -13,8 +13,8 @@ namespace DarkMarsh
         public const float Speed = 3.2f;
         /// <summary>Seconds it breathes behind the hunter before it lunges.</summary>
         public const float BreathTime = 3.5f;
-        public const float Follow = 46f, Tether = 36f, StandOff = 6.2f, BreathReach = 8.5f, FullHealth = 3f;
-        const float LungeSpeed = 15f, HalfWidth = 0.9f, Wade = 1f;
+        public const float Follow = 46f, Tether = 36f, StandOff = 7f, BreathReach = 9.2f, FullHealth = 3f;
+        const float LungeSpeed = 15f, HalfWidth = 1.45f, Wade = 1f;
 
         public readonly Vector3 Home;
         public Vector3 Position;
@@ -52,7 +52,8 @@ namespace DarkMarsh
         public bool InView(in Presence hunter)
         {
             float distance = Gaze.Flat(hunter.View, Position), yaw = Gaze.YawTo(hunter.View, Position);
-            if (distance < 1.5f) return true;
+            // Right behind the camera it is out of the picture, however close.
+            if (distance < 0.5f) return true;
             float half = Mathf.Atan2(HalfWidth, distance) * Mathf.Rad2Deg;
             if (Mathf.Abs(Mathf.DeltaAngle(hunter.ViewYaw, yaw)) > hunter.ViewHalf + half + 2f) return false;
             for (int i = -1; i <= 1; i++) if (MarshMap.Sight(hunter.View, Gaze.Forward(yaw + i * half), distance) >= distance - 0.6f) return true;
