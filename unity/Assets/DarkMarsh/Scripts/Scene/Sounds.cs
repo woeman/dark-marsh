@@ -102,11 +102,13 @@ namespace DarkMarsh
         public void Land(Struck what, float distance) => shots.PlayOneShot(what == Struck.WeakPoint ? pierce : what == Struck.Armour ? clang : thunk, what == Struck.WeakPoint ? 0.9f : 0.6f / (1f + distance * 0.05f));
         public void Groan() => shots.PlayOneShot(groan, 0.9f);
 
-        public void Tick(float dt, float insideFogEdge, float digging, float dawn)
+        public void Tick(float dt, float insideFogEdge, float digging, float dawn, float dread)
         {
             float alive = Mathf.Clamp01((insideFogEdge - 2f) / 13f), step = dt * 0.8f;
-            insects.volume = Mathf.MoveTowards(insects.volume, alive * Mathf.Lerp(0.55f, 0.15f, dawn) * (1f - digging), step);
-            water.volume = Mathf.MoveTowards(water.volume, alive * 0.5f, step);
+            // Something hunts nearby: the insects stop well before it is close, and then even the water seems to hold still.
+            float insectsLeft = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f, 0.45f, dread)), waterLeft = 1f - 0.7f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 0.9f, dread));
+            insects.volume = Mathf.MoveTowards(insects.volume, alive * Mathf.Lerp(0.55f, 0.15f, dawn) * (1f - digging) * insectsLeft, step);
+            water.volume = Mathf.MoveTowards(water.volume, alive * 0.5f * waterLeft, step);
             silence.volume = Mathf.MoveTowards(silence.volume, (1f - alive) * 0.5f, step);
             rumble.volume = Mathf.MoveTowards(rumble.volume, digging * 0.8f, step);
         }

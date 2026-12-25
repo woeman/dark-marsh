@@ -195,18 +195,24 @@ namespace DarkMarsh
         {
             Machine = machine;
             Vector3 cage = model.CageMiddle;
-            bool small = machine.Kind == AutomatonKind.Crawler;
-            Add(model.Body, cage + P(0f, 0f, small ? 0.16f : 0.26f), cage + P(0f, 0f, small ? 0.16f : 0.26f), model.CageRadius * 1.15f, WeakPoint.Cage);
-            Add(model.Head, small ? P(0f, 0.1f, 0f) : P(0f, 0.1f, 0f), small ? P(0f, 0.1f, 0.05f) : P(0f, 0.45f, 0f), small ? 0.2f : 0.28f);
-            Add(model.Body, cage + P(0f, 0f, -0.06f), cage + P(0f, small ? 0f : 0.1f, -0.06f), small ? 0.32f : 0.56f);
-            if (small) return;
+            if (machine.Kind == AutomatonKind.Crawler)
+            {
+                Add(model.Body, cage + P(0f, -0.05f, 0.13f), cage + P(0f, 0.05f, 0.13f), 0.25f, WeakPoint.Cage);
+                Add(model.Head, P(0f, 0.10f, 0.16f), P(0f, 0.20f, 0.16f), 0.13f);
+                Add(model.Body, P(0f, 0.02f, -0.18f), P(0f, 0.12f, -0.18f), 0.27f);
+                return;
+            }
+            // The arch is tall and narrow, so its block is too.
+            Add(model.Body, cage + P(0f, -0.15f, 0.06f), cage + P(0f, 0.14f, 0.06f), 0.27f, WeakPoint.Cage);
+            Add(model.Head, P(0f, 0.12f, 0.06f), P(0f, 0.42f, 0.02f), 0.19f);
+            Add(model.Body, P(0f, 0.35f, -0.10f), P(0f, 0.92f, -0.10f), 0.24f);
             for (int i = 0; i < 2; i++)
             {
-                Add(model.Arms[i], Vector3.zero, P(0f, -0.62f, 0f), 0.24f);
-                Add(model.Forearms[i], Vector3.zero, P(0f, -0.7f, 0f), 0.22f);
+                Add(model.Arms[i], Vector3.zero, model.Forearms[i].RestPosition, 0.09f);
+                Add(model.Forearms[i], Vector3.zero, P(0f, i == 0 ? -1.9f : -0.75f, 0f), 0.09f);
+                Add(model.Legs[i], Vector3.zero, model.Shins[i].RestPosition, 0.12f);
+                Add(model.Shins[i], Vector3.zero, P(0f, -0.75f, 0f), 0.10f);
             }
-            Add(model.Body, P(-0.34f, -0.3f, 0f), P(-0.34f, -1.1f, 0f), 0.24f);
-            Add(model.Body, P(0.34f, -0.3f, 0f), P(0.34f, -1.1f, 0f), 0.24f);
         }
 
         public override bool CanWound(WeakPoint weak) => !Machine.Broken;

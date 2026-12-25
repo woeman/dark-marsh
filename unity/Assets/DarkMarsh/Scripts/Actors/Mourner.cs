@@ -175,15 +175,19 @@ namespace DarkMarsh
         {
             Machine = machine;
             Vector3 cage = model.CageMiddle;
-            Add(model.Body, cage + P(0f, -0.12f, 0.16f), cage + P(0f, 0.12f, 0.16f), model.CageRadius * 1.1f, WeakPoint.Cage);
-            Add(model.Head, P(0f, 0.1f, 0f), P(0f, 0.4f, 0f), 0.26f);
-            Add(model.Body, cage + P(0f, -0.25f, -0.1f), cage + P(0f, 0.3f, -0.1f), 0.34f);
-            Add(model.Body, P(0f, -0.2f, 0f), P(0f, -1.6f, 0f), 0.36f);
+            // The arms come first: while it weeps they are in front of the arch.
             for (int i = 0; i < 2; i++)
             {
-                Add(model.Arms[i], Vector3.zero, model.Forearms[i].RestPosition, 0.14f);
-                Add(model.Forearms[i], Vector3.zero, model.Hands[i].RestPosition, 0.12f);
+                Add(model.Arms[i], Vector3.zero, model.Middles[i].RestPosition, 0.12f);
+                Add(model.Middles[i], Vector3.zero, model.Forearms[i].RestPosition, 0.1f);
+                Add(model.Forearms[i], Vector3.zero, model.Hands[i].RestPosition, 0.07f);
+                Add(model.Hands[i], P(0f, -0.04f, 0f), P(0f, -0.3f, 0.03f), 0.08f);
             }
+            Add(model.Body, cage + P(0f, -0.12f, 0.09f), cage + P(0f, 0.18f, 0.08f), 0.2f, WeakPoint.Cage);
+            Add(model.Head, P(0f, 0.08f, 0.01f), P(0f, 0.26f, 0.01f), 0.18f);
+            Add(model.Body, P(0f, 0f, -0.05f), P(0f, 0.85f, -0.07f), 0.24f);
+            Add(model.Waist, P(0f, -0.1f, 0f), P(0f, 0.5f, 0f), 0.26f);
+            Add(model.Skirt, P(0f, 0.35f, -0.04f), P(0f, 1.1f, 0f), 0.34f);
         }
 
         public override bool CanWound(WeakPoint weak) => Machine.Awake && !Machine.Broken;
