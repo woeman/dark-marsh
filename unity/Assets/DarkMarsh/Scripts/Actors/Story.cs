@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,6 +16,9 @@ namespace DarkMarsh
         /// <summary>How near the camp the giant comes, and how far its blow is felt by someone standing on the deck.</summary>
         public const float CampReach = 7f, DeckShake = 7.5f;
         public const int HunterHealth = 3, MachineHealth = 3;
+
+        /// <summary>Off means a broken cage only lets its sprite fly away, as before.</summary>
+        public static bool SoulsOn = true;
 
         public Beat Beat { get; private set; }
         public float BeatTime { get; private set; }
@@ -75,6 +79,60 @@ namespace DarkMarsh
         public struct Escape { public Vector3 From; public float Size; }
         /// <summary>Sprites that got out this frame.</summary>
         public readonly List<Escape> Escapes = new List<Escape>();
+
+        /// <summary>The seed this marsh was dealt from. The same seed always gives the same souls.</summary>
+        public readonly int Seed;
+        /// <summary>Sprites still out after a cage broke. Empty while <see cref="SoulsOn"/> is off.</summary>
+        public readonly List<FreedSprite> Freed = new List<FreedSprite>();
+        public SoulKind StatueSoul { get; private set; }
+        public SoulKind GiantSoul { get; private set; }
+
+        readonly SoulKind[] smallSouls = new SoulKind[5];
+        static int runs;
+
+        /// <summary>A new run: a new seed, and so a new marsh.</summary>
+        public Story() : this(FreshSeed()) { }
+
+        /// <summary>The same seed always deals the same souls.</summary>
+        public Story(int seed)
+        {
+            Seed = seed;
+            Deal(seed);
+        }
+
+        static int FreshSeed()
+        {
+            unchecked { return Environment.TickCount + (++runs * 9973); }
+        }
+
+        /// <summary>What is locked in one of the five small machines.</summary>
+        public SoulKind SoulOf(int small) => smallSouls[small];
+
+        void Deal(int seed)
+        {
+            GiantSoul = SoulKind.Rising;
+            var rng = new Rng(seed);
+            StatueSoul = Pick(rng);
+            int[] bag = { 0, 1, 2, 3, 4 };
+            for (int i = 4; i > 0; i--)
+            {
+                int j = (int)(rng.Next() * (i + 1));
+                int swap = bag[i];
+                bag[i] = bag[j];
+                bag[j] = swap;
+            }
+            smallSouls[bag[0]] = SoulKind.Rising;
+            smallSouls[bag[1]] = SoulKind.Spiteful;
+            smallSouls[bag[2]] = SoulKind.Blank;
+            smallSouls[bag[3]] = Pick(rng);
+            smallSouls[bag[4]] = Pick(rng);
+        }
+
+        static SoulKind Pick(Rng rng)
+        {
+            float n = rng.Next();
+            return n < 1f / 3f ? SoulKind.Rising : n < 2f / 3f ? SoulKind.Spiteful : SoulKind.Blank;
+        }
 
         /// <summary>The most any creature has noticed, whether one is chasing, and whether one can see the hunter now.</summary>
         public float Notice { get; private set; }
