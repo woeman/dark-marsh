@@ -42,6 +42,7 @@ static class Export
             case "tree": return (Props.Tree(n.Length > 3 ? (int)n[3] : 0), 1f, at, n[2]);
             case "lamp": return (Props.LampPole(n.Length > 3 ? (int)n[3] : 0), 1f, at, n[2]);
             case "marks": return (Props.DragMarks(), 1f, at, n[2]);
+            case "sampler": return (Sampler.Build(), 1f, at, n[2]);
             default: throw new Exception("Unknown model " + halves[0]);
         }
     }
