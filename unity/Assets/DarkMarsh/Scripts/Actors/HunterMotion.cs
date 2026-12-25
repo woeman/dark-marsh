@@ -55,6 +55,13 @@ namespace DarkMarsh
             return Mathf.Lerp(0.6f, 0.5f, (depth - MarshMap.WaistDepth) / (MarshMap.SwimDepth - MarshMap.WaistDepth));
         }
 
+        /// <summary>Walking is never slower than swimming, so the hunter does not slow down when their feet touch the bottom.</summary>
+        public static float SpeedOnFoot(float depth, bool run, bool sneak)
+        {
+            float slowed = SpeedInWater(depth);
+            return run ? RunSpeed * slowed : sneak ? SneakSpeed * slowed : Mathf.Max(SwimSpeed, WalkSpeed * slowed);
+        }
+
         /// <summary>Goes under, or comes back up. False if the water is too shallow or there is no breath for it.</summary>
         public bool ToggleDive()
         {
@@ -115,7 +122,7 @@ namespace DarkMarsh
             Breathe(dt, depth);
             sneak &= !swimming;
             run &= !aiming && !sneak;
-            Vector3 target = Vector3.ClampMagnitude(wish, 1f) * (swimming ? Diving ? DiveSpeed : Sprinting ? SprintSpeed : SwimSpeed : (run ? RunSpeed : sneak ? SneakSpeed : WalkSpeed) * SpeedInWater(depth)) * (1f - Pose.Stagger * 0.7f) * (aiming ? 0.62f : 1f);
+            Vector3 target = Vector3.ClampMagnitude(wish, 1f) * (swimming ? Diving ? DiveSpeed : Sprinting ? SprintSpeed : SwimSpeed : SpeedOnFoot(depth, run, sneak)) * (1f - Pose.Stagger * 0.7f) * (aiming ? 0.62f : 1f);
             velocity = Vector3.MoveTowards(velocity, target, dt * (swimming ? 5f : 16f));
             Vector3 step = ring.Bend(Position, velocity, time) + knock;
             knock = Vector3.MoveTowards(knock, Vector3.zero, dt * 18f);

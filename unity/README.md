@@ -59,6 +59,7 @@ Every creature has a light, and **the light is exactly what it can see**. Outsid
 
 - Both use the same breath, shown as a thin bar while it is not full. It comes back in 4 seconds at the surface.
 - Run out and you slow down, or come up with a gasp that can be heard. You cannot drown.
+- Wading never drops below swimming speed unless you sneak, and running through chest-deep water is 2.6 m/s or more.
 - A dive needs water 1.8 m deep. Bubbles and the glow of the lantern show where you are.
 
 ## The machines
