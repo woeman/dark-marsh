@@ -8,7 +8,7 @@ namespace DarkMarsh
     {
         const int Rate = 44100;
         readonly AudioSource insects, water, rumble, silence, shots;
-        readonly AudioClip hammer, slam, groan, scream;
+        readonly AudioClip hammer, slam, groan, scream, creak, loose, clang, thunk, pierce, burst;
 
         public Sounds(Transform listener)
         {
@@ -48,6 +48,14 @@ namespace DarkMarsh
                 float growl = Mathf.Sin(t * 2f * Mathf.PI * 47f + 3f * Mathf.Sin(t * 2f * Mathf.PI * 23f));
                 return (sum * 0.22f + hiss * 0.3f + growl * 0.3f) * envelope;
             });
+            float grain = 0f, air = 0f, jet = 0f;
+            // Ticks of bending wood that come faster as the bow tightens.
+            creak = Clip("Bow creak", 0.85f, (t, i) => (grain += (rng.Signed() - grain) * 0.2f) * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * t * 95f + t * 60f)), 12f) * (0.4f + t) * 0.8f);
+            loose = Clip("Bow loose", 0.5f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (165f - 60f * t)) * Mathf.Exp(-t * 16f) * 0.6f) + (air += (rng.Signed() - air) * 0.35f) * Mathf.Exp(-t * 11f) * 0.7f);
+            clang = Clip("Arrow on armour", 0.8f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * 1270f) + Mathf.Sin(t * 2f * Mathf.PI * 1913f) * 0.7f + Mathf.Sin(t * 2f * Mathf.PI * 3307f) * 0.5f) * Mathf.Exp(-t * 9f) * 0.25f + rng.Signed() * Mathf.Exp(-t * 90f) * 0.4f);
+            thunk = Clip("Arrow in mud or wood", 0.3f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (95f + 120f * Mathf.Exp(-t * 60f))) + rng.Signed() * 0.3f) * Mathf.Exp(-t * 24f) * 0.6f);
+            pierce = Clip("Arrow in a weak point", 0.9f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (74f + 160f * Mathf.Exp(-t * 30f))) * 0.7f + Mathf.Sin(t * 2f * Mathf.PI * 421f) * 0.25f) * Mathf.Exp(-t * 6f) + rng.Signed() * 0.25f * Mathf.Exp(-t * 5f));
+            burst = Clip("Fire bursting", 2.2f, (t, i) => ((jet += (rng.Signed() - jet) * 0.55f) * 0.7f * Mathf.Exp(-t * 1.7f) + Mathf.Sin(t * 2f * Mathf.PI * (38f + 70f * Mathf.Exp(-t * 14f))) * Mathf.Exp(-t * 4f) * 0.8f) * Mathf.Clamp01((2.2f - t) * 3f));
             groan = Clip("Groan", 6f, (t, i) =>
             {
                 float pitch = 41f + 9f * Mathf.Sin(t * 0.9f) + 3f * Mathf.Sin(t * 5.3f), envelope = Mathf.Clamp01(t * 1.2f) * Mathf.Clamp01((6f - t) * 0.6f), sum = 0f;
@@ -68,6 +76,11 @@ namespace DarkMarsh
         public void Hammer(float distance) => shots.PlayOneShot(hammer, 1f / (1f + distance * 0.05f));
         public void Slam() => shots.PlayOneShot(slam, 1f);
         public void Scream(float distance) => shots.PlayOneShot(scream, 1f / (1f + distance * 0.02f));
+        public void Creak() => shots.PlayOneShot(creak, 0.45f);
+        public void Loose() => shots.PlayOneShot(loose, 0.7f);
+        public void Burst() => shots.PlayOneShot(burst, 1f);
+        /// <summary>A weak point sounds clear at any range, so a good shot is never in doubt.</summary>
+        public void Land(Struck what, float distance) => shots.PlayOneShot(what == Struck.WeakPoint ? pierce : what == Struck.Armour ? clang : thunk, what == Struck.WeakPoint ? 0.9f : 0.6f / (1f + distance * 0.05f));
         public void Groan() => shots.PlayOneShot(groan, 0.9f);
 
         public void Tick(float dt, float insideFogEdge, float digging, float dawn)

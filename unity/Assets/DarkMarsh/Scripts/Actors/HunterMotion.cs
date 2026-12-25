@@ -38,11 +38,12 @@ namespace DarkMarsh
             velocity = knock = Vector3.zero;
         }
 
-        public void Tick(float dt, float time, Vector3 wish, bool run, in FogRing ring)
+        public void Tick(float dt, float time, Vector3 wish, bool run, in FogRing ring, bool aiming = false, float aimYaw = 0f)
         {
             float depth = Depth;
             bool swimming = depth > MarshMap.SwimDepth;
-            Vector3 target = Vector3.ClampMagnitude(wish, 1f) * (run && !swimming ? RunSpeed : WalkSpeed) * SpeedInWater(depth) * (1f - Pose.Stagger * 0.7f);
+            run &= !aiming;
+            Vector3 target = Vector3.ClampMagnitude(wish, 1f) * (run && !swimming ? RunSpeed : WalkSpeed) * SpeedInWater(depth) * (1f - Pose.Stagger * 0.7f) * (aiming ? 0.62f : 1f);
             velocity = Vector3.MoveTowards(velocity, target, dt * (swimming ? 5f : 16f));
             Vector3 step = ring.Bend(Position, velocity, time) + knock;
             knock = Vector3.MoveTowards(knock, Vector3.zero, dt * 18f);
@@ -54,10 +55,14 @@ namespace DarkMarsh
             next.y = next.y > rest + 0.6f ? Mathf.Max(rest, next.y - dt * 7f) : Mathf.Lerp(next.y, rest, 1f - Mathf.Exp(-dt * 14f));
             Position = next;
 
-            if (Speed > 0.2f) Yaw = Mathf.MoveTowardsAngle(Yaw, Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg, 540f * dt);
+            if (aiming) Yaw = Mathf.MoveTowardsAngle(Yaw, aimYaw, 720f * dt);
+            else if (Speed > 0.2f) Yaw = Mathf.MoveTowardsAngle(Yaw, Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg, 540f * dt);
             Pose.Time = time;
             Pose.Speed = Speed;
-            Pose.Stride += dt * (2.2f + Speed * 1.7f) * Mathf.Clamp01(Speed);
+            // Legs run backwards when the hunter backs away with the bow up.
+            float ahead = velocity.x * Mathf.Sin(Yaw * Mathf.Deg2Rad) + velocity.z * Mathf.Cos(Yaw * Mathf.Deg2Rad);
+            Pose.Aim = Mathf.MoveTowards(Pose.Aim, aiming ? 1f : 0f, dt * 4.5f);
+            Pose.Stride += (ahead < -0.1f ? -dt : dt) * (2.2f + Speed * 1.7f) * Mathf.Clamp01(Speed);
             Pose.Swim = Mathf.MoveTowards(Pose.Swim, swimming ? 1f : 0f, dt * 2.5f);
             Pose.Stagger = Mathf.MoveTowards(Pose.Stagger, 0f, dt * 0.8f);
         }

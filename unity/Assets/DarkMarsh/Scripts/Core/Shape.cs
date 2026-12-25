@@ -35,6 +35,30 @@ namespace DarkMarsh
 
         public Vector3 Direction(Vector3 v) => X * v.x + Y * v.y + Z * v.z;
         public Vector3 Point(Vector3 v) => Origin + Direction(v);
+        public Vector3 LocalDirection(Vector3 v) => new Vector3(Vector3.Dot(X, v), Vector3.Dot(Y, v), Vector3.Dot(Z, v));
+        public Vector3 LocalPoint(Vector3 v) => LocalDirection(v - Origin);
+        /// <summary>The same frame, seen from inside this one.</summary>
+        public Frame Local(Frame other) => new Frame(LocalDirection(other.X), LocalDirection(other.Y), LocalDirection(other.Z), LocalPoint(other.Origin));
+
+        /// <summary>The angles that <see cref="At"/> would need to make this frame.</summary>
+        public Vector3 Euler => new Vector3(-Mathf.Asin(Mathf.Clamp(Z.y, -1f, 1f)), Mathf.Atan2(Z.x, Z.z), Mathf.Atan2(X.y, Y.y)) * Mathf.Rad2Deg;
+
+        public static Frame Facing(Vector3 origin, Vector3 forward, Vector3 up)
+        {
+            Vector3 z = forward.normalized, x = Vector3.Cross(up, z).normalized;
+            return new Frame(x, Vector3.Cross(z, x), z, origin);
+        }
+
+        /// <summary>Turns one direction onto another, and a second one as near as it can.</summary>
+        public static Frame Matching(Vector3 origin, Vector3 from, Vector3 fromSide, Vector3 to, Vector3 toSide)
+        {
+            Vector3 a = from.normalized, c = Vector3.Cross(a, fromSide).normalized, b = Vector3.Cross(c, a);
+            Vector3 p = to.normalized, r = Vector3.Cross(p, toSide).normalized, q = Vector3.Cross(r, p);
+            return new Frame(p * a.x + q * b.x + r * c.x, p * a.y + q * b.y + r * c.y, p * a.z + q * b.z + r * c.z, origin);
+        }
+
+        public static Frame Blend(Frame a, Frame b, float t) => t <= 0f ? a : t >= 1f ? b : Facing(Vector3.Lerp(a.Origin, b.Origin, t), Vector3.Lerp(a.Z, b.Z, t), Vector3.Lerp(a.Y, b.Y, t));
+
         public Frame Then(Frame child) => new Frame(Direction(child.X), Direction(child.Y), Direction(child.Z), Point(child.Origin));
     }
 
@@ -396,6 +420,7 @@ namespace DarkMarsh
         public string Name;
         public int Parent;
         public Vector3 RestPosition, Position, Euler;
+        public bool Hidden;
         public readonly SortedDictionary<Slot, Shape> Shapes = new SortedDictionary<Slot, Shape>();
 
         public Shape this[Slot slot]

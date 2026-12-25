@@ -33,6 +33,7 @@ namespace DarkMarsh
             {
                 parts[i].localPosition = rig.Parts[i].Position;
                 parts[i].localEulerAngles = rig.Parts[i].Euler;
+                if (parts[i].gameObject.activeSelf == rig.Parts[i].Hidden) parts[i].gameObject.SetActive(!rig.Parts[i].Hidden);
             }
         }
 

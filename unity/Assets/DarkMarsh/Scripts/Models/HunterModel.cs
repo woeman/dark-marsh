@@ -10,8 +10,9 @@ namespace DarkMarsh
     {
         const float Gaunt = 0.9f;
 
-        public readonly Part Hips, Torso, Head, Mane, CapeTop, CapeTail, SkirtBack, LanternPart, BowHold, Bow;
-        public readonly Part[] Arms = new Part[2], Forearms = new Part[2], Thighs = new Part[2], Shins = new Part[2], Skirts = new Part[2];
+        public readonly Part Hips, Torso, Head, Mane, CapeTop, CapeTail, SkirtBack, LanternPart, BowHold, Bow, Nocked;
+        public readonly Part[] Arms = new Part[2], Forearms = new Part[2], Thighs = new Part[2], Shins = new Part[2], Skirts = new Part[2], Limbs = new Part[2], Strings = new Part[2], QuiverArrows = new Part[QuiverSize];
+        public const int QuiverSize = 11;
         readonly Rng rng = new Rng(41);
 
         /// <summary>Body outline by height above the waist: half width, half depth.</summary>
@@ -66,7 +67,9 @@ namespace DarkMarsh
             // The outer part points the bow; the inner one rolls it, which keeps the string clear of the arm.
             BowHold = Add("Bow hold", Forearms[1], new Vector3(0.022f, -0.319f, 0.004f));
             Bow = Add("Bow", BowHold, Vector3.zero);
-            BuildBow(Bow);
+            BuildBow();
+            Nocked = Add("Nocked arrow", Bow, Vector3.zero);
+            ArrowModel.Build(Nocked);
             Apply(default);
         }
 
@@ -227,18 +230,19 @@ namespace DarkMarsh
             if (back.z > 0f) back = -back;
             Vector3 sideways = Vector3.Cross(back, along);
             for (int i = 0; i < 5; i++) Torso[i % 2 == 0 ? Slot.LeafGreen : Slot.LeafBrown].Leaf(Vector3.Lerp(foot, mouth, 0.92f - i * 0.1f) + back * 0.05f, -along + sideways * (i % 2 == 0 ? 0.25f : -0.25f), back, 0.1f, 0.05f, 0.02f);
-            for (int i = 0; i < 11; i++)
+            for (int i = 0; i < QuiverSize; i++)
             {
+                Part arrow = QuiverArrows[i] = Add("Quiver arrow", Torso, Vector3.zero);
                 float spin = i * 2.4f, reach = 0.036f * Mathf.Sqrt(i / 11f);
                 Vector3 lean = (along + sideways * Mathf.Cos(spin) * reach * 1.6f + back * Mathf.Sin(spin) * reach * 1.2f).normalized;
                 Vector3 start = mouth - along * 0.05f + sideways * Mathf.Cos(spin) * reach + back * Mathf.Sin(spin) * reach * 0.75f, end = start + lean * rng.Range(0.2f, 0.245f);
-                Torso[Slot.Thatch].Tube(new[] { start, end }, new[] { 0.0034f, 0.0034f }, 6);
-                Torso[Slot.Bone].Tube(new[] { end, end + lean * 0.01f }, new[] { 0.0042f, 0.0036f }, 6);
+                arrow[Slot.Thatch].Tube(new[] { start, end }, new[] { 0.0034f, 0.0034f }, 6);
+                arrow[Slot.Bone].Tube(new[] { end, end + lean * 0.01f }, new[] { 0.0042f, 0.0036f }, 6);
                 for (int f = 0; f < 3; f++)
                 {
                     float turn = f * 2.094f + i;
                     Vector3 vane = sideways * Mathf.Cos(turn) + back * Mathf.Sin(turn);
-                    Torso[Slot.Feather].Leaf(end - lean * 0.012f + vane * 0.008f, -lean + vane * 0.05f, Vector3.Cross(lean, vane), 0.092f, 0.024f);
+                    arrow[Slot.Feather].Leaf(end - lean * 0.012f + vane * 0.008f, -lean + vane * 0.05f, Vector3.Cross(lean, vane), 0.092f, 0.024f);
                 }
             }
             // The strap, over the right shoulder and down to the left hip.
@@ -487,11 +491,13 @@ namespace DarkMarsh
         }
 
         /// <summary>A strung recurve in its own space: limbs along Y, the archer on the -Z side.</summary>
-        static void BuildBow(Part part)
+        void BuildBow()
         {
-            const float brace = -0.165f;
+            const float brace = -Brace;
             for (int s = -1; s <= 1; s += 2)
             {
+                // Each limb bends at the grip. The string is hung from its tip in two halves that meet at the arrow.
+                Part part = Limbs[s > 0 ? 0 : 1] = Add(s > 0 ? "Upper limb" : "Lower limb", Bow, Vector3.zero), cord = Strings[s > 0 ? 0 : 1] = Add("Bowstring", part, new Vector3(0f, s * StringHalf, brace));
                 Vector3[] limb = Curve.Through(26, new Vector3(0f, 0f, 0f), new Vector3(0f, s * 0.13f, 0.012f), new Vector3(0f, s * 0.3f, -0.018f), new Vector3(0f, s * 0.47f, -0.088f), new Vector3(0f, s * 0.6f, -0.158f), new Vector3(0f, s * 0.68f, -0.158f), new Vector3(0f, s * 0.735f, -0.108f));
                 var size = Curve.Radii(26, V(0.013f, 0.0165f), V(0.0165f, 0.0125f), V(0.0165f, 0.0095f), V(0.0125f, 0.0075f), V(0.0088f, 0.0068f), V(0.0075f, 0.007f));
                 part[Slot.Timber].Sweep(limb, size, Vector3.right, 12, 7f);
@@ -505,14 +511,21 @@ namespace DarkMarsh
                 part[Slot.Bone].Tube(new[] { new Vector3(0f, s * 0.752f, -0.092f), new Vector3(0f, s * 0.79f, -0.105f), new Vector3(0f, s * 0.815f, -0.1f) }, new[] { 0.0065f, 0.0045f, 0.001f }, 8);
                 foreach (int k in new[] { 5, 13, 20 })
                     part[Slot.Leather].Sweep(new[] { limb[k] - (limb[k + 1] - limb[k]) * 0.4f, limb[k] + (limb[k + 1] - limb[k]) * 0.4f }, new[] { size[k] + V(0.003f, 0.003f), size[k] + V(0.003f, 0.003f) }, Vector3.right, 12, 9f);
-                part[Slot.Rope].Tube(new[] { new Vector3(0f, 0f, brace), new Vector3(0f, s * 0.655f, brace) }, new[] { 0.0024f, 0.0018f }, 6);
+                cord[Slot.Rope].Tube(new[] { Vector3.zero, new Vector3(0f, -s * (StringHalf - 0.05f), 0f), new Vector3(0f, -s * StringHalf, 0f) }, new[] { 0.0018f, 0.0024f, 0.0034f }, 6);
             }
-            for (int k = -5; k <= 5; k++) part[Slot.Leather].Blob(new Vector3(0f, k * 0.0125f, 0.0015f), new Vector3(0.0165f, 0.0078f, 0.0195f), 0f, 0, 7, 14);
-            part[Slot.Rope].Tube(new[] { new Vector3(0f, -0.05f, brace), new Vector3(0f, 0.05f, brace) }, new[] { 0.0036f, 0.0036f }, 6);
-            part[Slot.Feather].Leaf(new Vector3(0.006f, 0.6f, -0.15f), new Vector3(0.3f, -1f, 0.1f), Vector3.right, 0.11f, 0.024f, 0.1f);
+            for (int k = -5; k <= 5; k++) Bow[Slot.Leather].Blob(new Vector3(0f, k * 0.0125f, 0.0015f), new Vector3(0.0165f, 0.0078f, 0.0195f), 0f, 0, 7, 14);
+            Limbs[0][Slot.Feather].Leaf(new Vector3(0.006f, 0.6f, -0.15f), new Vector3(0.3f, -1f, 0.1f), Vector3.right, 0.11f, 0.024f, 0.1f);
         }
 
-        public struct Pose { public float Stride, Speed, Swim, Stagger, Time; }
+        public struct Pose
+        {
+            public float Stride, Speed, Swim, Stagger, Time;
+            /// <summary>How far the bow is up, how far the string is back, and how steeply the arrow points, in degrees above level.</summary>
+            public float Aim, Draw, AimPitch;
+            public bool HasArrow;
+            /// <summary>Arrows used up, so an untouched pose shows a full quiver.</summary>
+            public int Spent;
+        }
 
         public void Apply(in Pose pose)
         {
@@ -539,11 +552,78 @@ namespace DarkMarsh
             Bow.Euler = new Vector3(0f, 62f, 0f);
             BowHold.Euler = new Vector3(128f - gait * 10f - pose.Swim * 60f, 0f, 0f);
 
+            for (int i = 0; i < QuiverSize; i++) QuiverArrows[i].Hidden = i >= QuiverSize - pose.Spent - (pose.HasArrow ? 1 : 0);
+            Nocked.Hidden = !pose.HasArrow;
+            float back = Brace + pose.Draw * FullDraw;
+            BendBow(back);
+            if (pose.Aim > 0f) AimBow(pose, back);
+
             float trail = gait * 15f + pose.Swim * 12f, flutter = Mathf.Sin(pose.Stride * 2f) * 4f * gait;
             CapeTop.Euler = new Vector3(trail * 0.6f + flutter * 0.5f + breath * 0.8f, 0f, Mathf.Sin(pose.Stride) * 2.5f * gait);
             CapeTail.Euler = new Vector3(trail + flutter + Mathf.Sin(pose.Time * 1.1f) * 1.4f, 0f, Mathf.Sin(pose.Stride - 0.7f) * 4f * gait);
             Mane.Euler = new Vector3(gait * 14f + Mathf.Sin(pose.Stride * 2f - 0.6f) * 5f * gait + breath, 0f, Mathf.Sin(pose.Stride - 0.5f) * 6f * gait);
             LanternPart.Euler = new Vector3(-pose.Swim * 48f - gait * 6f + Mathf.Sin(pose.Stride * 2f - 0.8f) * 9f * gait, 0f, Mathf.Sin(pose.Stride - 0.8f) * 8f * gait);
+        }
+
+        const float Brace = 0.165f, StringHalf = 0.655f, FullDraw = 0.455f;
+
+        /// <summary>Turns the limbs so a string that never stretches can reach back to the arrow.</summary>
+        void BendBow(float back)
+        {
+            float reach = Mathf.Sqrt(StringHalf * StringHalf + Brace * Brace), rest = Mathf.Atan2(Brace, StringHalf);
+            float tip = Mathf.Asin((reach * reach + back * back - StringHalf * StringHalf) / (2f * back * reach)), bend = tip - rest;
+            float slant = Mathf.Asin(Mathf.Clamp((back - reach * Mathf.Sin(tip)) / StringHalf, -1f, 1f));
+            for (int i = 0; i < 2; i++)
+            {
+                float s = i == 0 ? 1f : -1f;
+                Limbs[i].Euler = new Vector3(-s * bend * Mathf.Rad2Deg, 0f, 0f);
+                Strings[i].Euler = new Vector3(s * (slant + bend) * Mathf.Rad2Deg, 0f, 0f);
+            }
+            Nocked.Position = new Vector3(0f, 0.01f, -back);
+            // The arrow lies against the left side of the grip.
+            Nocked.Euler = new Vector3(0f, -Mathf.Atan2(0.021f, back) * Mathf.Rad2Deg, 0f);
+        }
+
+        /// <summary>Side-on stance: left arm out along the arrow, right hand back to the jaw, eyes down the shaft.</summary>
+        void AimBow(in Pose pose, float back)
+        {
+            float w = Mathf.SmoothStep(0f, 1f, pose.Aim), pitch = pose.AimPitch * Mathf.Deg2Rad, draw = Mathf.SmoothStep(0f, 1f, pose.Draw), still = 1f - Mathf.Clamp01(pose.Speed);
+            var line = new Vector3(0f, Mathf.Sin(pitch), Mathf.Cos(pitch));
+            Hips.Euler += new Vector3(0f, Mathf.Lerp(8f, 24f, draw) * w, 0f);
+            Thighs[1].Euler += new Vector3(-9f, 0f, -3f) * (w * still);
+            Thighs[0].Euler += new Vector3(8f, 0f, 3f) * (w * still);
+
+            Frame hips = FrameOf(Hips), rest = hips.Then(Frame.At(Torso.Position, Torso.Euler));
+            float turn = Mathf.Lerp(18f, 62f, draw) * Mathf.Deg2Rad, lean = pitch * 0.3f;
+            Frame torso = Frame.Facing(rest.Origin, new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)), new Vector3(0f, Mathf.Cos(lean), -Mathf.Sin(lean)));
+            Set(Torso, hips, torso, w);
+            torso = FrameOf(Torso);
+            Set(Head, torso, Frame.Facing(Vector3.zero, line + new Vector3(0.05f, 0f, 0f), new Vector3(0.1f, 1f, 0f)), w);
+
+            Vector3 jaw = torso.Point(new Vector3(0f, 0.565f, 0.01f)) + new Vector3(0.082f, 0f, 0.045f), up = new Vector3(0.2f, 1f, 0f);
+            Vector3 grip = jaw + line * Mathf.Lerp(0.5f, Brace + FullDraw, draw);
+            Frame bow = Frame.Facing(grip, line, up);
+            Reach(1, torso, grip, new Vector3(-0.8f, -0.6f, 0f), bow.Y, w);
+            Reach(0, torso, grip - line * (back + 0.012f), new Vector3(0.9f, 0.3f, -0.7f), bow.Y, w);
+            Set(BowHold, FrameOf(Forearms[1]), bow, w);
+            Bow.Euler *= 1f - w;
+        }
+
+        /// <summary>Moves a part's angles toward a frame given in model space.</summary>
+        static void Set(Part part, Frame parent, Frame goal, float weight) => part.Euler = Frame.Blend(Frame.At(Vector3.zero, part.Euler), parent.Local(goal), weight).Euler;
+
+        /// <summary>Bends an arm so its palm meets a point, with the elbow toward the pole.</summary>
+        void Reach(int i, Frame torso, Vector3 target, Vector3 pole, Vector3 thumb, float weight)
+        {
+            Vector3 upper = Forearms[i].RestPosition, lower = new Vector3(i == 0 ? -0.022f : 0.022f, -0.319f, 0.004f), shoulder = torso.Point(Arms[i].RestPosition);
+            float a = upper.magnitude, b = lower.magnitude, far = Mathf.Clamp((target - shoulder).magnitude, Mathf.Abs(a - b) + 0.01f, a + b - 0.002f);
+            Vector3 way = (target - shoulder).normalized, side = (pole - way * Vector3.Dot(pole, way)).normalized;
+            float along = (a * a + far * far - b * b) / (2f * far);
+            Vector3 elbow = way * along + side * Mathf.Sqrt(Mathf.Max(0f, a * a - along * along));
+            Frame arm = Frame.Matching(shoulder, upper, Vector3.forward, elbow, thumb);
+            Frame fore = Frame.Matching(arm.Point(upper), lower, Vector3.forward, way * far - elbow, thumb);
+            Set(Arms[i], torso, arm, weight);
+            Set(Forearms[i], arm, fore, weight);
         }
     }
 }

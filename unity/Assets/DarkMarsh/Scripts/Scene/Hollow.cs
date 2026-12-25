@@ -20,6 +20,9 @@ namespace DarkMarsh
         HunterMotion motion;
         HunterModel hunter;
         MachineModel machine;
+        MachineBody machineBody;
+        Archery archery;
+        ArrowViews arrowViews;
         KingModel king;
         RigView hunterView, machineView, kingView;
         Atmosphere atmosphere;
@@ -28,8 +31,10 @@ namespace DarkMarsh
         Camera view;
         Light furnaceLamp, throatLamp;
         Vector2 keyLook;
-        float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, noteTimer = 9f, zoom;
-        bool showHelp = true;
+        float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, noteTimer = 9f, zoom, aim, hitTimer;
+        string note;
+        Beat announced;
+        bool showHelp = true, mouseReady;
         GUIStyle style;
 
         void Awake()
@@ -38,6 +43,8 @@ namespace DarkMarsh
             BuildMarsh(world);
             hunterView = new RigView(hunter = new HunterModel(), world);
             machineView = new RigView(machine = new MachineModel(), world);
+            machineBody = new MachineBody(machine);
+            arrowViews = new ArrowViews(world);
             kingView = new RigView(king = new KingModel(), world);
             AddLamp(hunterView[hunter.LanternPart], new Vector3(-0.05f, -0.12f, 0.05f), 7f, 15f, new Color(1f, 0.68f, 0.36f));
             furnaceLamp = AddLamp(machineView[machine.Chest], new Vector3(0f, 0.5f, 1.7f), FurnaceCandela, 17f, new Color(1f, 0.42f, 0.14f));
@@ -64,6 +71,9 @@ namespace DarkMarsh
         {
             story = new Story();
             motion = new HunterMotion();
+            archery = new Archery(machineBody);
+            announced = Beat.SettingOut;
+            aim = hitTimer = 0f;
             motion.PlaceAt(MarshMap.Start);
             yaw = -20f;
             pitch = 8f;
@@ -160,33 +170,39 @@ namespace DarkMarsh
                 if (keys.rKey.wasPressedThisFrame) { Restart(); return; }
             }
             Mouse mouse = Mouse.current;
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame) LockCursor(true);
+            // The click that takes the mouse back is not also a shot.
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) { LockCursor(true); mouseReady = false; }
+            if (mouse != null && !mouse.leftButton.isPressed) mouseReady = true;
             Step(Mathf.Min(Time.deltaTime, 0.05f));
         }
 
         void Step(float dt)
         {
             ReadInput(dt, out Vector3 wish, out bool run);
-            // Skipping may have changed the beat already, so react after the tick as well.
-            Beat before = story.Beat;
-            bool wasFresh = story.BeatTime == 0f && before != Beat.SettingOut;
-            motion.Tick(dt, Time.time, blackout > 0f ? Vector3.zero : wish, run, story.Ring);
+            motion.Tick(dt, Time.time, blackout > 0f ? Vector3.zero : wish, run, story.Ring, archery.Aiming, Mathf.Atan2(archery.Launch.x, archery.Launch.z) * Mathf.Rad2Deg);
             story.Tick(dt, motion.Position);
-            if (story.BeatChanged || wasFresh) OnBeat();
+            machine.Apply(story.Machine);
+            machineBody.Place(story.MachineRoot, story.MachineYaw, story.Machine.Rise > 0f);
+            ReadBow(out bool hold, out bool cancel);
+            archery.Tick(dt, motion.Position, hold, cancel, blackout <= 0f && motion.Pose.Swim < 0.3f && motion.Pose.Stagger < 0.5f, view.transform.position, view.transform.forward, story);
+            motion.Pose.Draw = archery.Draw;
+            motion.Pose.AimPitch = Mathf.Asin(Mathf.Clamp(archery.Launch.y, -1f, 1f)) * Mathf.Rad2Deg;
+            motion.Pose.HasArrow = archery.ArrowReady;
+            motion.Pose.Spent = HunterModel.QuiverSize - archery.Quiver;
+            if (story.Beat != announced) { announced = story.Beat; OnBeat(); }
             React(dt);
+            arrowViews.Tick(archery.Arrows);
 
             hunter.Apply(motion.Pose);
             hunterView.Root.SetPositionAndRotation(motion.Position, Quaternion.Euler(0f, motion.Yaw, 0f));
             hunterView.Sync();
-            machine.Apply(story.Machine);
-            float sink = MarshMap.Mud(story.MachinePosition) * 0.9f;
-            machineView.Root.SetPositionAndRotation(new Vector3(story.MachinePosition.x, MarshMap.Height(story.MachinePosition.x, story.MachinePosition.z) - sink + 0.3f, story.MachinePosition.z), Quaternion.Euler(0f, story.MachineYaw, 0f));
+            machineView.Root.SetPositionAndRotation(story.MachineRoot, Quaternion.Euler(0f, story.MachineYaw, 0f));
             machineView.Sync();
             machineView.Root.gameObject.SetActive(story.Machine.Rise > 0f);
             // The fire flickers, flares when it screams and dies when it is broken.
             float flicker = Mathf.Lerp(0.72f, 1.15f, Mathf.PerlinNoise(Time.time * 7f, 0.3f)) * (1f - story.Machine.Choked * 0.5f) * (1f - story.Machine.Broken * 0.9f);
-            furnaceLamp.intensity = FurnaceCandela * flicker * (1f + story.Machine.Scream);
-            throatLamp.intensity = 9f * flicker * (1f + story.Machine.Scream * 4f);
+            furnaceLamp.intensity = FurnaceCandela * flicker * (story.Machine.FurnaceOut ? 0.12f : 1f) * (1f + story.Machine.Scream);
+            throatLamp.intensity = 9f * flicker * (story.Machine.ThroatOut ? 0f : 1f) * (1f + story.Machine.Scream * 4f);
             king.Apply(story.King);
             kingView.Root.SetPositionAndRotation(new Vector3(story.KingPosition.x, -1f, story.KingPosition.z), Quaternion.Euler(0f, story.KingYaw, 0f));
             kingView.Sync();
@@ -223,12 +239,50 @@ namespace DarkMarsh
             {
                 move += pad.leftStick.ReadValue();
                 look += pad.rightStick.ReadValue() * 150f * dt;
-                run |= pad.leftStickButton.isPressed || pad.rightTrigger.isPressed;
+                run |= pad.leftStickButton.isPressed || pad.leftShoulder.isPressed;
             }
-            lookIdle = look.sqrMagnitude > 0.01f ? 0f : lookIdle + dt;
+            // Slower while aiming, so small corrections are easy on keys as well as a mouse.
+            look *= Mathf.Lerp(1f, 0.42f, aim);
+            lookIdle = archery.Aiming || look.sqrMagnitude > 0.01f ? 0f : lookIdle + dt;
             yaw += look.x;
             pitch = Mathf.Clamp(pitch - look.y, -38f, 60f);
             wish = Quaternion.Euler(0f, yaw, 0f) * new Vector3(move.x, 0f, move.y);
+        }
+
+        void ReadBow(out bool hold, out bool cancel)
+        {
+            Keyboard keys = Keyboard.current;
+            Mouse mouse = Mouse.current;
+            Gamepad pad = Gamepad.current;
+            hold = keys != null && keys.spaceKey.isPressed || mouse != null && mouseReady && Cursor.lockState == CursorLockMode.Locked && mouse.leftButton.isPressed || pad != null && pad.rightTrigger.isPressed;
+            cancel = keys != null && keys.qKey.isPressed || mouse != null && mouse.rightButton.isPressed || pad != null && pad.buttonEast.isPressed;
+        }
+
+        void Note(string text)
+        {
+            note = text;
+            hitTimer = 2.6f;
+        }
+
+        static string Name(WeakPoint weak) => weak == WeakPoint.Throat ? "Throat" : weak == WeakPoint.Furnace ? "Furnace" : "Pipes";
+
+        void ReactToArrows()
+        {
+            if (archery.DrawBegan) sounds.Creak();
+            if (archery.Loosed) sounds.Loose();
+            foreach (Strike strike in archery.Strikes)
+            {
+                sounds.Land(strike.What, Vector3.Distance(strike.Point, motion.Position));
+                if (strike.What == Struck.WeakPoint) for (int i = 0; i < 5; i++) puffs.Steam(strike.Point, strike.Direction * -2.5f, 0.45f);
+                else if (strike.What != Struck.King) puffs.Spray(strike.Point, strike.What == Struck.Water ? 1f : 0.5f, 4);
+            }
+            if (story.Interrupted) Note("You stopped its swing");
+            if (!story.Burst.HasValue) return;
+            WeakPoint weak = story.Burst.Value;
+            sounds.Burst();
+            shake = Mathf.Max(shake, 0.8f);
+            for (int i = 0; i < 26; i++) puffs.Steam(machineBody.Centre(weak), Random.insideUnitSphere * 4f, 1f);
+            Note(story.MachineBroken ? "It falls" : weak == WeakPoint.Throat ? "Throat broken. Its scream is gone" : weak == WeakPoint.Furnace ? "Furnace broken. Its blows are slower" : "Pipes broken. It can barely walk");
         }
 
         void OnBeat()
@@ -240,6 +294,8 @@ namespace DarkMarsh
 
         void React(float dt)
         {
+            hitTimer -= dt;
+            ReactToArrows();
             if (story.HammerLanded)
             {
                 float distance = Vector3.Distance(story.ImpactPoint, motion.Position);
@@ -278,7 +334,7 @@ namespace DarkMarsh
             {
                 Vector3 vent = MachineModel.Vents[Random.Range(0, MachineModel.Vents.Length)];
                 Transform chest = machineView[machine.Chest];
-                puffs.Steam(chest.TransformPoint(vent), chest.TransformDirection(new Vector3(vent.x * 0.4f, 1.6f, -0.7f)), story.Machine.Broken > 0f ? 2.2f : 0.9f);
+                puffs.Steam(chest.TransformPoint(vent), chest.TransformDirection(new Vector3(vent.x * 0.4f, 1.6f, -0.7f)), story.Machine.Broken > 0f || story.Broken(WeakPoint.Pipes) ? 2.2f : 0.9f);
             }
             if (rise > 0f && rise < 1f) puffs.Spray(story.MachinePosition + Random.insideUnitSphere * 2f, 2.4f, 1);
             if (story.King.Rise > 0f && story.King.Rise < 1f)
@@ -302,11 +358,14 @@ namespace DarkMarsh
             }
             // Pull back when something enormous is close.
             float near = Mathf.Min(story.King.Rise > 0.5f ? Vector3.Distance(story.KingPosition, motion.Position) * 0.5f : 99f, story.Machine.Rise > 0f ? Vector3.Distance(story.MachinePosition, motion.Position) : 99f);
+            aim = Mathf.MoveTowards(aim, archery.Aiming ? 1f : 0f, dt * 4f);
+            float close = Mathf.SmoothStep(0f, 1f, aim);
+            view.fieldOfView = Mathf.Lerp(58f, 44f, close);
             zoom = Mathf.MoveTowards(zoom, near < 26f ? 2.6f : 0f, dt * 1.5f);
 
             Quaternion turn = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 focus = motion.Position + Vector3.up * Mathf.Lerp(1.55f, 1.75f, motion.Pose.Swim);
-            Vector3 place = focus + turn * new Vector3(0.55f, 0.15f, -(cameraDistance + zoom));
+            Vector3 place = focus + turn * new Vector3(Mathf.Lerp(0.55f, 0.62f, close), Mathf.Lerp(0.15f, 0.22f, close), -Mathf.Lerp(cameraDistance + zoom, 2.2f, close));
             place.y = Mathf.Max(place.y, Mathf.Max(0.35f, MarshMap.Height(place.x, place.z) + 0.4f));
             shake = Mathf.MoveTowards(shake, 0f, dt * 0.9f);
             float t = Time.time * 23f;
@@ -335,9 +394,45 @@ namespace DarkMarsh
                 Text("You wake at the camp, half drowned", 495f, 34, 1f);
                 return;
             }
+            void Bar(float x, float y, float width, float height, Color colour)
+            {
+                GUI.color = colour;
+                GUI.DrawTexture(new Rect(x, y, width * unit, height * unit), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
+            float midX = Screen.width * 0.5f, midY = Screen.height * 0.5f;
+            if (archery.Aiming)
+            {
+                // Four ticks that close in as the string comes back. Amber means a weak point is under them.
+                float gap = Mathf.Lerp(34f, 9f, archery.Draw) * unit, thick = 3f * unit, length = 11f * unit;
+                Color tick = archery.Marked.HasValue ? new Color(1f, 0.62f, 0.15f, 0.95f) : new Color(0.92f, 0.9f, 0.84f, archery.Draw >= 1f ? 0.9f : 0.55f);
+                Bar(midX - gap - length, midY - thick * 0.5f, 11f, 3f, tick);
+                Bar(midX + gap, midY - thick * 0.5f, 11f, 3f, tick);
+                Bar(midX - thick * 0.5f, midY - gap - length, 3f, 11f, tick);
+                Bar(midX - thick * 0.5f, midY + gap, 3f, 11f, tick);
+                Bar(midX - thick * 0.5f, midY - thick * 0.5f, 3f, 3f, tick);
+            }
+            if (hitTimer > 0f) Text(note, 610f, 26, Mathf.Clamp01(hitTimer));
+            if (story.Machine.Rise >= 1f && !story.MachineBroken)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    float left = midX + (i - 1) * 190f * unit - 70f * unit, full = Story.WeakHealth[i];
+                    for (int k = 0; k < (int)full; k++)
+                    {
+                        float width = 140f / full - 6f, x = left + k * 140f / full * unit;
+                        Bar(x, 66f * unit, width, 7f, new Color(0f, 0f, 0f, 0.55f));
+                        Bar(x, 66f * unit, width * Mathf.Clamp01(story.Weak[i] - k), 7f, new Color(1f, 0.55f, 0.16f, 0.9f));
+                    }
+                    style.fontSize = Mathf.RoundToInt(20f * unit);
+                    style.normal.textColor = new Color(0.92f, 0.9f, 0.84f, story.Broken((WeakPoint)i) ? 0.35f : 0.85f);
+                    GUI.Label(new Rect(left, 30f * unit, 140f * unit, 32f * unit), Name((WeakPoint)i), style);
+                }
+            }
+            if (archery.Aiming || archery.Quiver < HunterModel.QuiverSize) Text(archery.Quiver == 0 ? "No arrows. Pick some up, or go to the camp" : "Arrows " + archery.Quiver, 815f, 22, 0.8f);
             Text(story.Objective, 900f, 30, Mathf.Clamp01(noteTimer) * 0.6f + 0.4f);
             if (story.Health < Story.HunterHealth) Text(story.Health == 1 ? "Badly hurt" : "Hurt", 850f, 24, 0.9f);
-            if (showHelp) Text("WASD move   Shift run   Mouse or IJKL look   N next beat   R restart   Esc free the mouse   H hide this", 990f, 22, 0.75f);
+            if (showHelp) Text("WASD move   Shift run   Mouse or IJKL look   Hold Space or click to draw, let go to shoot   Q cancel   N next beat   R restart   Esc free the mouse   H hide this", 990f, 22, 0.75f);
         }
     }
 }

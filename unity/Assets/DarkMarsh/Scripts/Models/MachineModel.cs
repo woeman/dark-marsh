@@ -16,6 +16,8 @@ namespace DarkMarsh
         public readonly Part Root, Hips, Chest, Head, Jaw;
         public readonly Part[] Thighs = new Part[2], Shins = new Part[2], Feet = new Part[2];
         public readonly Part HammerArm, HammerFore, HammerHead, ClawArm, ClawFore, Palm;
+        /// <summary>The fires. Each goes dark when its weak point is broken.</summary>
+        public readonly Part Throat, Tongue, Belly;
         public readonly Part[] Talons = new Part[5];
         readonly Rng rng = new Rng(77);
 
@@ -35,12 +37,15 @@ namespace DarkMarsh
             Hips = Add("Hips", Root, new Vector3(0f, 2.75f, 0f));
             BuildHips();
             Chest = Add("Ribcage", Hips, new Vector3(0f, 0.35f, 0f));
+            Belly = Add("Furnace fire", Chest, Vector3.zero);
             BuildSpine();
             BuildRibs();
             BuildFurnace();
             BuildPipes();
             Head = Add("Death mask", Chest, new Vector3(0f, 2.62f, 0.72f));
             Jaw = Add("Jaw", Head, new Vector3(0f, 0.078f, 0.006f) * FaceSize);
+            Throat = Add("Throat fire", Head, Vector3.zero);
+            Tongue = Add("Jaw fire", Jaw, Vector3.zero);
             BuildHead();
             for (int i = 0; i < 2; i++) BuildLeg(i);
 
@@ -154,7 +159,7 @@ namespace DarkMarsh
             Bar(Chest[Slot.DarkMetal], new Vector3(0f, 2.28f, 0.86f), new Vector3(0f, 0.95f, 1.03f), V(0.15f, 0.07f), V(0.1f, 0.06f), Vector3.right, 4);
 
             // What burns inside: a caged column of embers, seen only through the ribs.
-            Chest[Slot.Furnace].Blob(new Vector3(0f, 1.55f, -0.1f), new Vector3(0.3f, 0.8f, 0.26f), 0.35f, 9, 14, 16);
+            Belly[Slot.Furnace].Blob(new Vector3(0f, 1.55f, -0.1f), new Vector3(0.3f, 0.8f, 0.26f), 0.35f, 9, 14, 16);
             for (int i = 0; i < 9; i++)
             {
                 Vector3 around = Quarter(i * 40f);
@@ -191,12 +196,12 @@ namespace DarkMarsh
                 float a = u * Mathf.PI * 2f, p = Mathf.Lerp(0.5f, 1f, v) * Mathf.PI;
                 return middle + new Vector3(Mathf.Cos(a) * Mathf.Sin(p) * 0.68f, Mathf.Sin(a) * Mathf.Sin(p) * 0.6f, Mathf.Cos(p) * 0.75f);
             }, middle, null, 3f, 2f);
-            Chest[Slot.Furnace].Blob(middle + new Vector3(0f, -0.16f, -0.16f), new Vector3(0.5f, 0.32f, 0.2f), 0.4f, 3, 12, 18);
+            Belly[Slot.Furnace].Blob(middle + new Vector3(0f, -0.16f, -0.16f), new Vector3(0.5f, 0.32f, 0.2f), 0.4f, 3, 12, 18);
             for (int i = 0; i < 9; i++)
             {
                 float x = (i - 4) * 0.105f, tall = 0.62f - Mathf.Abs(i - 4) * 0.1f + rng.Range(-0.1f, 0.1f);
                 Vector3 root = middle + new Vector3(x, -0.2f, -0.06f);
-                Chest[Slot.Furnace].Tube(Curve.Through(6, root, root + new Vector3(rng.Signed() * 0.07f, tall * 0.5f, 0f), root + new Vector3(rng.Signed() * 0.09f, tall, -0.02f)), Curve.Taper(6, 0.075f, 0.004f), 7);
+                Belly[Slot.Furnace].Tube(Curve.Through(6, root, root + new Vector3(rng.Signed() * 0.07f, tall * 0.5f, 0f), root + new Vector3(rng.Signed() * 0.09f, tall, -0.02f)), Curve.Taper(6, 0.075f, 0.004f), 7);
             }
             for (int i = 0; i < 7; i++)
             {
@@ -270,8 +275,8 @@ namespace DarkMarsh
                     shape.Sweep(new[] { at - way * 0.005f, at + way * tall * 0.55f, at + way * tall + new Vector3(rng.Signed() * 0.0012f, 0f, -0.0015f) }, new[] { V(0.0029f, 0.0032f), V(0.0026f, 0.0028f), V(0.0008f, 0.0008f) }, Vector3.right, 7, 5f);
                 }
             // The throat.
-            Mask(Head, Slot.Furnace, Vector3.zero).Blob(new Vector3(0f, 0.034f, 0.02f), new Vector3(0.028f, 0.032f, 0.03f), 0.3f, 6, 12, 16);
-            Mask(Jaw, Slot.Furnace, -hinge).Blob(new Vector3(0f, 0.024f, 0.045f), new Vector3(0.03f, 0.006f, 0.028f), 0.3f, 2, 8, 14);
+            Mask(Throat, Slot.Furnace, Vector3.zero).Blob(new Vector3(0f, 0.034f, 0.02f), new Vector3(0.028f, 0.032f, 0.03f), 0.3f, 6, 12, 16);
+            Mask(Tongue, Slot.Furnace, -hinge).Blob(new Vector3(0f, 0.024f, 0.045f), new Vector3(0.03f, 0.006f, 0.028f), 0.3f, 2, 8, 14);
 
             for (int s = -1; s <= 1; s += 2)
             {
@@ -433,6 +438,9 @@ namespace DarkMarsh
             public float Look;
             /// <summary>0 for its usual slack jaw, 1 for the scream.</summary>
             public float Scream;
+            /// <summary>1 when an arrow bites, fading to 0.</summary>
+            public float Flinch;
+            public bool ThroatOut, FurnaceOut;
         }
 
         static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
@@ -447,13 +455,15 @@ namespace DarkMarsh
             float gait = pose.StrideAmount * alive, twitch = Twitch(pose.Time, 0f) * alive;
             float up = Smooth(Mathf.Clamp01(pose.Hammer)), down = Mathf.Clamp01(pose.Hammer - 1f), lift = up - down;
 
+            Throat.Hidden = Tongue.Hidden = pose.ThroatOut || pose.Broken >= 1f;
+            Belly.Hidden = pose.FurnaceOut || pose.Broken >= 1f;
             Root.Position = new Vector3(0f, -BuriedDepth * (1f - rise), 0f);
             float crouch = haul * 0.5f + broken * 1.25f + down * 0.35f - pose.Scream * 0.15f;
             Hips.Position = Hips.RestPosition + new Vector3(0f, -crouch + Mathf.Abs(Mathf.Cos(pose.Stride)) * 0.1f * gait, 0f);
             Hips.Euler = new Vector3(broken * 14f, Mathf.Sin(pose.Stride) * 7f * gait, Mathf.Sin(pose.Stride) * 4f * gait + broken * 11f);
             float breath = Mathf.Sin(pose.Time * 0.9f) * 1.6f * alive;
-            Chest.Euler = new Vector3(15f + breath + haul * 22f - 13f * lift + 13f * down + broken * 34f + pose.Choked * 12f - pose.Scream * 14f, -Mathf.Sin(pose.Stride) * 9f * gait - 14f * lift, shudder * 0.35f - Mathf.Sin(pose.Stride) * 3f * gait);
-            Head.Euler = new Vector3(-13f - breath - haul * 24f - 14f * down + broken * 26f - pose.Scream * 12f, pose.Look * alive + twitch * 9f, shudder * 0.5f + twitch * 24f + broken * 19f);
+            Chest.Euler = new Vector3(15f + breath + haul * 22f - 13f * lift + 13f * down + broken * 34f + pose.Choked * 12f - pose.Scream * 14f - pose.Flinch * 11f, -Mathf.Sin(pose.Stride) * 9f * gait - 14f * lift, shudder * 0.35f - Mathf.Sin(pose.Stride) * 3f * gait);
+            Head.Euler = new Vector3(-13f - breath - haul * 24f - 14f * down + broken * 26f - pose.Scream * 12f, pose.Look * alive + twitch * 9f, shudder * 0.5f + twitch * 24f + broken * 19f + pose.Flinch * 17f);
             // Slack, never quite shut, and wide open when it strikes or screams.
             float gape = 25f + breath * 1.5f + Twitch(pose.Time, 2f) * 11f + pose.Choked * Mathf.Abs(Mathf.Sin(pose.Time * 17f)) * 9f;
             gape = Mathf.Lerp(gape, 40f, Mathf.Clamp01(lift + haul * 0.7f + pose.Scream + broken));

@@ -105,6 +105,18 @@ namespace DarkMarsh
             return position;
         }
 
+        /// <summary>True inside a tree trunk or the camp's hut, for things that fly.</summary>
+        public static bool Timber(Vector3 point)
+        {
+            trees ??= Trees();
+            foreach (Spot tree in trees)
+            {
+                float radius = 0.45f * tree.Size;
+                if (point.y < 8f * tree.Size && (point.x - tree.Position.x) * (point.x - tree.Position.x) + (point.z - tree.Position.z) * (point.z - tree.Position.z) < radius * radius) return true;
+            }
+            return point.y > DeckHeight && point.y < 4.2f && Flat(Camp + new Vector3(1.6f, 0f, 1f), point.x, point.z) < 1.8f;
+        }
+
         static Vector3 PushFrom(Vector3 position, Vector3 centre, float radius)
         {
             float x = position.x - centre.x, z = position.z - centre.z, d = Mathf.Sqrt(x * x + z * z);
