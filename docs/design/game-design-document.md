@@ -288,7 +288,7 @@ The reference images are not stored in this project, because their artists and u
 ### Questions to settle
 
 1. **Settled:** this is an original world inspired by Skyrim's, not a fan project. Names are pending in Appendix A.
-2. Which engine? **Proposed:** Godot for a quick prototype, or Unreal if high-end visuals lead.
+2. **Settled:** Unity 6.7 with HDRP, for its water and volumetric fog. It [cannot run in a browser](../known-limitations.md).
 3. Outsider or [TREE-FOLK] protagonist?
 4. Single-player only, or co-op?
 5. How far should the cost of hunting go: atmosphere, or branching consequences?

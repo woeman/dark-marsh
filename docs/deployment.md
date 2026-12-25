@@ -1,6 +1,6 @@
 # Deploying Dark Marsh
 
-Dark Marsh has no game build yet. What you can deploy today is a small website with the README, the design document and the concept art. GitHub Pages builds it directly from the `main` branch.
+This guide covers the project website, not the game. To play the prototype, [open it in Unity](https://github.com/woeman/dark-marsh/blob/main/unity/README.md). What you can deploy today is a small website with the README, the design document and the concept art. GitHub Pages builds it directly from the `main` branch. The game cannot be hosted there: see [known limitations](known-limitations.md).
 
 - [Option A: Hosted preview](#option-a-hosted-preview) needs only a browser.
 - [Option B: Local preview](#option-b-local-preview) runs the same site on your computer.
@@ -83,5 +83,6 @@ The repository is already public. A launch here means promoting the project or r
 - [ ] **Title:** check "Dark Marsh" for trademark and store-name conflicts.
 - [ ] **Legal advice:** get it before any commercial release.
 - [ ] **AI-generated art:** decide whether the concept art stays, and check the disclosure rules of any store you use.
-- [ ] **Engine:** choose one, then build the [first playable](design/game-design-document.md#11-first-playable).
+- [x] **Engine:** Unity 6.7 with HDRP.
+- [ ] **First playable:** finish [beats 1 to 4](design/game-design-document.md#11-first-playable). The prototype has no crocodile fight yet.
 - [ ] **Game deployment:** replace this guide with real build steps once the game runs.

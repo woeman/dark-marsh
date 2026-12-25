@@ -4,12 +4,14 @@
 
 A game about hunting enormous beasts in a vast, drowned marshland. It is set in an original world inspired by the structure and feel of Skyrim's.
 
-**Status:** early design. There is no playable build yet, and the engine has not been chosen. Design, writing and art contributions are the most useful right now.
+**Status:** early prototype in Unity 6.7 with HDRP. The first scene, the Hollow, is in [`unity/`](https://github.com/woeman/dark-marsh/blob/main/unity/README.md). There is no downloadable or browser build yet.
 
 - [Game design document](docs/design/game-design-document.md)
 - [Rename register](docs/design/game-design-document.md#appendix-a-rename-register): names still waiting for the project owner
 - [Beast design template](docs/design/beasts/_template.md)
+- [The Hollow prototype](https://github.com/woeman/dark-marsh/blob/main/unity/README.md): how to open and play it
 - [Deployment instructions](docs/deployment.md)
+- [Known limitations](docs/known-limitations.md), including why the game cannot run in a browser
 - [Licence](LICENSE)
 
 ## Getting started
@@ -20,7 +22,7 @@ A game about hunting enormous beasts in a vast, drowned marshland. It is set in 
 - A text or Markdown editor
 - A web browser, to view the SVG title art
 
-No game engine is needed yet. The required engine and version will be listed here once chosen.
+To run the prototype you also need **Unity 6000.7.1f1**, installed through Unity Hub. Design, writing and art work does not need it.
 
 ### 2. Clone the project
 
@@ -42,9 +44,9 @@ Start with the [game design document](docs/design/game-design-document.md). Thes
 
 ### 4. Run it locally
 
-There is no game to run yet. You can read the Markdown files in any editor, or preview the design document and art as a website by following the [local preview steps](docs/deployment.md#option-b-local-preview).
+Open the `unity` folder in Unity Hub and press Play. The [prototype guide](https://github.com/woeman/dark-marsh/blob/main/unity/README.md) has the steps and controls.
 
-The first runnable piece will be the [first playable](docs/design/game-design-document.md#11-first-playable), and its run steps will go here.
+To preview the design document and art as a website, follow the [local preview steps](docs/deployment.md#option-b-local-preview).
 
 ### 5. Pick something to work on
 
@@ -83,21 +85,20 @@ git push -u origin crocodile-design
 
 5. Open a pull request into `main`. Say what changed and why, and include images for visual work.
 
-For a large change, such as choosing the engine or altering a design pillar, open an issue to discuss it first.
+For a large change, such as switching render pipeline or altering a design pillar, open an issue to discuss it first.
 
 ## Project structure
 
 ```text
 docs/
   deployment.md      Hosted and local preview steps
+  known-limitations.md
   design/            Game design document
     beasts/          One file per beast, copied from _template.md
-src/                 Game code
-  player/            Movement, stamina, climbing, weapons
-  beasts/            Behaviour, body parts, fight phases
-  world/             Water, weather, terrain
-  hunt/              Tracking, harvest, journal, progression
-  ui/                Menus and in-game display
+unity/               Unity project (HDRP)
+  Assets/DarkMarsh/  Scripts and first-open setup
+tools/
+  unity-check/       Compiles the scripts without opening Unity
 assets/
   branding/          Title treatment
   art/               Concept art and textures
@@ -105,8 +106,6 @@ assets/
   animations/
   audio/             Music, ambience, beast sounds
 ```
-
-The code folders are empty for now. They are grouped by game system so they can move into whichever engine is chosen.
 
 ## Asset rules
 
