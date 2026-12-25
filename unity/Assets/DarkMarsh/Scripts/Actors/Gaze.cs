@@ -8,6 +8,8 @@ namespace DarkMarsh
         public Vector3 Position;
         /// <summary>Crouched, or swimming with only the head above water.</summary>
         public bool Low;
+        /// <summary>How many metres the hunter can be felt through the water. Only the crocodile cares.</summary>
+        public float Stir;
         /// <summary>Crouched in reeds. Nothing can see the hunter.</summary>
         public bool Hidden;
         public bool Loud;

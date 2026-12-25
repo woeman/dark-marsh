@@ -51,6 +51,9 @@ namespace DarkMarsh
             new Automaton(AutomatonKind.Warden, new Vector3(42f, 0f, -11f), new Vector3(43f, 0f, -24f)),
         };
 
+        /// <summary>The one that owns the deep water.</summary>
+        public readonly Crocodile Crocodile = new Crocodile();
+
         public struct Escape { public Vector3 From; public float Size; }
         /// <summary>Sprites that got out this frame.</summary>
         public readonly List<Escape> Escapes = new List<Escape>();
@@ -192,6 +195,10 @@ namespace DarkMarsh
                 Escapes.Add(new Escape { From = automaton.Root + Vector3.up * (automaton.Kind == AutomatonKind.Crawler ? 0.7f : 1.9f), Size = automaton.SpriteSize });
             }
 
+            if (Beat == Beat.TheWayOut) hunter.Stir = 0f;
+            Crocodile.Tick(dt, hunter, safeTimer > 0f);
+            if (Crocodile.Bit) Hurt(hunter.Position, hunter.Position, 1f);
+
             Notice = 0f;
             Hunted = Watched = false;
             foreach (Gaze gaze in Gazes)
@@ -200,7 +207,7 @@ namespace DarkMarsh
                 Hunted |= gaze.Hunting;
                 Watched |= gaze.Seeing;
             }
-            healTimer = Hunted || Health >= HunterHealth ? 0f : healTimer + dt;
+            healTimer = Hunted || Crocodile.Hunting || Health >= HunterHealth ? 0f : healTimer + dt;
             if (healTimer > 10f) { healTimer = 0f; Health++; }
         }
 
@@ -454,6 +461,7 @@ namespace DarkMarsh
             Health = HunterHealth;
             foreach (Gaze gaze in Gazes) gaze.Calm();
             foreach (Automaton automaton in Automatons) automaton.Calm();
+            Crocodile.Calm();
             safeTimer = 5f;
             hammerTimer = 0f;
         }

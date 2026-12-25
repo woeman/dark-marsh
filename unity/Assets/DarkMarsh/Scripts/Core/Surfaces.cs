@@ -61,6 +61,8 @@ namespace DarkMarsh
                 case Slot.Wax: return L("wax", 0.86f, 0.77f, 0.56f, 0.55f, 0f, 0.75f);
                 case Slot.Glass: return L("glass", 0.16f, 0.10f, 0.06f, 0.88f, 0.12f, 0.9f);
                 case Slot.OldBone: return L("oldbone", 0.80f, 0.74f, 0.61f, 0.34f, 0f, 0.95f);
+                case Slot.Hide: return L("hide", 0.150f, 0.158f, 0.105f, 0.66f, 0f, 1.5f);
+                case Slot.Belly: return L("hide", 0.40f, 0.37f, 0.26f, 0.6f, 0f, 0.7f);
                 default: return L("plain", 0.05f, 0.04f, 0.03f, 0.8f);
             }
         }
@@ -167,6 +169,16 @@ namespace DarkMarsh
                             float off = Mathf.Abs(u - 0.5f) * 2f, barb = Mathf.Sin((v * 60f - off * 14f) * Mathf.PI);
                             height = 0.5f + barb * 0.22f + Mathf.Clamp01(1f - off * 14f) * 0.4f;
                             shade = 0.6f + barb * 0.14f + broad * 0.35f + (Mathf.Repeat(v * 4f + broad, 1f) < 0.45f ? 0.45f : 0f);
+                            break;
+                        case "hide":
+                            // Rows of square belly-to-back scales, each a low dome, with silt in the seams and pale scars.
+                            float scaleY = v * 10f, scaleX = u * 10f + (Mathf.FloorToInt(scaleY) % 2) * 0.5f + (mid - 0.5f) * 0.35f;
+                            float sx = Mathf.Abs(Mathf.Repeat(scaleX, 1f) - 0.5f) * 2f, sy = Mathf.Abs(Mathf.Repeat(scaleY + (broad - 0.5f) * 0.4f, 1f) - 0.5f) * 2f;
+                            float seamed = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Mathf.Max(sx, sy) - 0.72f) * 4f));
+                            float scar = Mathf.Clamp01((Noise.Tiling(u * 5f, v * 26f, 26, 61) - 0.78f) * 6f);
+                            height = (1f - Mathf.Max(sx * sx, sy * sy) * 0.55f) * (1f - seamed * 0.55f) + (fine - 0.5f) * 0.15f;
+                            tint = Vector3.Lerp(new Vector3(1f, 1f, 1f), new Vector3(0.72f, 0.86f, 0.62f), Mathf.Clamp01(broad * 1.6f - 0.5f));
+                            shade = (0.55f + height * 0.5f + (mid - 0.5f) * 0.35f) * (1f - seamed * 0.45f) + scar * 0.35f;
                             break;
                         case "leaves":
                             alpha = LeafSpray(u, v, out shade);
