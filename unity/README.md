@@ -18,7 +18,7 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 | Input | Action |
 |---|---|
 | WASD or left stick | Move |
-| Mouse or right stick | Look |
+| Mouse, IJKL or right stick | Look: J and L turn, I looks up, K looks down |
 | Shift, right trigger or left stick press | Run |
 | N | Skip to the next beat |
 | R | Restart |
@@ -28,7 +28,7 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 ## What happens
 
 1. Follow the drag marks to the black fog. It slows you, swings you off course and turns you back.
-2. Head for the lantern at the stilt camp. The machine rises from the marsh floor.
+2. Head for the lantern at the stilt camp. The machine rises from the marsh floor, turns its face to you and screams.
 3. Avoid its hammer. Soft mud slows it and chokes its steam.
 4. Its digging wakes the King, and the wooded hill to the north stands up as the sun rises.
 5. The King breaks the machine. Escape east while it turns.
@@ -37,14 +37,14 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 ## What is a stand-in
 
 - All models, textures and sounds are generated in code. None is final art.
-- The machine's look needs its own identity, as the design document says.
-- There is no crocodile fight, weapon use, climbing or save.
+- The hunter carries a bow and a quiver, but cannot shoot yet.
+- There is no crocodile fight, climbing or save.
 
 ## Status
 
-Checked without Unity: every script compiles against the 6000.7.1f1 engine and HDRP 17.7, and a scripted hunter plays the story logic from start to finish.
+Checked without Unity: every script compiles against the 6000.7.1f1 engine and HDRP 17.7, and a scripted hunter plays the story logic from start to finish. The hunter and the machine were also rendered in a separate viewer with their generated textures, to check their shape and surfaces.
 
-Not checked yet: the project has not been opened in the Unity editor. Lighting, water, fog, controls, sound and frame rate all still need a first look there.
+Not checked in Unity by the people who wrote this code: the new hunter and machine, the IJKL camera keys, the scream, the lamps and the frame rate. The two models have about 140,000 and 130,000 triangles.
 
 To repeat the compile check:
 

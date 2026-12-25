@@ -76,7 +76,7 @@ Early on, you win because you were clever and lucky. By the end, you win because
 - **[TREE-FOLK]** are the marsh's own people and its experts, not scenery. Their ancestors lived in the Drowned King, and their knowledge is what lets the player survive.
 - **[FOREST ELVES]** come from [FOREST PROVINCE], far to the west. They are woodland archers and trackers. **Proposed role:** rival hunters and trading partners who read trees well but not water.
 - **[DEEP SMITHS]** were underground engineers who vanished long ago. Only their machines remain.
-- **Proposed protagonist:** a player-created hunter who arrives as an outsider in debt to the settlement. A [TREE-FOLK] lead is a strong alternative (see section 10).
+- **Protagonist:** one of the [FOREST ELVES], an archer who arrives as an outsider in debt to the settlement. He wears leaf-cut leather and green face paint, and carries an antler-tipped bow.
 
 ### Faith and unseen powers
 
@@ -266,6 +266,20 @@ The opening adds a fourth: **pre-sunrise blue-grey**, warming slowly to dawn whi
 
 ![Lone hunter with a harpoon facing a huge spined reptile crackling with lightning](../../assets/art/hunter-vs-storm-reptile.jpg)
 
+**The hunter:** a [FOREST ELVES] archer in leaf-cut leather, front and back.
+
+![Wood elf hunter with red braids, green face paint, a leaf cloak, a quiver and an antler-tipped bow](../../assets/art/hunter.jpg)
+
+**[MACHINE-GIANTS]:** corpses made of bronze. A cracked death mask, a jaw that hangs too far open, fire behind bare ribs, a pile hammer for one hand and long talons for the other. The mask keeps facing the hunter whatever the body is doing.
+
+![Hunched bronze giant with a skull-like mask, burning mouth and belly, a hammer hand and a clawed hand](../../assets/art/machine-giant.jpg)
+
+**First encounter:** the giant rises in front of the hunter before sunrise.
+
+![Small hunter with a bow facing a towering burning machine in a dark marsh](../../assets/art/first-encounter.jpg)
+
+These are collected in an [art direction board](../../assets/art/art-direction.pdf).
+
 **The Drowned King:** the current design is in section 7. An [early reptilian version](../../assets/art/drowned-king-early.jpg) is kept for reference only.
 
 ### Scale and sound
@@ -281,7 +295,7 @@ The reference images are not stored in this project, because their artists and u
 ### Risks
 
 - **Too close to the source:** new names are necessary but may not be enough. Matching the same peoples, gods and creatures one for one can still look derivative. Each slot also needs its own look, history and twist. Get legal advice before a commercial release.
-- **Machine design:** the current art shows brass, steam-venting giants. Their look needs its own identity as well as a new name.
+- **Machine design:** the giants now have their own look: starved, corroded bodies with death masks and open ribs (see section 9). They still need a new name.
 - **Cost of giant beasts:** climbing, part breaks and terrain damage are expensive for each creature. A smaller roster with deeper fights is the safer choice.
 - **Camera:** huge enemies at close range, in fog and under trees, are a known hard problem. Test this first.
 
@@ -289,7 +303,7 @@ The reference images are not stored in this project, because their artists and u
 
 1. **Settled:** this is an original world inspired by Skyrim's, not a fan project. Names are pending in Appendix A.
 2. **Settled:** Unity 6.7 with HDRP, for its water and volumetric fog. It [cannot run in a browser](../known-limitations.md).
-3. Outsider or [TREE-FOLK] protagonist?
+3. **Settled:** the protagonist is an outsider, one of the [FOREST ELVES], with a bow.
 4. Single-player only, or co-op?
 5. How far should the cost of hunting go: atmosphere, or branching consequences?
 6. Does the King fall only in Act 5? **Proposed:** yes. It wakes and is survived in the opening, which keeps the climb from scrappy to climactic.
