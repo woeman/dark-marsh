@@ -8,3 +8,7 @@ All of these are AI-generated concept art made for this project.
 | `drowned-king.jpg` | The Drowned King, current design |
 | `drowned-king-early.jpg` | The Drowned King, superseded reptilian design |
 | `hunter-vs-storm-reptile.jpg` | A hunter facing the storm reptile |
+| `machine-giant.jpg` | One of the [MACHINE-GIANTS], front and side |
+| `hunter.jpg` | The hunter, front and back |
+| `first-encounter.jpg` | The hunter meets one of the [MACHINE-GIANTS] |
+| `art-direction.pdf` | The last three on one board, with notes |
