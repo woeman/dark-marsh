@@ -454,7 +454,7 @@ namespace DarkMarsh.EditorTools
                 spriteViews.Clear();
                 for (int i = 0; i < 4; i++)
                 {
-                    rigs[i].SetCageOpen(0f);
+                    rigs[i].ResetCage();
                     rigs[i].SetLitCandles(-1);
                 }
             }
@@ -539,9 +539,17 @@ namespace DarkMarsh.EditorTools
                     }
                     float f = tells.Flicker;
                     float lampMod = f <= 0.01f ? 1f : Mathf.Lerp(1f - 0.55f * f, 1f + 0.35f * f, Mathf.PerlinNoise(clock * (5f + f * 12f), machineIndex * 3f));
+                    cageLamps[machineIndex].color = new Color(1f, 0.48f, 0.16f);
                     cageLamps[machineIndex].intensity = (machineIndex == 3 ? 42f : 11f) * lampMod;
                 }
-                else cageLamps[machineIndex].intensity = 0f;
+                else
+                {
+                    rigs[machineIndex].TickCooling(dt, true);
+                    if (rigs[machineIndex].DrainCoolingTick()) sounds.CoolingTick(camDist, rigs[machineIndex].StoneWarmth);
+                    float w = rigs[machineIndex].StoneWarmth;
+                    cageLamps[machineIndex].color = Color.Lerp(new Color(0.75f, 0.14f, 0.03f), new Color(1f, 0.36f, 0.08f), w);
+                    cageLamps[machineIndex].intensity = w * w * (machineIndex == 3 ? 18f : 5.5f);
+                }
             }
 
             void UpdateSyntheticFreed(float dt)

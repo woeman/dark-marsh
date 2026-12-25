@@ -48,11 +48,15 @@ namespace DarkMarsh
         readonly List<VentPuff> activeVentPuffs = new List<VentPuff>();
         readonly Dictionary<Part, Vector3> partScales = new Dictionary<Part, Vector3>();
 
-        protected bool hasTells;
+        protected bool hasTells, cageControlled;
         protected SoulTells currentTells;
         protected float tellClock, cageOpen;
-        float ventTimer = 0.25f;
+        float ventTimer = 0.25f, coolTickTimer;
         int ventCursor, ventStep, litCandles = -1;
+        bool wasBroken, pendingCoolTick;
+
+        /// <summary>0 cold stone, 1 freshly heated stone right after a cage breaks (cools over ~36 s).</summary>
+        public float StoneWarmth { get; private set; }
 
         protected MachineRig(int seed) => rng = new Rng(seed);
 
@@ -75,9 +79,66 @@ namespace DarkMarsh
         /// <summary>Bends the cage bars outward (0 closed, 1 burst wide open).</summary>
         public void SetCageOpen(float open)
         {
+            cageControlled = true;
             cageOpen = Mathf.Clamp01(open);
             ApplyCageOpen(cageOpen);
         }
+
+        /// <summary>
+        /// Keeps a broken machine's cage open, warms its stone to 1 on break, cools it over ~36 seconds,
+        /// and schedules irregular thermal stone-cooling ticks as it contracts.
+        /// </summary>
+        public void TickCooling(float dt, bool broken)
+        {
+            if (!broken)
+            {
+                wasBroken = false;
+                StoneWarmth = 0f;
+                pendingCoolTick = false;
+                return;
+            }
+            if (!wasBroken)
+            {
+                wasBroken = true;
+                if (!cageControlled) { cageOpen = 1f; ApplyCageOpen(1f); }
+                StoneWarmth = 1f;
+                coolTickTimer = rng.Range(0.28f, 0.65f);
+            }
+            if (StoneWarmth <= 0f) return;
+            float step = Mathf.Clamp(dt, 0f, 0.2f);
+            StoneWarmth = Mathf.Max(0f, StoneWarmth - step / 36f);
+            if (StoneWarmth <= 0.04f) return;
+            coolTickTimer -= step;
+            if (coolTickTimer <= 0f)
+            {
+                pendingCoolTick = true;
+                // Ticks come briskly while hot and slow to sparse clicks as the stone cools.
+                float baseGap = Mathf.Lerp(2.9f, 0.42f, StoneWarmth * StoneWarmth);
+                coolTickTimer = baseGap * rng.Range(0.55f, 1.45f);
+            }
+        }
+
+        /// <summary>Resets cage bar control and stone warmth for a fresh run.</summary>
+        public void ResetCage()
+        {
+            cageControlled = false;
+            cageOpen = 0f;
+            wasBroken = false;
+            StoneWarmth = 0f;
+            pendingCoolTick = false;
+            ApplyCageOpen(0f);
+        }
+
+        /// <summary>Returns true once whenever the cooling stone contracts with an audible tick.</summary>
+        public bool DrainCoolingTick()
+        {
+            if (!pendingCoolTick) return false;
+            pendingCoolTick = false;
+            return true;
+        }
+
+        protected float EffectiveCageOpen(float brokenAmount) =>
+            cageControlled ? cageOpen : Mathf.Max(cageOpen, Mathf.Clamp01((brokenAmount - 0.04f) / 0.28f));
 
         /// <summary>Moves pending steam breaths out for the scene's puff pool to draw.</summary>
         public void DrainBreaths(List<SteamBreath> target)

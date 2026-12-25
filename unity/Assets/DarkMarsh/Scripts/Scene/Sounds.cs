@@ -9,7 +9,7 @@ namespace DarkMarsh
         const int Rate = 44100;
         const float OpenAir = 22000f, UnderWater = 700f;
         readonly AudioSource insects, water, rumble, silence, shots;
-        readonly AudioClip hammer, bell, slam, groan, scream, creak, loose, clang, thunk, pierce, burst, alert, escape, gasp;
+        readonly AudioClip hammer, bell, slam, groan, scream, creak, loose, clang, thunk, pierce, burst, alert, escape, gasp, coolTick;
         readonly AudioLowPassFilter muffle;
 
         public Sounds(Transform listener)
@@ -85,6 +85,9 @@ namespace DarkMarsh
                 for (int h = 1; h <= 7; h++) sum += Mathf.Sin(t * 2f * Mathf.PI * pitch * h + h) / h;
                 return (sum * 0.3f + rng.Signed() * 0.05f * Mathf.Max(0f, Mathf.Sin(t * 37f))) * envelope;
             });
+            float[] tickData = SpriteVoices.CoolingTick();
+            coolTick = AudioClip.Create("Cooling stone tick", tickData.Length, 1, SpriteVoices.Rate, false);
+            coolTick.SetData(tickData, 0);
         }
 
         static AudioClip Clip(string name, float seconds, Func<float, int, float> wave)
@@ -111,6 +114,15 @@ namespace DarkMarsh
         /// <summary>A dull blow and the breath knocked out of the hunter.</summary>
         public void Hurt() { shots.PlayOneShot(thunk, 1f); shots.PlayOneShot(hammer, 0.55f); shots.PlayOneShot(gasp, 0.9f); }
         public void Groan() => shots.PlayOneShot(groan, 0.9f);
+        /// <summary>Quiet crisp tick of warm stone cooling inside a broken machine's open cage.</summary>
+        public void CoolingTick(float distance, float warmth)
+        {
+            float vol = Mathf.Clamp01(0.32f * (0.4f + 0.6f * warmth) / (1f + distance * 0.14f));
+            if (vol < 0.015f) return;
+            shots.pitch = 0.88f + (distance * 0.37f % 0.28f);
+            shots.PlayOneShot(coolTick, vol);
+            shots.pitch = 1f;
+        }
 
         public void Tick(float dt, float insideFogEdge, float digging, float dawn, float under, float dread, float quiet = 0f)
         {

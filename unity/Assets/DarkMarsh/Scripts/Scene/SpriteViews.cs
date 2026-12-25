@@ -158,6 +158,27 @@ namespace DarkMarsh
             return data;
         }
 
+        /// <summary>A single crisp mineral tick of hot kiln stone cooling and contracting in a broken machine cage.</summary>
+        public static float[] CoolingTick()
+        {
+            const float length = 0.14f;
+            int count = (int)(length * Rate);
+            var data = new float[count];
+            var rng = new Rng(431);
+            const float twoPi = 2f * Mathf.PI;
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)Rate;
+                float crack = rng.Signed() * Mathf.Exp(-t * 360f) * 0.55f;
+                float ring = (Mathf.Sin(twoPi * 1840f * t) * 0.42f
+                    + Mathf.Sin(twoPi * 2970f * t) * 0.34f
+                    + Mathf.Sin(twoPi * 4310f * t) * 0.24f) * Mathf.Exp(-t * 62f);
+                float body = Mathf.Sin(twoPi * 640f * t) * Mathf.Exp(-t * 48f) * 0.16f;
+                data[i] = Mathf.Clamp((crack + ring * 0.65f + body) * Mathf.Clamp01(t * 2400f), -0.85f, 0.85f);
+            }
+            return data;
+        }
+
         static float Smooth(float a, float b, float x)
         {
             float t = Mathf.Clamp01((x - a) / (b - a));

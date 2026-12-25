@@ -1630,7 +1630,7 @@ namespace DarkMarsh
                 fingertips[f].Euler = new Vector3(bend - own * 0.8f * (1f - flat * 0.3f), 0f, 0f);
             }
             ReapplyTells();
-            ApplyCageOpen(cageOpen);
+            ApplyCageOpen(EffectiveCageOpen(pose.Broken));
         }
 
         protected override void ApplyMaskTilt(float tiltDegrees, float clock)

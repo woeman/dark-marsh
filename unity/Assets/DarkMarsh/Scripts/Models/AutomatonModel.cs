@@ -1328,7 +1328,7 @@ namespace DarkMarsh
             if (Small) PoseCrawler(pose);
             else PoseWarden(pose);
             ReapplyTells();
-            ApplyCageOpen(cageOpen);
+            ApplyCageOpen(EffectiveCageOpen(pose.Broken));
         }
 
         protected override void ApplyMaskTilt(float tiltDegrees, float clock)

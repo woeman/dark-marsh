@@ -1184,7 +1184,7 @@ namespace DarkMarsh
                 tips[i].Euler = new Vector3(-(now.Fingers.y + stir * 0.7f + lunge * 30f + slack * 24f), 0f, 0f);
             }
             ReapplyTells();
-            ApplyCageOpen(cageOpen);
+            ApplyCageOpen(EffectiveCageOpen(pose.Broken));
         }
 
         protected override void ApplyMaskTilt(float tiltDegrees, float clock)

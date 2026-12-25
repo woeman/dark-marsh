@@ -116,6 +116,9 @@ namespace DarkMarsh
             archery.Include(crocodile.Follow(story.Crocodile));
             gazeViews.Clear();
             escapeViews.Clear();
+            machine.ResetCage();
+            mourner.ResetCage();
+            foreach (AutomatonModel m in smallModels) m.ResetCage();
             sneaking = hunted = toldLights = toldSprites = toldMourner = toldSwim = false;
             announced = Beat.SettingOut;
             aim = hitTimer = hurtFlash = 0f;
@@ -187,8 +190,20 @@ namespace DarkMarsh
                 smallBodies[i].Place(small.Root, small.Yaw, true);
                 smallViews[i].Root.SetPositionAndRotation(small.Root, Quaternion.Euler(0f, small.Yaw, 0f));
                 smallViews[i].Sync();
-                // Folded up, only a glint of its candles shows on the water.
-                smallLamps[i].intensity = small.Broken ? 0f : Mathf.Lerp(1f, 0.12f, small.Pose.Folded) * (small.Kind == AutomatonKind.Crawler ? 5f : 11f) * Mathf.Lerp(0.7f, 1.2f, Mathf.PerlinNoise(Time.time * 8f, i * 5f)) * (1f + small.Pose.Anger);
+                model.TickCooling(dt, small.Broken);
+                if (model.DrainCoolingTick()) sounds.CoolingTick(Vector3.Distance(small.Root, motion.Position), model.StoneWarmth);
+                // Folded up, only a glint of its candles shows on the water. Broken machines keep warm stone glowing and cooling.
+                if (small.Broken)
+                {
+                    float w = model.StoneWarmth;
+                    smallLamps[i].color = Color.Lerp(new Color(0.75f, 0.14f, 0.03f), new Color(1f, 0.36f, 0.08f), w);
+                    smallLamps[i].intensity = w * w * (small.Kind == AutomatonKind.Crawler ? 3.2f : 6.2f);
+                }
+                else
+                {
+                    smallLamps[i].color = new Color(1f, 0.45f, 0.15f);
+                    smallLamps[i].intensity = Mathf.Lerp(1f, 0.12f, small.Pose.Folded) * (small.Kind == AutomatonKind.Crawler ? 5f : 11f) * Mathf.Lerp(0.7f, 1.2f, Mathf.PerlinNoise(Time.time * 8f, i * 5f)) * (1f + small.Pose.Anger);
+                }
                 gazeViews.Show(small.Gaze, smallBodies[i].FrameOf(model.Head).Point(small.Kind == AutomatonKind.Crawler ? new Vector3(0f, 0.15f, 0.28f) : new Vector3(0f, 0.34f, 0.36f)), dt, Time.time);
             }
             Mourner statue = story.Mourner;
@@ -197,8 +212,20 @@ namespace DarkMarsh
             mournerBody.Place(statue.Root, statue.Yaw, true);
             mournerView.Root.SetPositionAndRotation(statue.Root, Quaternion.Euler(0f, statue.Yaw, 0f));
             mournerView.Sync();
-            // Its fire is low until it starts to breathe.
-            mournerLamp.intensity = statue.Broken ? 0f : Mathf.Lerp(1.2f, 9f, Mathf.Max(statue.Pose.Reach * 0.4f, statue.Breath)) * Mathf.Lerp(0.6f, 1.2f, Mathf.PerlinNoise(Time.time * 9f, 77f));
+            mourner.TickCooling(dt, statue.Broken);
+            if (mourner.DrainCoolingTick()) sounds.CoolingTick(Vector3.Distance(statue.Root, motion.Position), mourner.StoneWarmth);
+            // Its fire is low until it starts to breathe; once broken, its stone stays warm and cools.
+            if (statue.Broken)
+            {
+                float w = mourner.StoneWarmth;
+                mournerLamp.color = Color.Lerp(new Color(0.75f, 0.14f, 0.03f), new Color(1f, 0.36f, 0.08f), w);
+                mournerLamp.intensity = w * w * 5.2f;
+            }
+            else
+            {
+                mournerLamp.color = new Color(1f, 0.45f, 0.15f);
+                mournerLamp.intensity = Mathf.Lerp(1.2f, 9f, Mathf.Max(statue.Pose.Reach * 0.4f, statue.Breath)) * Mathf.Lerp(0.6f, 1.2f, Mathf.PerlinNoise(Time.time * 9f, 77f));
+            }
             gazeViews.Show(story.MachineGaze, machineBody.FrameOf(machine.Head).Point(new Vector3(0f, 0.96f, 0.76f) * MachineModel.Size), dt, Time.time);
         }
 
@@ -358,9 +385,21 @@ namespace DarkMarsh
             hunterView.Sync();
             machineView.Root.SetPositionAndRotation(story.MachineRoot, Quaternion.Euler(0f, story.MachineYaw, 0f));
             machineView.Sync();
-            // The fire flickers, flares when it screams and dies when it is broken.
+            machine.TickCooling(dt, story.MachineBroken);
+            if (machine.DrainCoolingTick()) sounds.CoolingTick(Vector3.Distance(story.MachineRoot, motion.Position), machine.StoneWarmth);
+            // The fire flickers, flares when it screams and cools in the broken cage stone.
             float flicker = Mathf.Lerp(0.72f, 1.15f, Mathf.PerlinNoise(Time.time * 7f, 0.3f)) * (1f - story.Machine.Choked * 0.5f) * (1f - story.Machine.Broken * 0.9f);
-            furnaceLamp.intensity = FurnaceCandela * flicker * (story.Machine.CageCracked ? 1.7f : 1f) * (story.Machine.Empty ? 0f : 1f) * (1f + story.Machine.Scream);
+            if (story.MachineBroken)
+            {
+                float w = machine.StoneWarmth;
+                furnaceLamp.color = Color.Lerp(new Color(0.75f, 0.14f, 0.03f), new Color(1f, 0.36f, 0.08f), w);
+                furnaceLamp.intensity = w * w * FurnaceCandela * 0.42f;
+            }
+            else
+            {
+                furnaceLamp.color = new Color(1f, 0.42f, 0.14f);
+                furnaceLamp.intensity = FurnaceCandela * flicker * (story.Machine.CageCracked ? 1.7f : 1f) * (story.Machine.Empty ? 0f : 1f) * (1f + story.Machine.Scream);
+            }
             throatLamp.intensity = 9f * flicker * (story.Machine.ThroatOut ? 0f : 1f) * (1f + story.Machine.Scream * 4f);
             king.Apply(story.King);
             kingView.Root.SetPositionAndRotation(new Vector3(story.KingPosition.x, -1f, story.KingPosition.z), Quaternion.Euler(0f, story.KingYaw, 0f));
