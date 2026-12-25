@@ -1,14 +1,263 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DarkMarsh
 {
-    /// <summary>The metalwork every machine shares: bars, collars, riveted plates, chains, hanging weed and the cage.</summary>
+    /// <summary>The metalwork every machine shares: bars, collars, riveted plates, chains, hanging weed, candles, vents and the cage.</summary>
     public abstract class MachineRig : Rig
     {
+        /// <summary>One puff of steam ready for the scene to spawn from a vent mouth.</summary>
+        public readonly struct SteamBreath
+        {
+            public readonly Part Host;
+            public readonly Vector3 LocalPoint, LocalDirection;
+            public readonly float Size;
+            public SteamBreath(Part host, Vector3 localPoint, Vector3 localDirection, float size)
+            {
+                Host = host; LocalPoint = localPoint; LocalDirection = localDirection; Size = size;
+            }
+        }
+
+        /// <summary>An active vent breath tracked for offline renders and diagnostics.</summary>
+        public struct VentPuff
+        {
+            public Part Host;
+            public Vector3 LocalPoint, LocalDirection;
+            public float Age, Life, Size;
+        }
+
+        struct FlameEntry
+        {
+            public Part Part;
+            public float Height, Phase, Rate;
+            public int Seed;
+        }
+
+        struct VentEntry
+        {
+            public Part Host;
+            public Vector3 LocalPoint, LocalDirection;
+            public float Size;
+        }
+
         protected readonly Rng rng;
+        readonly List<FlameEntry> flames = new List<FlameEntry>();
+        readonly List<VentEntry> vents = new List<VentEntry>();
+        readonly List<SteamBreath> pendingBreaths = new List<SteamBreath>();
+        readonly List<VentPuff> activeVentPuffs = new List<VentPuff>();
+        readonly Dictionary<Part, Vector3> partScales = new Dictionary<Part, Vector3>();
+
+        protected bool hasTells;
+        protected SoulTells currentTells;
+        protected float tellClock, cageOpen;
+        float ventTimer = 0.25f;
+        int ventCursor, ventStep, litCandles = -1;
 
         protected MachineRig(int seed) => rng = new Rng(seed);
+
+        /// <summary>Number of individual animated candle flames on this machine.</summary>
+        public int FlameCount => flames.Count;
+
+        /// <summary>Active vent puffs for offline visualization and tests.</summary>
+        public IReadOnlyList<VentPuff> ActiveVentPuffs => activeVentPuffs;
+
+        /// <summary>Returns the current non-uniform scale for a part (used by animated candle flames).</summary>
+        public Vector3 ScaleOf(Part part) => partScales.TryGetValue(part, out Vector3 s) ? s : Vector3.one;
+
+        /// <summary>Limits how many candles are lit (-1 lights all candles; 0..FlameCount lights them one by one in order).</summary>
+        public void SetLitCandles(int count)
+        {
+            litCandles = count;
+            UpdateFlames(hasTells ? currentTells.Flicker : 0.35f, tellClock);
+        }
+
+        /// <summary>Bends the cage bars outward (0 closed, 1 burst wide open).</summary>
+        public void SetCageOpen(float open)
+        {
+            cageOpen = Mathf.Clamp01(open);
+            ApplyCageOpen(cageOpen);
+        }
+
+        /// <summary>Moves pending steam breaths out for the scene's puff pool to draw.</summary>
+        public void DrainBreaths(List<SteamBreath> target)
+        {
+            if (pendingBreaths.Count == 0) return;
+            target.AddRange(pendingBreaths);
+            pendingBreaths.Clear();
+        }
+
+        /// <summary>
+        /// Drives the clues on this machine from 12 m in the dark: individual candle flames, rhythmic or ragged steam breaths,
+        /// crooked mask on wires, and matching caged sprite behaviour.
+        /// </summary>
+        public void Show(SoulTells tells, float dt)
+        {
+            float step = Mathf.Clamp(dt, 0f, 0.2f);
+            tellClock += step;
+            hasTells = true;
+            currentTells = tells;
+            UpdateFlames(tells.Flicker, tellClock);
+            UpdateVents(tells, step);
+            ApplyMaskTilt(tells.MaskTilt, tellClock);
+            ApplySpriteTell(tells, tellClock);
+        }
+
+        /// <summary>Adds one sculpted teardrop candle flame as its own animated child part at a wick tip.</summary>
+        protected Part AddFlame(Part host, Vector3 tip, float height, float radius)
+        {
+            int idx = flames.Count;
+            Part part = Add("Candle flame " + (idx + 1), host, tip);
+            // Organic pointed teardrop profile, anchored at wick base (y = 0) so pitch/roll pivots naturally.
+            part[Slot.Lantern].Lathe(8, false,
+                V(radius * 0.25f, 0f),
+                V(radius * 0.85f, height * 0.14f),
+                V(radius * 1.0f, height * 0.30f),
+                V(radius * 0.72f, height * 0.56f),
+                V(radius * 0.34f, height * 0.80f),
+                V(radius * 0.05f, height));
+            flames.Add(new FlameEntry
+            {
+                Part = part,
+                Height = height,
+                Phase = idx * 2.39996f + rng.Range(0f, 6.28f),
+                Rate = 3.2f + (idx % 5) * 0.73f + rng.Range(0f, 0.6f),
+                Seed = idx * 17 + 5
+            });
+            partScales[part] = Vector3.one;
+            return part;
+        }
+
+        /// <summary>Registers a steam vent mouth in host-local coordinates.</summary>
+        protected void AddVent(Part host, Vector3 localPoint, Vector3 localDirection, float size)
+        {
+            vents.Add(new VentEntry { Host = host, LocalPoint = localPoint, LocalDirection = localDirection.normalized, Size = size });
+        }
+
+        protected virtual void ApplyMaskTilt(float tiltDegrees, float clock) { }
+        protected virtual void ApplySpriteTell(SoulTells tells, float clock) { }
+        protected virtual void ApplyCageOpen(float open) { }
+
+        /// <summary>Re-applies stored tell overrides after a normal Apply(Pose) call so call order never matters.</summary>
+        protected void ReapplyTells()
+        {
+            if (!hasTells) return;
+            ApplyMaskTilt(currentTells.MaskTilt, tellClock);
+            ApplySpriteTell(currentTells, tellClock);
+        }
+
+        void UpdateFlames(float flicker, float clock)
+        {
+            float f = Mathf.Clamp01(flicker);
+            for (int i = 0; i < flames.Count; i++)
+            {
+                FlameEntry entry = flames[i];
+                if (litCandles >= 0 && i >= litCandles)
+                {
+                    entry.Part.Hidden = true;
+                    continue;
+                }
+                if (f <= 0.01f)
+                {
+                    // Zero flicker: dead still, perfectly upright, razor-even — immediately feels wrong.
+                    entry.Part.Hidden = false;
+                    entry.Part.Position = entry.Part.RestPosition;
+                    entry.Part.Euler = Vector3.zero;
+                    partScales[entry.Part] = Vector3.one;
+                    continue;
+                }
+                float t = clock * Mathf.Lerp(0.85f, 2.35f, f) * entry.Rate + entry.Phase;
+                float n1 = Mathf.Sin(t) + 0.55f * Mathf.Sin(t * 2.31f + entry.Seed);
+                float n2 = Mathf.Cos(t * 1.47f + entry.Seed * 0.7f) + 0.5f * Mathf.Sin(t * 3.17f);
+                float gust = Noise.Value(clock * Mathf.Lerp(1.8f, 9.5f, f) + entry.Seed, entry.Seed * 1.3f) * 2f - 1f;
+                float wild = Mathf.Clamp01((f - 0.35f) / 0.65f);
+
+                // Whip lean: calm 10-14 deg sway for Rising, violent 45-58 deg whipping gusts for Spiteful.
+                float leanAmp = Mathf.Lerp(11f, 52f, f * f);
+                float pitch = (n1 * 0.55f + gust * 0.75f * wild) * leanAmp;
+                float roll = (n2 * 0.55f - gust * 0.65f * wild) * leanAmp;
+
+                // Guttering: at high flicker each flame violently stretches, plunges down toward its wick, and nearly snuffs out.
+                float dipWave = Mathf.Sin(t * 1.15f + entry.Seed * 0.4f) * 0.5f + gust * 0.65f;
+                bool almostOut = wild > 0.55f && dipWave < -0.62f;
+                bool winkOut = wild > 0.78f && dipWave < -0.92f;
+                float stretchY = almostOut
+                    ? Mathf.Lerp(0.24f, 0.42f, Mathf.Clamp01((dipWave + 0.95f) * 3f))
+                    : 1f + f * (0.28f * Mathf.Sin(t * 1.9f) + 0.35f * Mathf.Max(0f, gust) * wild);
+                float wideXZ = almostOut ? 0.55f : Mathf.Lerp(1f, 0.76f, Mathf.Clamp01((stretchY - 1f) * 1.2f));
+                float sink = almostOut ? -entry.Height * 0.32f : 0f;
+
+                entry.Part.Hidden = winkOut;
+                entry.Part.Position = entry.Part.RestPosition + new Vector3(0f, sink, 0f);
+                entry.Part.Euler = new Vector3(pitch, 0f, roll);
+                partScales[entry.Part] = new Vector3(wideXZ, Mathf.Clamp(stretchY, 0.20f, 1.65f), wideXZ);
+            }
+        }
+
+        void UpdateVents(SoulTells tells, float dt)
+        {
+            for (int i = activeVentPuffs.Count - 1; i >= 0; i--)
+            {
+                VentPuff p = activeVentPuffs[i];
+                p.Age += dt;
+                if (p.Age >= p.Life) activeVentPuffs.RemoveAt(i);
+                else activeVentPuffs[i] = p;
+            }
+            if (vents.Count == 0 || tells.VentRate <= 0.001f) return;
+
+            float baseInterval = 1f / Mathf.Max(0.05f, tells.VentRate);
+            float ragged = Mathf.Clamp01(tells.VentRagged);
+            ventTimer -= dt;
+            int guard = 0;
+            while (ventTimer <= 0f && guard++ < 4)
+            {
+                ventStep++;
+                if (ragged <= 0.05f)
+                {
+                    // Steady clock: exact metronome interval, uniform crisp puffs from all vents together.
+                    for (int i = 0; i < vents.Count; i++) EmitVent(vents[i], 0.92f, 1.35f);
+                    ventTimer += baseInterval;
+                }
+                else if (ragged < 0.6f)
+                {
+                    // Slow sleeper: gentle unhurried breaths from one or two vents with calm drift.
+                    VentEntry v = vents[ventCursor++ % vents.Count];
+                    EmitVent(v, 0.85f, 2.2f);
+                    float jitter = (Noise.Value(ventStep * 2.3f, 7f) - 0.5f) * 0.45f * ragged;
+                    ventTimer += baseInterval * (1f + jitter);
+                }
+                else
+                {
+                    // Panicked animal: ragged double-gasps, uneven burst sizes, rapid erratic panting.
+                    int count = ventStep % 3 == 0 ? Mathf.Min(2, vents.Count) : 1;
+                    for (int c = 0; c < count; c++)
+                    {
+                        VentEntry v = vents[(ventCursor + c * 2) % vents.Count];
+                        float strength = 0.75f + Noise.Value(ventStep * 3.7f + c, 11f) * 0.95f;
+                        EmitVent(v, strength, 1.15f);
+                    }
+                    ventCursor += 1 + ventStep % 2;
+                    // Alternating short gasp (0.32x) and hitch (1.65x) so the rhythm feels panicked.
+                    float rhythm = ventStep % 3 == 1 ? 0.34f : ventStep % 3 == 2 ? 0.62f : 1.72f;
+                    ventTimer += Mathf.Max(0.16f, baseInterval * rhythm);
+                }
+            }
+        }
+
+        void EmitVent(VentEntry v, float strength, float life)
+        {
+            pendingBreaths.Add(new SteamBreath(v.Host, v.LocalPoint, v.LocalDirection * (0.9f + strength * 0.65f), v.Size * strength));
+            if (activeVentPuffs.Count >= 18) activeVentPuffs.RemoveAt(0);
+            activeVentPuffs.Add(new VentPuff
+            {
+                Host = v.Host,
+                LocalPoint = v.LocalPoint,
+                LocalDirection = v.LocalDirection,
+                Age = 0f,
+                Life = life,
+                Size = v.Size * strength
+            });
+        }
 
         protected static Vector2 V(float x, float y) => new Vector2(x, y);
 
@@ -79,13 +328,13 @@ namespace DarkMarsh
             {
                 Vector3 along = (path[i + 1] - path[i]).normalized, side = Vector3.Cross(along, Mathf.Abs(along.y) > 0.9f ? Vector3.forward : Vector3.up).normalized;
                 if (i % 2 == 1) side = Vector3.Cross(along, side);
-                var ring = new Vector3[11];
-                for (int k = 0; k <= 10; k++)
+                var ring = new Vector3[9];
+                for (int k = 0; k <= 8; k++)
                 {
-                    float a = k % 10 * 0.6283f;
+                    float a = k % 8 * (Mathf.PI * 2f / 8f);
                     ring[k] = (path[i] + path[i + 1]) * 0.5f + along * (Mathf.Cos(a) * link) + side * (Mathf.Sin(a) * link * 0.55f);
                 }
-                shape.Tube(ring, Curve.Taper(11, link * 0.2f, link * 0.2f), 6, 0f, 0, false, false);
+                shape.Tube(ring, Curve.Taper(9, link * 0.2f, link * 0.2f), 5, 0f, 0, false, false);
             }
         }
 

@@ -13,8 +13,9 @@ namespace DarkMarsh
         public readonly Transform Root;
         readonly Rig rig;
         readonly Transform[] parts;
-        readonly Vector3[] lastPos, lastEuler;
+        readonly Vector3[] lastPos, lastEuler, lastScale;
         readonly bool[] lastHidden;
+        readonly MachineRig machineRig;
         readonly List<MeshRenderer> shadowCasters = new List<MeshRenderer>();
         readonly Mesh[][] partMeshes;
         readonly Slot[][][] partSlots;
@@ -43,7 +44,9 @@ namespace DarkMarsh
             parts = new Transform[count];
             lastPos = new Vector3[count];
             lastEuler = new Vector3[count];
+            lastScale = new Vector3[count];
             lastHidden = new bool[count];
+            machineRig = rig as MachineRig;
             partMeshes = new Mesh[count][];
             partSlots = new Slot[count][][];
 
@@ -55,6 +58,7 @@ namespace DarkMarsh
                 node.SetParent(part.Parent < 0 ? Root : parts[part.Parent], false);
                 lastPos[i] = new Vector3(float.NaN, float.NaN, float.NaN);
                 lastEuler[i] = new Vector3(float.NaN, float.NaN, float.NaN);
+                lastScale[i] = Vector3.one;
 
                 if (share)
                 {
@@ -142,6 +146,15 @@ namespace DarkMarsh
                 {
                     lastEuler[i] = part.Euler;
                     parts[i].localEulerAngles = part.Euler;
+                }
+                if (machineRig != null)
+                {
+                    Vector3 scale = machineRig.ScaleOf(part);
+                    if (scale != lastScale[i])
+                    {
+                        lastScale[i] = scale;
+                        parts[i].localScale = scale;
+                    }
                 }
             }
         }

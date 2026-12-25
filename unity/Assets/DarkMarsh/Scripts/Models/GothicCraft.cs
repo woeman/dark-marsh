@@ -234,7 +234,7 @@ namespace DarkMarsh
         }
 
         /// <summary>A cluster of melted church candles with pooled wax and warm glowing flame wicks.</summary>
-        public static void CandleCluster(Part part, Vector3 basePos, float scale, int count, Rng rng)
+        public static void CandleCluster(Part part, Vector3 basePos, float scale, int count, Rng rng, Action<Vector3, float> onFlame = null)
         {
             part[Slot.Wax].Blob(basePos + Vector3.up * (0.04f * scale), new Vector3(0.32f, 0.11f, 0.28f) * scale, 0.35f, (int)(basePos.x * 13f + 7f), 6, 10);
             for (int i = 0; i < count; i++)
@@ -249,9 +249,12 @@ namespace DarkMarsh
                 part[Slot.Wax].Tube(new[] { root, Vector3.Lerp(root, tip, 0.55f), tip }, new[] { r * 1.15f, r, r * 0.92f }, 7, 0.14f, i + 3);
                 // Melted wax drip bead on the side.
                 part[Slot.Wax].Blob(Vector3.Lerp(root, tip, 0.72f) + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (r * 0.92f), new Vector3(r * 0.45f, h * 0.22f, r * 0.45f), 0.15f, i + 9, 5, 6);
-                // Flame teardrop.
+                // Flame teardrop or animated flame callback.
                 if (i < 4)
-                    part[Slot.Lantern].Blob(tip + Vector3.up * (0.085f * scale), new Vector3(0.036f, 0.088f, 0.036f) * scale, 0f, 0, 5, 6);
+                {
+                    if (onFlame != null) onFlame(tip + Vector3.up * (0.015f * scale), scale * rng.Range(0.85f, 1.15f));
+                    else part[Slot.Lantern].Blob(tip + Vector3.up * (0.085f * scale), new Vector3(0.036f, 0.088f, 0.036f) * scale, 0f, 0, 5, 6);
+                }
             }
         }
 
