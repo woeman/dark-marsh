@@ -20,7 +20,7 @@ static class Pilot
 
     static bool Watch(int seed, bool hunts)
     {
-        var story = new Story();
+        var story = new Story(seed);
         var motion = new HunterMotion();
         var giant = new MachineModel();
         var giantBody = new MachineBody(giant) { Story = story };

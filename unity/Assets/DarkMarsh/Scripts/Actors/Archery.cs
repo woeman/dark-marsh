@@ -60,12 +60,9 @@ namespace DarkMarsh
 
         HitBody HitAt(Vector3 point, Story story, out Part part, out WeakPoint? weak)
         {
-            HitBody target = HitAt(point, out part, out weak);
-            if (target != null || story == null) return target;
-            foreach (HitBody sprite in story.SpriteHits) if (sprite.Hit(point, out part, out weak)) return sprite;
-            part = null;
-            weak = null;
-            return null;
+            // Sprites first: a broken cage still fills its old blocks, and a freed sprite flies in front of it.
+            if (story != null) foreach (HitBody sprite in story.SpriteHits) if (sprite.Hit(point, out part, out weak)) return sprite;
+            return HitAt(point, out part, out weak);
         }
 
         /// <param name="hold">The draw button is down. Letting go looses the arrow.</param>
