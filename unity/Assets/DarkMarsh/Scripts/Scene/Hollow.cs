@@ -48,7 +48,7 @@ namespace DarkMarsh
         readonly List<(Vector3 center, MeshRenderer cast, MeshRenderer noCast)> treeChunks = new List<(Vector3, MeshRenderer, MeshRenderer)>();
         readonly List<(Vector3 center, MeshRenderer renderer)> reedChunks = new List<(Vector3, MeshRenderer)>();
         Vector2 keyLook;
-        float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, bubbleTimer, restartHeld, hurtFlash, noteTimer = 9f, zoom, aim, hitTimer;
+        float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, bubbleTimer, restartHeld, hurtFlash, noteTimer = 9f, zoom, aim, hitTimer, statueReverence;
         string note;
         Beat announced;
         bool showHelp = true, mouseReady, sneaking, hunted, toldLights, toldSprites, toldMourner, toldSwim;
@@ -121,7 +121,7 @@ namespace DarkMarsh
             foreach (AutomatonModel m in smallModels) m.ResetCage();
             sneaking = hunted = toldLights = toldSprites = toldMourner = toldSwim = false;
             announced = Beat.SettingOut;
-            aim = hitTimer = hurtFlash = 0f;
+            aim = hitTimer = hurtFlash = statueReverence = 0f;
             motion.PlaceAt(MarshMap.Start);
             yaw = -36f;
             pitch = 8f;
@@ -207,7 +207,10 @@ namespace DarkMarsh
                 gazeViews.Show(small.Gaze, smallBodies[i].FrameOf(model.Head).Point(small.Kind == AutomatonKind.Crawler ? new Vector3(0f, 0.15f, 0.28f) : new Vector3(0f, 0.34f, 0.36f)), dt, Time.time);
             }
             Mourner statue = story.Mourner;
-            mourner.Apply(statue.Pose);
+            statueReverence = Mathf.MoveTowards(statueReverence, escapeViews.RisingNear(statue.Root), dt * 0.9f);
+            MournerModel.Pose statuePose = statue.Pose;
+            statuePose.Reverence = statueReverence;
+            mourner.Apply(statuePose);
             mournerBody.Shooter = motion.Position;
             mournerBody.Place(statue.Root, statue.Yaw, true);
             mournerView.Root.SetPositionAndRotation(statue.Root, Quaternion.Euler(0f, statue.Yaw, 0f));

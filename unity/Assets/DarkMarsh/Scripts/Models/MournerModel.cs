@@ -32,6 +32,8 @@ namespace DarkMarsh
             public float Lunge;
             public float Broken;
             public bool Empty;
+            /// <summary>1 when a sprite rises near the statue: lowers its hands in quiet reverence.</summary>
+            public float Reverence;
         }
 
         public readonly Vector3 CageMiddle = new Vector3(0f, 0.44f, 0f);
@@ -1114,6 +1116,7 @@ namespace DarkMarsh
 
             float lunge = Mathf.SmoothStep(0f, 1f, pose.Lunge), reach = Mathf.Lerp(Mathf.Clamp01(pose.Reach), 1f, lunge), t = pose.Time;
             float drop = Smooth(0.12f, 0.75f, pose.Broken), fold = Smooth(0.3f, 1f, pose.Broken), crack = Smooth(0f, 0.3f, pose.Broken), slack = Smooth(0.2f, 0.9f, pose.Broken);
+            float rev = Smooth(0f, 1f, pose.Reverence) * (1f - fold) * (1f - lunge);
             Stage now = At(reach);
             // However far it leant, it falls the same way.
             Stage upright = Stages[2];
@@ -1128,11 +1131,11 @@ namespace DarkMarsh
             Skirt.Euler = new Vector3(crack * 3f - 9f * drop, 0f, crack * 4f - drop * 2f);
             Waist.Euler = now.Waist + new Vector3(lunge * 12f + fold * 41f, 0f, 0f);
             Body.Euler = now.Body + new Vector3(lunge * 8f + fold * 44f, b * 4f * loose, a * 1.5f * loose + crack * 5f);
-            neck.Euler = now.Neck + new Vector3(fold * 24f - lunge * 12f, 0f, a * 5f * loose);
-            Head.Euler = now.Head + new Vector3(b * 3f * loose + fold * 18f - lunge * 8f, c * 7f * loose, b * 5f * loose - fold * 14f);
+            neck.Euler = now.Neck + new Vector3(fold * 24f - lunge * 12f + rev * 8f, 0f, a * 5f * loose * (1f - rev));
+            Head.Euler = now.Head + new Vector3(b * 3f * loose + fold * 18f - lunge * 8f + rev * 14f, c * 7f * loose * (1f - rev), (b * 5f * loose - fold * 14f) * (1f - rev));
             Head.Position = Head.RestPosition + new Vector3(0f, 0.05f * Smooth(0.35f, 0.6f, reach), 0f);
 
-            float open = Mathf.Max(Smooth(0.7f, 0.86f, reach) * (0.78f + 0.22f * lunge), fold * 0.4f);
+            float open = Mathf.Max(Smooth(0.7f, 0.86f, reach) * (0.78f + 0.22f * lunge), fold * 0.4f) * (1f - rev);
             inside.Position = inside.RestPosition + new Vector3(0f, 0f, 0.035f * open);
             inside.Euler = new Vector3(0f, 0f, c * 6f);
             inside.Hidden = open < 0.3f;
@@ -1161,8 +1164,14 @@ namespace DarkMarsh
                 if (onFace > 0f) wristAt = Vector3.Lerp(M(Stages[1].Wrist) + (i == 1 ? M(Stages[1].Skew) : Vector3.zero), head.Point(new Vector3(s * 0.085f, -0.1f, 0.24f)), onFace);
                 wristAt = Vector3.Lerp(wristAt, new Vector3(s * 0.2f, 0.5f + s * 0.06f, 1.3f), lunge * 0.9f);
                 wristAt = Vector3.Lerp(wristAt, new Vector3(s * 0.42f, 0.72f + s * 0.1f, 0.88f), slack);
+                if (rev > 0f) wristAt = Vector3.Lerp(wristAt, new Vector3(s * 0.36f, -0.05f, 0.24f), rev);
                 Vector3 elbow = Vector3.Lerp(M(now.Elbow), new Vector3(s * 0.5f, -0.1f, 0.9f), slack).normalized, bend = M(now.Bend) + (i == 0 ? new Vector3(0f, 0f, 0.22f * onFace) : Vector3.zero);
                 bend = Vector3.Lerp(bend, new Vector3(s, 0.2f, -0.2f), slack);
+                if (rev > 0f)
+                {
+                    elbow = Vector3.Lerp(elbow, new Vector3(s * 0.34f, -0.82f, 0.22f), rev).normalized;
+                    bend = Vector3.Lerp(bend, new Vector3(s * 0.6f, -0.2f, -0.6f), rev);
+                }
                 Vector3 hang = Vector3.Lerp(Vector3.up, Vector3.forward, Smooth(0.35f, 0.6f, reach) * (1f - Smooth(0.6f, 0.9f, reach)));
 
                 Frame arm = Aim(Arms[i], body, elbow, hang + new Vector3(0f, 0f, 0.3f));
@@ -1175,13 +1184,14 @@ namespace DarkMarsh
                 Frame forearm = Aim(Forearms[i], middle, e1 + to * far - e2, -side);
                 Vector3 fingersTo = Vector3.Lerp(M(now.Reach), new Vector3(-s * 0.5f, 0.1f, 1f), lunge), palm = Vector3.Lerp(M(now.Palm), new Vector3(-s, -0.1f, -0.2f), lunge);
                 if (onFace > 0f) { fingersTo = Vector3.Lerp(fingersTo, head.Direction(new Vector3(-s * 0.16f, 1f, -0.12f)), onFace); palm = Vector3.Lerp(palm, head.Direction(new Vector3(-s * 0.35f, 0f, -1f)), onFace); }
+                if (rev > 0f) { fingersTo = Vector3.Lerp(fingersTo, new Vector3(s * 0.14f, -0.96f, 0.20f), rev); palm = Vector3.Lerp(palm, new Vector3(-s * 0.65f, 0f, 0.75f), rev); }
                 Vector3 wrist = forearm.Point(Hands[i].RestPosition);
                 Frame held = Frame.Matching(wrist, Vector3.down, Vector3.forward, fingersTo, palm), limp = Frame.Matching(wrist, Vector3.down, Vector3.forward, new Vector3(-s * 0.15f, 1f, 0.12f), new Vector3(0f, -0.1f, 1f));
                 Hands[i].Euler = forearm.Local(Swing(held, limp, slack)).Euler;
 
-                float stir = Mathf.Sin(t * 1.13f + i * 2.4f) * 8f * loose;
-                fingers[i].Euler = new Vector3(-(now.Fingers.x + stir + lunge * 34f + slack * 20f + 4f * loose), 0f, 0f);
-                tips[i].Euler = new Vector3(-(now.Fingers.y + stir * 0.7f + lunge * 30f + slack * 24f), 0f, 0f);
+                float stir = Mathf.Sin(t * 1.13f + i * 2.4f) * 8f * loose * (1f - rev);
+                fingers[i].Euler = new Vector3(-((now.Fingers.x * (1f - rev)) + stir + lunge * 34f + slack * 20f + 4f * loose * (1f - rev)), 0f, 0f);
+                tips[i].Euler = new Vector3(-((now.Fingers.y * (1f - rev)) + stir * 0.7f + lunge * 30f + slack * 24f), 0f, 0f);
             }
             ReapplyTells();
             ApplyCageOpen(EffectiveCageOpen(pose.Broken));

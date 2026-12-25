@@ -74,5 +74,19 @@ namespace DarkMarsh
             var local = new Vector2(worldPull.x * cos - worldPull.y * sin, worldPull.x * sin + worldPull.y * cos);
             return local.sqrMagnitude > 1f ? local.normalized : local;
         }
+
+        /// <summary>Fallback proximity check when any escaping sprite rises near a point.</summary>
+        public float RisingNear(Vector3 point, float radius = 26f)
+        {
+            float best = 0f;
+            for (int i = 0; i < flights.Count; i++)
+            {
+                Vector3 at = flights[i].View.Root.position;
+                float flat = Vector2.Distance(new Vector2(at.x, at.z), new Vector2(point.x, point.z));
+                float t = Mathf.Clamp01(1f - (flat - 5f) / (radius - 5f));
+                best = Mathf.Max(best, t * t * (3f - 2f * t));
+            }
+            return best;
+        }
     }
 }

@@ -558,6 +558,19 @@ namespace DarkMarsh
             return local.sqrMagnitude > 1f ? local.normalized : local;
         }
 
+        /// <summary>Returns 0..1 strength when any Rising sprite is ascending within <paramref name="radius"/> metres of a point.</summary>
+        public float RisingNear(Vector3 point, float radius = 26f)
+        {
+            float best = 0f;
+            foreach (ActiveSprite s in active.Values)
+            {
+                if (s.Kind != SoulKind.Rising || s.LastPhase == SpritePhase.Bursting || s.LastHeat <= 0.02f) continue;
+                float flat = Vector2.Distance(new Vector2(s.LastPosition.x, s.LastPosition.z), new Vector2(point.x, point.z));
+                best = Mathf.Max(best, SmoothRange(radius, 5f, flat) * Mathf.Clamp01(s.LastHeat * 1.4f));
+            }
+            return best;
+        }
+
         void UpdateBursting(ActiveSprite entry, in FreedSprite fs, float p, float dist, ref float quiet, ref float flashLevel, ref Vector3 flashAt)
         {
             // All three kinds look and sound identical while Bursting so the player cannot read the kind yet.
