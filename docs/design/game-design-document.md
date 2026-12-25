@@ -76,6 +76,7 @@ Early on, you win because you were clever and lucky. By the end, you win because
 - **[TREE-FOLK]** are the marsh's own people and its experts, not scenery. Their ancestors lived in the Drowned King, and their knowledge is what lets the player survive.
 - **[FOREST ELVES]** come from [FOREST PROVINCE], far to the west. They are woodland archers and trackers. **Proposed role:** rival hunters and trading partners who read trees well but not water.
 - **[DEEP SMITHS]** were underground engineers who vanished long ago. Only their machines remain.
+- **Fire sprites** are living flames that the [DEEP SMITHS] caught and locked inside their machines. Every machine runs on one. It never stops trying to get out, and never manages it unless the machine is broken open.
 - **Protagonist:** one of the [FOREST ELVES], an archer who arrives as an outsider in debt to the settlement. He wears leaf-cut leather and green face paint, and carries an antler-tipped bow.
 
 ### Faith and unseen powers
@@ -103,6 +104,7 @@ Failing a hunt keeps the knowledge you gained. The beast remembers too, and keep
 - **Breaking parts:** damage is local. Break a tusk, tear a fin or ground a wing, and that attack is gone.
 - **Terrain as a weapon:** drop trees, lure a beast into sucking mud, break a dam, lead lightning into water.
 - **Water depth matters:** ankle, waist and swimming depth each change movement, noise and available weapons.
+- **Gaze and sneaking:** a creature's light shows exactly where it is looking. Outside the light it cannot see you. Inside it you have a few seconds to step out, longer if you are crouched. Trees block it, reeds hide anyone crouching in them, and a stray arrow makes it look the wrong way.
 - **The field journal:** observations fill in sketches of each beast. Confirmed weaknesses are recorded; guesses are marked as guesses.
 
 | Weapon family (Proposed) | Strength | Weakness |
@@ -145,7 +147,8 @@ Creatures marked **Analogue** fill a role inspired by Elder Scrolls wildlife and
 | Act | Beast | Source | Hunt hook |
 |---|---|---|---|
 | 1 | **Giant crocodile** | Real animal | The quarry of the opening hunt. Owns the water; must be drawn onto land |
-| 1 onwards | **[MACHINE-GIANTS]** | Analogue | Steam-driven giants rising from the marsh floor; mud and water choke their vents |
+| 1 onwards | **[MACHINE-GIANTS]** | Analogue | Giants rising from the marsh floor, each driven by a trapped fire sprite; mud and water choke their vents |
+| 1 onwards | **Smaller machines** | Original | Chest-high crawlers and three-metre wardens on patrol, each with a smaller sprite; avoid their light or shoot the cage |
 | 1 | **Giant snake** of [FOG FEN] | Real animal | Constricts, so struggling at the wrong time is fatal |
 | 2 | **[ARMOURED BRUTE]** | Analogue | Heavily built and hard to hurt head-on; needs traps |
 | 2 | **[SAW-BEAK]** | Analogue | Giant bird that goes for easy prey; you are the bait |
@@ -210,6 +213,7 @@ The light follows the player's progress, not a clock, so slow players do not mis
 - King and [MACHINE-GIANTS] target each other first, and the player when provoked or too close.
 - The player can steer the fight: lure [MACHINE-GIANTS] into the roots, or draw the King's blows onto the machines.
 - [MACHINE-GIANTS] break the King's bark and expose weak points. The King tears open the machines' armour.
+- The player can also slip away unseen. Fighting the machines is always a choice.
 - Helping one side too much makes the survivor harder to face.
 
 ### Bringing down both
@@ -226,7 +230,8 @@ The player's goal is to survive first, then end both threats.
 ### World position
 
 - **The King is original** and keeps its name. It is not described as one of the [ELDER TREES], because killing one would mean something very different to the [TREE-FOLK]. See section 10.
-- **The living [DEEP SMITHS] are gone.** Only their machines remain, still running.
+- **The living [DEEP SMITHS] are gone.** Only their machines remain, still running on the sprites inside them.
+- **Open:** what the freed sprites do next, and whether they remember who let them out.
 - **Nobody knew they had built here.** The foundry is a discovery that rewrites the marsh's history.
 
 ## 8. Working title treatment
@@ -270,7 +275,13 @@ The opening adds a fourth: **pre-sunrise blue-grey**, warming slowly to dawn whi
 
 ![Wood elf hunter with red braids, green face paint, a leaf cloak, a quiver and an antler-tipped bow](../../assets/art/hunter.jpg)
 
-**[MACHINE-GIANTS]:** corpses made of bronze. A cracked death mask, a jaw that hangs too far open, fire behind bare ribs, a pile hammer for one hand and long talons for the other. The mask keeps facing the hunter whatever the body is doing.
+**[MACHINE-GIANTS]:** walking furnaces built like fortresses. Horns, spiked shoulders, slabs of riveted bronze, a screaming death mask, a pile hammer for one hand and long talons for the other. In the chest is a barred cage, chained and padlocked, with a fire sprite throwing itself at the bars.
+
+**Sizes:** the same idea at every scale. A crawler is a caged sprite on six legs, about chest high. A warden is about three metres tall with a cleaver for a hand. The giant is about nine, not counting its horns.
+
+![The hunter, a crawler, the giant and a warden side by side, each machine with a glowing caged sprite in its chest](../../assets/art/machines-by-size.jpg)
+
+These are the prototype's own models, rendered outside Unity. The two paintings below show an earlier, thinner giant and need redoing.
 
 ![Hunched bronze giant with a skull-like mask, burning mouth and belly, a hammer hand and a clawed hand](../../assets/art/machine-giant.jpg)
 
@@ -295,7 +306,7 @@ The reference images are not stored in this project, because their artists and u
 ### Risks
 
 - **Too close to the source:** new names are necessary but may not be enough. Matching the same peoples, gods and creatures one for one can still look derivative. Each slot also needs its own look, history and twist. Get legal advice before a commercial release.
-- **Machine design:** the giants now have their own look: starved, corroded bodies with death masks and open ribs (see section 9). They still need a new name.
+- **Machine design:** the giants now have their own look: horned, armoured furnaces with a fire sprite caged in the chest (see section 9). They still need a new name.
 - **Cost of giant beasts:** climbing, part breaks and terrain damage are expensive for each creature. A smaller roster with deeper fights is the safer choice.
 - **Camera:** huge enemies at close range, in fog and under trees, are a known hard problem. Test this first.
 
@@ -317,7 +328,7 @@ One sequence that proves the idea: **the opening of the Hollow, up to the first 
 - A black fog boundary that players understand without being told
 - Light that moves from pale darkness to grey as the player progresses
 - The crocodile fight, with one weapon, one rope trap and one breakable body part
-- One of the [MACHINE-GIANTS], which can be lured into mud and brought down with the bow by breaking its throat, furnace and pipes
+- One of the [MACHINE-GIANTS], which can be lured into mud and brought down with the bow by breaking its throat, cage and pipes, or avoided altogether
 
 **It succeeds if** new players lose in the water, work out why, and win by changing the ground they fight on. They should also turn back at the fog without calling it an invisible wall.
 
@@ -434,7 +445,7 @@ There are 70 slots: 24 are already used in the design, and 46 are held in reserv
 
 | Slot | Stands in for | Role to keep | Sits in | New name |
 |---|---|---|---|---|
-| [MACHINE-GIANTS] | Dwemer Centurions | Steam-driven giants under the marsh | Sections 1, 5, 6, 7, 9, 11 | **PENDING** |
+| [MACHINE-GIANTS] | Dwemer Centurions | Sprite-driven giants under the marsh | Sections 1, 5, 6, 7, 9, 11 | **PENDING** |
 | [STORM REPTILE] | Wamasu | Lightning-spitting reptile | Sections 5, 6 | **PENDING** |
 | [ARMOURED BRUTE] | Haj mota | Heavy armoured beast | Section 6 | **PENDING** |
 | [SAW-BEAK] | Hackwing | Giant predatory bird | Section 6 | **PENDING** |
