@@ -2,10 +2,12 @@
 
 Status: first draft. Anything marked **Proposed** is a starting position to react to, not a settled decision. Open questions are collected in section 10.
 
+**Naming status:** Dark Marsh is set in an original world that echoes the structure and feel of Skyrim's. The project owner knows Skyrim lore well and will dictate each new name as the design develops. Until then, a name in square brackets, such as [TREE-FOLK], is a slot that is **pending the owner's input**. [Appendix A](#appendix-a-rename-register) lists every slot.
+
 ## Contents
 
 1. Core concept
-2. Setting: Black Marsh
+2. Setting: [MARSH]
 3. The hunt loop
 4. Combat and tools
 5. Progression: from scrappy to climactic
@@ -15,14 +17,15 @@ Status: first draft. Anything marked **Proposed** is a starting position to reac
 9. Art and audio direction
 10. Risks and open questions
 11. First playable
+- Appendix A: Rename register
 
 ## 1. Core concept
 
 **One line:** You are a small hunter in a drowned land, learning to bring down beasts the size of buildings.
 
-**Pitch:** Dark Marsh is an action game about hunting enormous creatures in Black Marsh. Each hunt is a self-contained story: read the swamp, find the beast, turn the ground against it, and finish it before the marsh finishes you. What you take from the kill becomes the gear and the knowledge that make the next, larger hunt possible.
+**Pitch:** Dark Marsh is an action game about hunting enormous creatures in [MARSH]. Each hunt is a self-contained story: read the swamp, find the beast, turn the ground against it, and finish it before the marsh finishes you. What you take from the kill becomes the gear and the knowledge that make the next, larger hunt possible.
 
-**Central conflict:** Dwemer Centurions are climbing out of the marsh floor. Their digging wakes the Drowned King, a colossal tree that Argonians once lived in. The King and the machines go to war, with the player and the locals caught between them. To save the marsh, the player must bring down both.
+**Central conflict:** [MACHINE-GIANTS] are climbing out of the marsh floor. Their digging wakes the Drowned King, a colossal tree that the [TREE-FOLK] once lived in. The King and the machines go to war, with the player and the locals caught between them. To save the marsh, the player must bring down both.
 
 ### Pillars
 
@@ -43,35 +46,44 @@ Early on, you win because you were clever and lucky. By the end, you win because
 - Hunts that fit in one sitting, linked by a hub settlement
 - Co-op considered later, because it affects beast behaviour and level scale from the ground up
 
-## 2. Setting: Black Marsh
+## 2. Setting: [MARSH]
 
-Black Marsh, also called Argonia, is the swampland province in the southeast of Tamriel. Morrowind lies to the north and Cyrodiil to the west. It is home to the Argonians and to the Hist, a race of sapient trees.
+[MARSH] is the swampland province in the southeast of [CONTINENT]. [ASH PROVINCE] lies to the north and [HEARTLAND] to the west. [SNOW PROVINCE] is further northwest and does not share a border with it. [MARSH] is home to the [TREE-FOLK] and to the [ELDER TREES], a race of sapient trees.
 
 ### Climate as a game system
 
-| Condition | In the lore | In play |
+| Condition | In the world | In play |
 |---|---|---|
 | Humidity | Constant; hut walls sweat | Fire and explosives are unreliable unless kept dry |
 | Fog | Thick and clinging, and can burn off later | Hides beasts and hunters equally; sound becomes the main sense |
 | Rain | Frequent bursts of foul yellow-brown rain, often with thunder | Washes away tracks and scent; makes lightning far more dangerous |
-| Black fog (**Original**) | Not from the lore; pours from the trees around the Drowned King | Ends sight and movement. It forms the boundary of the first arena and never burns off |
+| Black fog | Pours from the trees around the Drowned King | Ends sight and movement. It forms the boundary of the first arena and never burns off |
 | Flooding | Rivers seasonally rise by several feet | Reshapes hunting grounds: new routes open and dry ground vanishes |
 
 ### Hunting grounds (Proposed)
 
 | Region | Character | Role |
 |---|---|---|
-| **The Hollow** (placeholder) | Flooded clearing in the Blackwood fringe, ringed by black fog | First explorable arena |
-| **Blackwood fringe** | Swamp on the Cyrodiil side, with some firm ground | Opens once the black fog pulls back |
-| **Shadowfen** | Fog, green pools, old ruins | Tracking and ambush |
-| **Murkmire** | Southern wetland and mangrove coast | Deep water and boat hunts |
+| **The Hollow** (placeholder) | Flooded clearing in [BORDER SWAMP], ringed by black fog | First explorable arena |
+| **[BORDER SWAMP]** | Swamp on the [HEARTLAND] side, with some firm ground | Opens once the black fog pulls back |
+| **[FOG FEN]** | Fog, green pools, old ruins | Tracking and ambush |
+| **[SOUTH COAST]** | Southern wetland and mangrove coast | Deep water and boat hunts |
 | **The deep interior** | Few outsiders, no reliable maps | Late game |
 
 ### People
 
-- The **hub** is a stilt settlement run by an Argonian tribe. The name and customs are to be written.
-- Argonians are the experts here, not scenery. Their knowledge is what lets the player survive.
-- **Proposed protagonist:** a player-created hunter who arrives as an outsider in debt to the settlement. An Argonian lead is a strong alternative (see section 10).
+- The **hub** is a stilt settlement run by a [TREE-FOLK] tribe. The tribe's name and customs are to be written.
+- **[TREE-FOLK]** are the marsh's own people and its experts, not scenery. Their ancestors lived in the Drowned King, and their knowledge is what lets the player survive.
+- **[FOREST ELVES]** come from [FOREST PROVINCE], far to the west. They are woodland archers and trackers. **Proposed role:** rival hunters and trading partners who read trees well but not water.
+- **[DEEP SMITHS]** were underground engineers who vanished long ago. Only their machines remain.
+- **Proposed protagonist:** a player-created hunter who arrives as an outsider in debt to the settlement. A [TREE-FOLK] lead is a strong alternative (see section 10).
+
+### Faith and unseen powers
+
+- **The [PANTHEON]** is the accepted set of gods. Its shrines mark safe ground and the reach of [HEARTLAND].
+- **The [DARK POWERS]** are older beings who bargain with mortals and are not simply evil. Each rules one obsession.
+- **[LORD OF THE HUNT]** matters most here. **Proposed role:** it watches the player's hunts, and its favour always has a price.
+- **The [ELDER TREES]** are revered by the [TREE-FOLK]. Whether the Drowned King was ever one of them is disputed.
 
 ## 3. The hunt loop
 
@@ -110,7 +122,7 @@ The player's growth changes **how** they fight, not only how hard they hit.
 | **2. Trapper** | First crafted gear, basic journal | Planned ambushes that go wrong halfway | Tracking, traps, part breaks |
 | **3. Hunter** | Specialised kit, trusted by the settlement | Long duels across several areas | Climbing, weather, beasts that adapt |
 | **4. Beast-breaker** | Known by name; gear made from legends | Whole regions become the battlefield | Multi-stage hunts with allies and boats |
-| **5. The last hunt** | Everything learned, nothing left to borrow | The Drowned King and the Dwemer foundry, brought down in one campaign | Combines every system |
+| **5. The last hunt** | Everything learned, nothing left to borrow | The Drowned King and the [DEEP SMITHS] foundry, brought down in one campaign | Combines every system |
 
 ### Difficulty curve rules
 
@@ -122,27 +134,29 @@ The player's growth changes **how** they fight, not only how hard they hit.
 ### Sample arc
 
 - **First fight:** a crocodile in waist-deep water, before sunrise. You have a broken spear and a rope. The way to win is to get out of the water.
-- **First sight of the King:** it wakes at sunrise and tears into the Centurions. You can only survive it.
-- **Midpoint:** a wamasu in a thunderstorm. The rain that hides you also carries its lightning.
+- **First sight of the King:** it wakes at sunrise and tears into the [MACHINE-GIANTS]. You can only survive it.
+- **Midpoint:** a [STORM REPTILE] in a thunderstorm. The rain that hides you also carries its lightning.
 - **Climax:** the Drowned King returns with the seasonal flood. The hunting grounds you know are underwater, and this time you are there to finish it.
 
 ## 6. Beast roster
 
-Creatures marked **Lore** exist in Elder Scrolls sources. Their fight designs are ours. Creatures marked **Original** are invented for this game.
+Creatures marked **Analogue** fill a role inspired by Elder Scrolls wildlife and need a new name and look. **Real animal** and **Original** entries need no rename.
 
 | Act | Beast | Source | Hunt hook |
 |---|---|---|---|
-| 1 | **Rormasu** (crocodile) | Lore | The quarry of the opening hunt. Owns the water; must be drawn onto land |
-| 1 onwards | **Dwemer Centurion** | Lore (its presence here is ours) | Steam-driven giant rising from the marsh floor; mud and water choke its vents |
-| 1 | **Giant snake** of Shadowfen | Lore | Constricts, so struggling at the wrong time is fatal |
-| 2 | **Haj mota** | Lore | Heavily built and hard to hurt head-on; needs traps |
-| 2 | **Hackwing** | Lore | Giant saw-beaked bird that goes for easy prey; you are the bait |
-| 3 | **Wamasu** | Lore | Lightning-spitting reptile; standing in water is deadly |
-| 3 | **Miregaunt** | Lore | Behemoth of woven roots; looks like part of the forest until it moves |
-| 4 | **Swamp leviathan** | Lore | Massive tusked reptile; hunted by boat across a flooded region |
-| 4 | **Geels-ha butcher eel** | Lore (folklore) | Said to swallow haj mota whole; nobody agrees that it exists |
-| 4 | **Marsh Giant** | Lore | Vital to the ecosystem; the best outcome may be not killing it |
+| 1 | **Giant crocodile** | Real animal | The quarry of the opening hunt. Owns the water; must be drawn onto land |
+| 1 onwards | **[MACHINE-GIANTS]** | Analogue | Steam-driven giants rising from the marsh floor; mud and water choke their vents |
+| 1 | **Giant snake** of [FOG FEN] | Real animal | Constricts, so struggling at the wrong time is fatal |
+| 2 | **[ARMOURED BRUTE]** | Analogue | Heavily built and hard to hurt head-on; needs traps |
+| 2 | **[SAW-BEAK]** | Analogue | Giant bird that goes for easy prey; you are the bait |
+| 3 | **[STORM REPTILE]** | Analogue | Lightning-spitting reptile; standing in water is deadly |
+| 3 | **[ROOT BEHEMOTH]** | Analogue | Walking mass of woven roots; looks like part of the forest until it moves |
+| 4 | **[TUSKED GIANT]** | Analogue | Massive tusked reptile; hunted by boat across a flooded region |
+| 4 | **[LEGEND EEL]** | Analogue | Said to swallow an [ARMOURED BRUTE] whole; nobody agrees that it exists |
+| 4 | **[MARSH WARDEN]** | Analogue | Vital to the ecosystem; the best outcome may be not killing it |
 | 1 and 5 | **The Drowned King** | Original | Awoken tree-beast; survived in Act 1, brought down in Act 5 (see section 7) |
+
+[ROOT BEHEMOTH] must look clearly different from the Drowned King, since both are living wood.
 
 Use [the beast template](beasts/_template.md) for each full design.
 
@@ -154,15 +168,15 @@ The Drowned King is the face of the game. The player meets it in the first arena
 
 ### What it is
 
-It was a tree so large that Argonians lived in it for generations, with homes in its branches and shrines among its roots. It slept, the marsh rose around it, and its people eventually left. Outsiders took it for a wooded hill.
+It was a tree so large that the [TREE-FOLK] lived in it for generations, with homes in its branches and shrines among its roots. It slept, the marsh rose around it, and its people eventually left. Outsiders took it for a wooded hill.
 
 Now it is awake: a walking mass of trunk and root with a forest on its back. Rope bridges, broken huts and bone charms still hang from it. These remains are climbing routes in a fight, and they tell the story of who lived there.
 
 ### Why it wakes
 
-A sealed Dwemer foundry lies beneath the marsh. Its Centurions have started climbing out through the marsh floor, wrecking boats and stilt homes and terrorizing the locals. Their digging cuts into the King's roots until it wakes.
+A sealed [DEEP SMITHS] foundry lies beneath the marsh. Its [MACHINE-GIANTS] have started climbing out through the marsh floor, wrecking boats and stilt homes and terrorizing the locals. Their digging cuts into the King's roots until it wakes.
 
-The King attacks the Centurions first. It is defending itself, not the people, and it crushes whatever is in the way.
+The King attacks the [MACHINE-GIANTS] first. It is defending itself, not the people, and it crushes whatever is in the way.
 
 ### The black fog
 
@@ -181,39 +195,39 @@ The fog edge must read clearly even in the dark: dead reeds, no insects, and sou
 
 | Beat | Light | What happens | What the player learns |
 |---|---|---|---|
-| 1. Setting out | Pale darkness; shapes only | A hunting expedition enters the Hollow after a rormasu | Moving, listening, water depth |
+| 1. Setting out | Pale darkness; shapes only | A hunting expedition enters the Hollow after a giant crocodile | Moving, listening, water depth |
 | 2. The edge | Pale darkness | Tracks lead into a wall of black fog, and the hunter is turned back | The fog is a hard limit |
-| 3. The first kill | First grey light | The rormasu fight, with a broken spear and a rope | Change the ground to win |
-| 4. The marsh floor moves | Grey, colours returning | Centurions rise from the mud and attack a nearby stilt camp | Hide, lure, use mud against steam |
+| 3. The first kill | First grey light | The crocodile fight, with a broken spear and a rope | Change the ground to win |
+| 4. The marsh floor moves | Grey, colours returning | [MACHINE-GIANTS] rise from the mud and attack a nearby stilt camp | Hide, lure, use mud against steam |
 | 5. The hill opens its eye | Sunrise | The digging wakes the King, and the far side of the Hollow stands up | Scale |
-| 6. Two giants | Full light inside a black ring | King and Centurions fight while the player escapes between them | Survival counts as victory |
+| 6. Two giants | Full light inside a black ring | King and [MACHINE-GIANTS] fight while the player escapes between them | Survival counts as victory |
 | 7. The way out | Morning | The King moves on, the fog pulls back and the marsh opens up | The wider game begins |
 
 The light follows the player's progress, not a clock, so slow players do not miss the sunrise.
 
 ### The three-way fight
 
-- King and Centurions target each other first, and the player when provoked or too close.
-- The player can steer the fight: lure Centurions into the roots, or draw the King's blows onto the machines.
-- Centurions break the King's bark and expose weak points. The King tears open Centurion armour.
+- King and [MACHINE-GIANTS] target each other first, and the player when provoked or too close.
+- The player can steer the fight: lure [MACHINE-GIANTS] into the roots, or draw the King's blows onto the machines.
+- [MACHINE-GIANTS] break the King's bark and expose weak points. The King tears open the machines' armour.
 - Helping one side too much makes the survivor harder to face.
 
 ### Bringing down both
 
 The player's goal is to survive first, then end both threats.
 
-1. **Weaken the machines.** Across Acts 2 to 4, find foundry entrances and shut down parts of it. Each shutdown means fewer Centurions in the final hunt.
-2. **Learn the King.** Argonian accounts and the ruins on its back reveal its routes, weak points and habits.
-3. **The last hunt.** Climb through the old settlement during the flood, while Centurions attack from below. Break the root limbs, clear the fog vents, then reach the heartwood.
+1. **Weaken the machines.** Across Acts 2 to 4, find foundry entrances and shut down parts of it. Each shutdown means fewer [MACHINE-GIANTS] in the final hunt.
+2. **Learn the King.** [TREE-FOLK] accounts and the ruins on its back reveal its routes, weak points and habits.
+3. **The last hunt.** Climb through the old settlement during the flood, while [MACHINE-GIANTS] attack from below. Break the root limbs, clear the fog vents, then reach the heartwood.
 4. **End the foundry.** Use the King's fall to break open the foundry and stop the machines for good.
 
-**Cost:** the King was a home. Argonian characters should disagree about whether it should die, and its death should visibly change the marsh.
+**Cost:** the King was a home. [TREE-FOLK] characters should disagree about whether it should die, and its death should visibly change the marsh.
 
-### Lore position
+### World position
 
-- **The King is original.** It is not described as a Hist, because killing a Hist would mean something very different to Argonians. See section 10.
-- **The living Dwemer are gone.** They vanished in 1E 700. "The Dwemer" here means their machines, still running.
-- **No Dwemer ruins are known in Black Marsh.** One in-world scholar, Thelwe Ghelein, suggests undiscovered sites could exist there. The foundry builds on that idea.
+- **The King is original** and keeps its name. It is not described as one of the [ELDER TREES], because killing one would mean something very different to the [TREE-FOLK]. See section 10.
+- **The living [DEEP SMITHS] are gone.** Only their machines remain, still running.
+- **Nobody knew they had built here.** The foundry is a discovery that rewrites the marsh's history.
 
 ## 8. Working title treatment
 
@@ -230,21 +244,21 @@ The player's goal is to survive first, then end both threats.
   - *Hunt what the marsh keeps.*
   - *Nothing here is small.*
 
-The title is close to "Black Marsh" and has not been checked for trademark or store-name conflicts.
+"Dark Marsh" is the title of the game. The province gets its own name, [MARSH]. The title has not been checked for trademark or store-name conflicts.
 
 ## 9. Art and audio direction
 
 **Look:** dense silhouettes, hanging moss and wide-rooted trees, with one strong light source per scene. Three palettes come from the reference images shared so far:
 
-- **Amber dusk** for settlements, Hist groves and safety
+- **Amber dusk** for settlements, [ELDER TREES] groves and safety
 - **Pale green fog** for tracking and uncertainty
 - **Violet bioluminescence** for the deep interior and late game
 
-The opening adds a fourth: **pre-sunrise blue-grey**, warming slowly to dawn while the black fog stays black. Brass and white steam belong only to the Centurions, so they always look foreign to the marsh.
+The opening adds a fourth: **pre-sunrise blue-grey**, warming slowly to dawn while the black fog stays black. Brass and white steam belong only to the [MACHINE-GIANTS], so they always look foreign to the marsh.
 
 **Scale cues:** birds lifting off a beast's back, trees moving before the beast appears, water levels changing as it enters.
 
-**Audio:** the swamp is loud by default. Silence is the warning. Centurions break it with grinding metal and steam; the King's sound is slow, deep creaking wood. Every beast has a sound you learn before you see it.
+**Audio:** the swamp is loud by default. Silence is the warning. [MACHINE-GIANTS] break it with grinding metal and steam; the King's sound is slow, deep creaking wood. Every beast has a sound you learn before you see it.
 
 The reference images are not stored in this project, because their artists and usage rights have not been confirmed.
 
@@ -252,38 +266,160 @@ The reference images are not stored in this project, because their artists and u
 
 ### Risks
 
-- **Rights:** Black Marsh, Argonians, the Hist and several of these creatures belong to The Elder Scrolls. A commercial release would need permission from the rights holder. A non-commercial fan project still depends on their policy. The fallback is an original swamp world, which the pillars and systems already support.
+- **Too close to the source:** new names are necessary but may not be enough. Matching the same peoples, gods and creatures one for one can still look derivative. Each slot also needs its own look, history and twist. Get legal advice before a commercial release.
+- **Machine design:** the current art shows brass, steam-venting giants. Their look needs its own identity as well as a new name.
 - **Cost of giant beasts:** climbing, part breaks and terrain damage are expensive for each creature. A smaller roster with deeper fights is the safer choice.
 - **Camera:** huge enemies at close range, in fog and under trees, are a known hard problem. Test this first.
 
 ### Questions to settle
 
-1. Is this an Elder Scrolls fan project, or an original world inspired by it?
+1. **Settled:** this is an original world inspired by Skyrim's, not a fan project. Names are pending in Appendix A.
 2. Which engine? **Proposed:** Godot for a quick prototype, or Unreal if high-end visuals lead.
-3. Outsider or Argonian protagonist?
+3. Outsider or [TREE-FOLK] protagonist?
 4. Single-player only, or co-op?
 5. How far should the cost of hunting go: atmosphere, or branching consequences?
 6. Does the King fall only in Act 5? **Proposed:** yes. It wakes and is survived in the opening, which keeps the climb from scrappy to climactic.
-7. Is the King a Hist, a corrupted Hist or something else? **Proposed:** something else, with characters unsure.
+7. Is the King one of the [ELDER TREES], a corrupted one or something else? **Proposed:** something else, with characters unsure.
 
 ## 11. First playable
 
-One sequence that proves the idea: **the opening of the Hollow, up to the first Centurion** (beats 1 to 4 in section 7).
+One sequence that proves the idea: **the opening of the Hollow, up to the first of the [MACHINE-GIANTS]** (beats 1 to 4 in section 7).
 
 - One small flooded arena with ankle, waist and swimming depths
 - A black fog boundary that players understand without being told
 - Light that moves from pale darkness to grey as the player progresses
-- The rormasu fight, with one weapon, one rope trap and one breakable body part
-- One Centurion that can be lured into mud
+- The crocodile fight, with one weapon, one rope trap and one breakable body part
+- One of the [MACHINE-GIANTS], which can be lured into mud
 
 **It succeeds if** new players lose in the water, work out why, and win by changing the ground they fight on. They should also turn back at the fog without calling it an invisible wall.
 
-**Next test:** a grey-box Drowned King fighting two Centurions, to prove scale, camera and the three-way fight.
+**Next test:** a grey-box Drowned King fighting two [MACHINE-GIANTS], to prove scale, camera and the three-way fight.
 
-## Lore sources
+## Appendix A: Rename register
+
+The original Elder Scrolls names for places, peoples, gods, factions and creatures appear only in this appendix. **PENDING** means the slot is waiting for the project owner to supply the name.
+
+There are 70 slots: 24 are already used in the design, and 46 are held in reserve for the wider world.
+
+**How to fill a slot:**
+
+1. The owner supplies a name.
+2. Replace **PENDING** with that name here.
+3. Replace the bracketed slot everywhere it appears in this document.
+4. Add one line on what makes the new version different from its inspiration.
+
+"Dark Marsh", "the Drowned King" and "the Hollow" are the project's own names and do not need slots. Slot labels are descriptions, not suggested names.
+
+### Places
+
+| Slot | Stands in for | Role to keep | Sits in | New name |
+|---|---|---|---|---|
+| [MARSH] | Black Marsh (Argonia) | Southeastern swamp province where the game is set | Sections 1, 2, 8 | **PENDING** |
+| [CONTINENT] | Tamriel | The whole known land | Section 2 | **PENDING** |
+| [SNOW PROVINCE] | Skyrim | Cold northern mountains | Section 2 | **PENDING** |
+| [ASH PROVINCE] | Morrowind | Volcanic land north of the marsh | Section 2 | **PENDING** |
+| [HEARTLAND] | Cyrodiil | Imperial centre, west of the marsh | Section 2 | **PENDING** |
+| [FOREST PROVINCE] | Valenwood | Great forest in the southwest | Section 2 | **PENDING** |
+| [HIGHLAND PROVINCE] | High Rock | Northwestern kingdoms | Reserve | **PENDING** |
+| [DESERT PROVINCE] | Hammerfell | Western deserts | Reserve | **PENDING** |
+| [CAT PROVINCE] | Elsweyr | Southern dry plains and jungle | Reserve | **PENDING** |
+| [ISLE PROVINCE] | Summerset Isles | Southwestern island realm | Reserve | **PENDING** |
+| [BORDER SWAMP] | Blackwood | Swamp on the western border | Section 2 | **PENDING** |
+| [FOG FEN] | Shadowfen | Northern fog and ruins | Sections 2, 6 | **PENDING** |
+| [SOUTH COAST] | Murkmire | Southern wetland coast | Section 2 | **PENDING** |
+
+### Peoples
+
+| Slot | Stands in for | Role to keep | Sits in | New name |
+|---|---|---|---|---|
+| [TREE-FOLK] | Argonians | The marsh's people, who once lived in the Drowned King | Sections 1, 2, 7, 10 | **PENDING** |
+| [FOREST ELVES] | Bosmer (wood elves) | Forest-dwelling archers and trackers | Section 2 | **PENDING** |
+| [DEEP SMITHS] | Dwemer | Vanished underground engineers | Sections 2, 5, 7 | **PENDING** |
+| [NORTH-FOLK] | Nords | Hardy people of the snow | Reserve | **PENDING** |
+| [EMPIRE-FOLK] | Imperials | Diplomats, soldiers and traders | Reserve | **PENDING** |
+| [ASH ELVES] | Dunmer | Elves of the volcanic land | Reserve | **PENDING** |
+| [HIGH ELVES] | Altmer | Proud island elves and mages | Reserve | **PENDING** |
+| [HIGHLAND-FOLK] | Bretons | People of mixed descent, gifted in magic | Reserve | **PENDING** |
+| [DESERT-FOLK] | Redguards | Sailors and sword masters | Reserve | **PENDING** |
+| [CAT-FOLK] | Khajiit | Feline travellers and traders | Reserve | **PENDING** |
+| [STRONGHOLD-FOLK] | Orsimer (Orcs) | Outcast smiths and warriors | Reserve | **PENDING** |
+
+### Faiths and powers
+
+| Slot | Stands in for | Role to keep | Sits in | New name |
+|---|---|---|---|---|
+| [ELDER TREES] | The Hist | Sapient trees revered in the marsh | Sections 2, 7, 9, 10 | **PENDING** |
+| [PANTHEON] | The Divines | Accepted gods, as a group | Section 2 | **PENDING** |
+| [DARK POWERS] | Daedra and the Daedric Princes | Otherworldly beings, as a group | Section 2 | **PENDING** |
+
+### Gods of the [PANTHEON]
+
+| Slot | Stands in for | Role to keep | Sits in | New name |
+|---|---|---|---|---|
+| [GOD OF TIME] | Akatosh | Time and endurance; chief god | Reserve | **PENDING** |
+| [GOD OF LIFE AND DEATH] | Arkay | Birth, burial and the cycle of life | Reserve | **PENDING** |
+| [GOD OF BEAUTY] | Dibella | Beauty and art | Reserve | **PENDING** |
+| [GOD OF WISDOM] | Julianos | Learning and logic | Reserve | **PENDING** |
+| [GOD OF SKY] | Kynareth | Air, weather and nature | Reserve | **PENDING** |
+| [GOD OF LOVE] | Mara | Love and compassion | Reserve | **PENDING** |
+| [GOD OF MERCY] | Stendarr | Mercy and justice | Reserve | **PENDING** |
+| [GOD OF WORK] | Zenithar | Work and trade | Reserve | **PENDING** |
+| [RISEN GOD] | Talos | A mortal ruler who became a god | Reserve | **PENDING** |
+
+### Rulers among the [DARK POWERS]
+
+| Slot | Stands in for | Role to keep | Sits in | New name |
+|---|---|---|---|---|
+| [LORD OF THE HUNT] | Hircine | The hunt and the hunted | Section 2 | **PENDING** |
+| [DAWN AND DUSK] | Azura | Twilight and prophecy | Reserve | **PENDING** |
+| [LORD OF PLOTS] | Boethiah | Betrayal and overthrow | Reserve | **PENDING** |
+| [BARGAINER] | Clavicus Vile | Wishes and deals | Reserve | **PENDING** |
+| [KEEPER OF SECRETS] | Hermaeus Mora | Forbidden knowledge and fate | Reserve | **PENDING** |
+| [LORD OF ORDER] | Jyggalag | Perfect order | Reserve | **PENDING** |
+| [LORD OF OUTCASTS] | Malacath | The rejected and sworn oaths | Reserve | **PENDING** |
+| [DESTROYER] | Mehrunes Dagon | Destruction and upheaval | Reserve | **PENDING** |
+| [WEB-WEAVER] | Mephala | Lies, secrets and murder | Reserve | **PENDING** |
+| [LADY OF LIGHT] | Meridia | Light and living energy | Reserve | **PENDING** |
+| [DOMINATOR] | Molag Bal | Enslavement and domination | Reserve | **PENDING** |
+| [LADY OF DECAY] | Namira | Decay and ancient darkness | Reserve | **PENDING** |
+| [LADY OF NIGHT] | Nocturnal | Night, shadow and luck | Reserve | **PENDING** |
+| [LORD OF PLAGUE] | Peryite | Disease and duty | Reserve | **PENDING** |
+| [LORD OF REVELS] | Sanguine | Indulgence | Reserve | **PENDING** |
+| [LORD OF MADNESS] | Sheogorath | Madness and creativity | Reserve | **PENDING** |
+| [LADY OF NIGHTMARES] | Vaermina | Dreams and nightmares | Reserve | **PENDING** |
+
+### Factions
+
+| Slot | Stands in for | Role to keep | Sits in | New name |
+|---|---|---|---|---|
+| [WARRIOR HALL] | The Companions | Honourable fighters for hire | Reserve | **PENDING** |
+| [MAGE COLLEGE] | College of Winterhold | Scholars of magic | Reserve | **PENDING** |
+| [THIEVES' RING] | Thieves Guild | Organised theft | Reserve | **PENDING** |
+| [ASSASSIN CULT] | Dark Brotherhood | Contract killers with a dark faith | Reserve | **PENDING** |
+| [EMPIRE'S ARMY] | Imperial Legion | Soldiers of the heartland | Reserve | **PENDING** |
+| [NORTHERN REBELS] | Stormcloaks | Independence movement | Reserve | **PENDING** |
+| [ELF SUPREMACISTS] | The Thalmor | Authoritarian elven rulers | Reserve | **PENDING** |
+| [ROYAL AGENTS] | The Blades | Secret protectors of rulers | Reserve | **PENDING** |
+| [MARSH NATIONALISTS] | An-Xileel | Marsh independence movement | Reserve | **PENDING** |
+
+### Creatures and machines
+
+| Slot | Stands in for | Role to keep | Sits in | New name |
+|---|---|---|---|---|
+| [MACHINE-GIANTS] | Dwemer Centurions | Steam-driven giants under the marsh | Sections 1, 5, 6, 7, 9, 11 | **PENDING** |
+| [STORM REPTILE] | Wamasu | Lightning-spitting reptile | Sections 5, 6 | **PENDING** |
+| [ARMOURED BRUTE] | Haj mota | Heavy armoured beast | Section 6 | **PENDING** |
+| [SAW-BEAK] | Hackwing | Giant predatory bird | Section 6 | **PENDING** |
+| [ROOT BEHEMOTH] | Miregaunt | Walking mass of roots | Section 6 | **PENDING** |
+| [TUSKED GIANT] | Swamp leviathan | Huge tusked reptile | Section 6 | **PENDING** |
+| [LEGEND EEL] | Geels-ha butcher eel | River monster of folklore | Section 6 | **PENDING** |
+| [MARSH WARDEN] | Marsh Giant | Guardian of the marsh ecosystem | Section 6 | **PENDING** |
+
+### Reference only
+
+These pages describe the source material. Remove this list and the "Stands in for" column before any public release.
 
 - [UESP: Black Marsh](https://en.uesp.net/wiki/Lore:Black_Marsh)
+- [UESP: Dwemer Ruins](https://en.uesp.net/wiki/Lore:Dwemer_Ruins)
 - [The Imperial Library: Kyne's Challenge, Black Marsh](https://www.imperial-library.info/content/black-marsh-0)
 - [The Imperial Library: The Improved Emperor's Guide to Tamriel, Black Marsh](https://www.imperial-library.info/content/black-marsh)
-- [UESP: Dwemer Ruins](https://en.uesp.net/wiki/Lore:Dwemer_Ruins)
-- [UESP: Dwemer Inquiries](https://en.uesp.net/wiki/Lore:Dwemer_Inquiries), by Thelwe Ghelein

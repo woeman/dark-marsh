@@ -2,11 +2,12 @@
 
 ![Dark Marsh working title treatment](assets/branding/title-treatment.svg)
 
-A game about hunting enormous beasts in Black Marsh, the swampland province of The Elder Scrolls.
+A game about hunting enormous beasts in a vast, drowned marshland. It is set in an original world inspired by the structure and feel of Skyrim's.
 
 **Status:** early design. There is no playable build yet, and the engine has not been chosen. Design, writing and art contributions are the most useful right now.
 
 - [Game design document](docs/design/game-design-document.md)
+- [Rename register](docs/design/game-design-document.md#appendix-a-rename-register): names still waiting for the project owner
 - [Beast design template](docs/design/beasts/_template.md)
 - [Licence](LICENSE)
 
@@ -51,7 +52,7 @@ The first runnable piece will be the [first playable](docs/design/game-design-do
 - **Design a beast:** copy the template and fill it in.
 
 ```bash
-cp docs/design/beasts/_template.md docs/design/beasts/wamasu.md
+cp docs/design/beasts/_template.md docs/design/beasts/giant-crocodile.md
 ```
 
 - **Settle an open question:** propose an answer in section 10 of the design document.
@@ -64,21 +65,21 @@ cp docs/design/beasts/_template.md docs/design/beasts/wamasu.md
 ```bash
 git switch main
 git pull
-git switch -c wamasu-design
+git switch -c crocodile-design
 ```
 
 2. Make one focused change. If it alters how the game works, update the design document too.
 3. Commit with a message that says what changed:
 
 ```bash
-git add docs/design/beasts/wamasu.md
-git commit -m "Add wamasu beast design"
+git add docs/design/beasts/giant-crocodile.md
+git commit -m "Add giant crocodile beast design"
 ```
 
 4. Push your branch:
 
 ```bash
-git push -u origin wamasu-design
+git push -u origin crocodile-design
 ```
 
 5. Open a pull request into `main`. Say what changed and why, and include images for visual work.
@@ -117,4 +118,4 @@ The code folders are empty for now. They are grouped by game system so they can 
 
 Original work in this repository is available under the [MIT License](LICENSE).
 
-The licence does not cover The Elder Scrolls. Black Marsh, Argonians, the Hist and related names and creatures belong to their rights holder. This is an unofficial project and is not endorsed by them.
+Names in square brackets in the design document are placeholders for original names. The rename register mentions names from The Elder Scrolls for reference only. Those belong to their rights holder, are not covered by this licence, and will be removed before release. This project is not affiliated with or endorsed by them.

@@ -1,7 +1,7 @@
 # Beast name
 
 - **Act:**
-- **Source:** Lore (with link) or Original
+- **Source:** Analogue (with its rename slot), Real animal or Original
 - **Hunting ground:**
 - **Size compared with the hunter:**
 
