@@ -37,13 +37,14 @@ Start with the [game design document](docs/design/game-design-document.md). Thes
 
 1. [Core concept](docs/design/game-design-document.md#1-core-concept), including the design pillars
 2. [Progression](docs/design/game-design-document.md#5-progression-from-scrappy-to-climactic)
-3. [Risks and open questions](docs/design/game-design-document.md#9-risks-and-open-questions)
+3. [The Drowned King](docs/design/game-design-document.md#7-signature-beast-the-drowned-king), the signature beast and the opening arena
+4. [Risks and open questions](docs/design/game-design-document.md#10-risks-and-open-questions)
 
 ### 4. Run it locally
 
 There is nothing to run or build yet, and no dependencies to install. Open the Markdown files in your editor and the title art in your browser.
 
-The first runnable piece will be the [first playable](docs/design/game-design-document.md#10-first-playable), and its run steps will go here.
+The first runnable piece will be the [first playable](docs/design/game-design-document.md#11-first-playable), and its run steps will go here.
 
 ### 5. Pick something to work on
 
@@ -53,7 +54,7 @@ The first runnable piece will be the [first playable](docs/design/game-design-do
 cp docs/design/beasts/_template.md docs/design/beasts/wamasu.md
 ```
 
-- **Settle an open question:** propose an answer in section 9 of the design document.
+- **Settle an open question:** propose an answer in section 10 of the design document.
 - **Add art or audio:** see the asset rules below.
 
 ## Submitting changes
