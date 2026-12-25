@@ -19,8 +19,8 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 |---|---|
 | WASD or left stick | Move |
 | Mouse, IJKL or right stick | Look: J and L turn, I looks up, K looks down |
-| Shift, left shoulder button or left stick press | Run |
-| C or right stick press | Sneak on or off. Running stands you up |
+| Shift, left shoulder button or left stick press | Run, or sprint stroke in deep water |
+| C or right stick press | Sneak on or off, or dive and surface in deep water. Running stands you up |
 | Hold Space, left mouse or right trigger | Draw the bow. Let go to shoot |
 | Q, right mouse or B | Lower the bow without shooting |
 | N | Skip to the next beat |
@@ -45,8 +45,22 @@ Every creature has a light, and **the light is exactly what it can see**. Outsid
 - If the bar fills, the light turns red and the creature comes for you. Stay out of sight for 3 seconds and it gives up.
 - Trees and the hut block the light. Crouch in reeds and nothing can see you at all.
 - Small machines will not follow you into deep water.
+- A sprint stroke is as loud as running and as easy to spot as standing. Nothing can see you during a dive.
 - Running close to a machine makes it look at you. An arrow that lands nearby makes it look at the arrow.
 - Hits heal about 10 seconds after you lose them.
+
+## Swimming
+
+| | Speed | Lasts | Seen and heard |
+|---|---|---|---|
+| Swim | 1.8 m/s | As long as you like | Low in the water, and quiet |
+| Sprint stroke | 3 m/s | 6 seconds | Splashes: heard within 7 m, and noticed twice as fast |
+| Dive | 2.2 m/s | 10 seconds | Unseen, so anything hunting you gives up after 3 seconds |
+
+- Both use the same breath, shown as a thin bar while it is not full. It comes back in 4 seconds at the surface.
+- Run out and you slow down, or come up with a gasp that can be heard. You cannot drown.
+- Wading never drops below swimming speed unless you sneak, and running through chest-deep water is 2.6 m/s or more.
+- A dive needs water 1.8 m deep. Bubbles and the glow of the lantern show where you are.
 
 ## The machines
 
@@ -80,6 +94,8 @@ Break all three and it falls without the King. Arrows that miss or bounce off ca
 Checked without Unity: every script compiles against the 6000.7.1f1 engine and HDRP 17.7 (with Core, World, Models and Actors verified HDRP-free), and scripted hunters play the story logic from start to finish — sneaking unseen, shooting all three weak points with the bow, and running through with neither. The giant, crawler, warden and hunter were exported in their poses and rendered in Blender Cycles with their generated 512/256 procedural textures (front lineup, back, side, mask closed, mask open, chest close-up, bell raised/down, broken, small machines, and the Hollow at dawn).
 
 Not checked in Unity: live Editor Play mode frame rate, HDRP lamps, volumetric fog and stained-glass bloom, audio playback (including the cracked bell toll), and Unity Console output. The hunter has about 140,300 triangles, the giant 113,600 (44 parts), each warden 30,800 (22 parts) and each crawler 22,300 (28 parts).
+
+The swimming was checked the same way: its speeds, breath and dives were run by a scripted swimmer on the real marsh floor, and its poses were rendered outside Unity. How the diver's bubbles, glow and muffled sound come across in HDRP has not been seen in the Editor.
 
 To repeat the compile check:
 

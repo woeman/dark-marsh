@@ -103,7 +103,7 @@ Failing a hunt keeps the knowledge you gained. The beast remembers too, and keep
 - **Climbing and clinging:** large beasts have routes across their bodies. Holding on costs stamina, and the beast tries to shake you off or dive.
 - **Breaking parts:** damage is local. Break a tusk, tear a fin or ground a wing, and that attack is gone.
 - **Terrain as a weapon:** drop trees, lure a beast into sucking mud, break a dam, lead lightning into water.
-- **Water depth matters:** ankle, waist and swimming depth each change movement, noise and available weapons.
+- **Water depth matters:** ankle, waist and swimming depth each change movement, noise and available weapons. Deep water is a choice between speed and stealth: a loud sprint stroke or an unseen dive, on one shared breath.
 - **Gaze and sneaking:** a creature's light shows exactly where it is looking. Outside the light it cannot see you. Inside it you have a few seconds to step out, longer if you are crouched. Trees block it, reeds hide anyone crouching in them, and a stray arrow makes it look the wrong way.
 - **The field journal:** observations fill in sketches of each beast. Confirmed weaknesses are recorded; guesses are marked as guesses.
 
