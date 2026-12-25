@@ -42,6 +42,7 @@ static class Swimmers
             Time += Dt;
             Motion.Held = Beast.Grip;
             Motion.Tick(Dt, Time, wish, run, Story.Ring, bow.Aiming, Mathf.Atan2(bow.Launch.x, bow.Launch.z) * Mathf.Rad2Deg);
+            Motion.Position = Story.KeepOut(Motion.Position);
             Story.Tick(Dt, Motion.Presence);
             if (Beast.Lunged) Lunges++;
             if (Beast.Stuck) Aground++;

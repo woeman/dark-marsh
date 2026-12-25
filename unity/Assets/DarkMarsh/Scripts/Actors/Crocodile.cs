@@ -203,6 +203,19 @@ namespace DarkMarsh
             Pose.Stride += dt * (0.9f + Mathf.Min(speed, 5f) * 1.9f) * (Dead ? 0f : 1f);
         }
 
+        /// <summary>Keeps the hunter out of its trunk while that is at the surface. A diver passes under it, and the head can always reach.</summary>
+        public Vector3 KeepOut(Vector3 hunter)
+        {
+            const float radius = 0.95f;
+            if (Now == Mood.Hold || Now == Mood.Lunge || height < -0.6f || hunter.y < -MarshMap.SwimDepth - 0.4f) return hunter;
+            Vector3 way = Gaze.Forward(Yaw);
+            float along = Mathf.Clamp((hunter.x - Position.x) * way.x + (hunter.z - Position.z) * way.z, -2.2f, 1.4f);
+            Vector3 centre = Position + way * along;
+            float distance = Gaze.Flat(hunter, centre);
+            if (distance >= radius || distance < 0.001f) return hunter;
+            return new Vector3(centre.x + (hunter.x - centre.x) / distance * radius, hunter.y, centre.z + (hunter.z - centre.z) / distance * radius);
+        }
+
         void Turn(float to, float most) => Yaw = Mathf.MoveTowardsAngle(Yaw, to, most);
 
         /// <summary>Slides straight back the way it came, toward water that floats it.</summary>

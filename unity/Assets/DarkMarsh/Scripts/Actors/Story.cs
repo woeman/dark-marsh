@@ -581,7 +581,7 @@ namespace DarkMarsh
             foreach (Automaton automaton in Automatons) if (!automaton.Broken) hunter = Push(automaton.Position, automaton.Kind == AutomatonKind.Crawler ? 0.75f : 0.8f);
             if (!Mourner.Broken) hunter = Push(Mourner.Position, 0.9f);
             if (Machine.Rise > 0.3f && !MarshMap.OnDeck(hunter)) hunter = Push(MachinePosition, MachineBroken ? 3f : 2f);
-            return hunter;
+            return Crocodile.KeepOut(hunter);
         }
 
         /// <summary>Where a hunter who has fallen comes to: never further on than they had got.</summary>
