@@ -50,13 +50,17 @@ namespace DarkMarsh
                 case Slot.Feather: return L("feather", 0.17f, 0.17f, 0.18f, 0.3f, 0f, 0.8f);
                 case Slot.Fang: return L("leather", 0.62f, 0.53f, 0.36f, 0.45f, 0f, 0.4f);
                 case Slot.Furnace: return L("ember", 0.05f, 0.04f, 0.03f, 0.2f, 0f, 1f, 2f);
+                case Slot.Sprite: return L("flame", 0.05f, 0.04f, 0.03f, 0.1f);
                 default: return L("plain", 0.05f, 0.04f, 0.03f, 0.8f);
             }
         }
 
         /// <summary>Light given off, in screen terms. The furnace also uses its texture, so it looks like coals instead of a lamp.</summary>
         public static Color Glow(Slot slot) => slot == Slot.Eye ? new Color(5.5f, 2.1f, 0.25f) : slot == Slot.Furnace ? new Color(4.2f, 3.2f, 2.2f)
-            : slot == Slot.Lantern ? new Color(5f, 2.8f, 1f) : Color.black;
+            : slot == Slot.Sprite ? new Color(4.4f, 3.4f, 2.4f) : slot == Slot.Lantern ? new Color(5f, 2.8f, 1f) : Color.black;
+
+        /// <summary>The glow follows the texture instead of being even.</summary>
+        public static bool GlowTextured(Slot slot) => slot == Slot.Furnace || slot == Slot.Sprite;
 
         public static bool Cutout(Slot slot) => slot == Slot.Leaves || slot == Slot.HangingMoss || slot == Slot.Rot;
 
@@ -110,6 +114,12 @@ namespace DarkMarsh
                             tint = new Vector3(Mathf.Clamp01(heat * 1.7f + 0.05f), Mathf.Clamp01(heat * heat * 1.1f), Mathf.Clamp01(heat * heat * heat * 0.5f));
                             height = 1f - heat;
                             break;
+                        case "flame":
+                            // Tongues of fire running up the body, from deep orange to nearly white.
+                            float lick = Noise.Tiling(u * 7f, v * 3f + broad * 1.2f, 7, 15) * 0.65f + mid * 0.35f, hot = Mathf.Clamp01((lick - 0.3f) * 2.1f);
+                            tint = new Vector3(1f, Mathf.Lerp(0.3f, 0.86f, hot), Mathf.Lerp(0.03f, 0.42f, hot * hot));
+                            shade = Mathf.Lerp(0.5f, 1f, hot);
+                            break;
                         case "leather":
                             // Creased hide: narrow dark lines between soft cells.
                             float crease = Mathf.Abs(Noise.Tiling(u * 20f, v * 20f, 20, 8) - 0.5f) * 2f, across = Mathf.Abs(Noise.Tiling(u * 34f, v * 34f, 34, 9) - 0.5f) * 2f;
@@ -156,7 +166,7 @@ namespace DarkMarsh
                     heights[y * Size + x] = height;
                     pixels[y * Size + x] = new Color32(Byte(tint.x * shade), Byte(tint.y * shade), Byte(tint.z * shade), Byte(alpha));
                 }
-            bool bumpy = kind != "plain" && kind != "leaves" && kind != "strands";
+            bool bumpy = kind != "plain" && kind != "leaves" && kind != "flame" && kind != "strands";
             normals = bumpy ? Normals(heights) : null;
             return bumpy;
         }

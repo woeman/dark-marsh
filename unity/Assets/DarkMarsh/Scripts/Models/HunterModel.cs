@@ -522,6 +522,8 @@ namespace DarkMarsh
             public float Stride, Speed, Swim, Stagger, Time;
             /// <summary>How far the bow is up, how far the string is back, and how steeply the arrow points, in degrees above level.</summary>
             public float Aim, Draw, AimPitch;
+            /// <summary>0 upright, 1 low to the ground.</summary>
+            public float Crouch;
             public bool HasArrow;
             /// <summary>Arrows used up, so an untouched pose shows a full quiver.</summary>
             public int Spent;
@@ -543,6 +545,22 @@ namespace DarkMarsh
                 Skirts[i].Euler = new Vector3(Mathf.Min(0f, thigh * 0.8f) + breath * 0.5f, 0f, 0f);
             }
             SkirtBack.Euler = new Vector3(Mathf.Abs(swing) * 0.62f + breath * 0.5f, 0f, 0f);
+
+            if (pose.Crouch > 0f)
+            {
+                // Down on a bent front leg with the back knee trailing, chest low and eyes up.
+                float c = Mathf.SmoothStep(0f, 1f, pose.Crouch) * (1f - pose.Swim), step = Mathf.Sin(pose.Stride) * 17f * Mathf.Clamp01(pose.Speed);
+                Hips.Position += new Vector3(0f, -0.27f * c, 0f);
+                Torso.Euler += new Vector3(34f * c * (1f - pose.Aim * 0.7f), 0f, 0f);
+                Head.Euler += new Vector3(-30f * c * (1f - pose.Aim * 0.7f), 0f, 0f);
+                for (int i = 0; i < 2; i++)
+                {
+                    float s = i == 0 ? 1f : -1f, lead = i == 1 ? 1f : 0f;
+                    Thighs[i].Euler = Vector3.Lerp(Thighs[i].Euler, new Vector3(Mathf.Lerp(4f, -64f, lead) - step * s, 0f, s * 5f), c);
+                    Shins[i].Euler = Vector3.Lerp(Shins[i].Euler, new Vector3(Mathf.Lerp(63f, 67f, lead) + step * s * 0.5f, 0f, 0f), c);
+                    Skirts[i].Euler = Vector3.Lerp(Skirts[i].Euler, new Vector3(lead * -56f - step * s * 0.6f, 0f, 0f), c);
+                }
+            }
 
             Arms[0].Euler = new Vector3(swing * 0.8f - 4f - pose.Swim * (70f + Mathf.Sin(pose.Stride) * 40f), 0f, 11f);
             Forearms[0].Euler = new Vector3(-14f - gait * 34f, 0f, -4f);
