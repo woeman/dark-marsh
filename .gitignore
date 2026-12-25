@@ -47,3 +47,12 @@ Saved/
 *.blend2
 *.psd~
 *.kra~
+
+# Site preview
+_site/
+.jekyll-cache/
+.jekyll-metadata
+.sass-cache/
+.bundle/
+vendor/
+Gemfile.lock

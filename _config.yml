@@ -1,0 +1,12 @@
+title: Dark Marsh
+description: A game about hunting enormous beasts in a drowned marshland
+repository: woeman/dark-marsh
+baseurl: /dark-marsh
+theme: jekyll-theme-cayman
+include:
+  - _template.md
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - src

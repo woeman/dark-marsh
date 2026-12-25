@@ -9,6 +9,7 @@ A game about hunting enormous beasts in a vast, drowned marshland. It is set in 
 - [Game design document](docs/design/game-design-document.md)
 - [Rename register](docs/design/game-design-document.md#appendix-a-rename-register): names still waiting for the project owner
 - [Beast design template](docs/design/beasts/_template.md)
+- [Deployment instructions](docs/deployment.md)
 - [Licence](LICENSE)
 
 ## Getting started
@@ -23,10 +24,8 @@ No game engine is needed yet. The required engine and version will be listed her
 
 ### 2. Clone the project
 
-Copy the clone URL from the repository page, then run:
-
 ```bash
-git clone <repository-url> dark-marsh
+git clone https://github.com/woeman/dark-marsh.git
 cd dark-marsh
 ```
 
@@ -43,7 +42,7 @@ Start with the [game design document](docs/design/game-design-document.md). Thes
 
 ### 4. Run it locally
 
-There is nothing to run or build yet, and no dependencies to install. Open the Markdown files in your editor and the title art in your browser.
+There is no game to run yet. You can read the Markdown files in any editor, or preview the design document and art as a website by following the [local preview steps](docs/deployment.md#option-b-local-preview).
 
 The first runnable piece will be the [first playable](docs/design/game-design-document.md#11-first-playable), and its run steps will go here.
 
@@ -90,6 +89,7 @@ For a large change, such as choosing the engine or altering a design pillar, ope
 
 ```text
 docs/
+  deployment.md      Hosted and local preview steps
   design/            Game design document
     beasts/          One file per beast, copied from _template.md
 src/                 Game code

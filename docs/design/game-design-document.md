@@ -256,6 +256,20 @@ The player's goal is to survive first, then end both threats.
 
 The opening adds a fourth: **pre-sunrise blue-grey**, warming slowly to dawn while the black fog stays black. Brass and white steam belong only to the [MACHINE-GIANTS], so they always look foreign to the marsh.
 
+### Concept art
+
+**Establishing shot:** the marsh at dusk, with a stilt village dwarfed by the trees.
+
+![Flooded marsh at dusk with giant moss-hung trees and a small lantern-lit stilt village](../../assets/art/establishing-shot.jpg)
+
+**Hunter and [STORM REPTILE]:** the midpoint fight, where standing in the water is the danger.
+
+![Lone hunter with a harpoon facing a huge spined reptile crackling with lightning](../../assets/art/hunter-vs-storm-reptile.jpg)
+
+**The Drowned King:** the current design is in section 7. An [early reptilian version](../../assets/art/drowned-king-early.jpg) is kept for reference only.
+
+### Scale and sound
+
 **Scale cues:** birds lifting off a beast's back, trees moving before the beast appears, water levels changing as it enters.
 
 **Audio:** the swamp is loud by default. Silence is the warning. [MACHINE-GIANTS] break it with grinding metal and steam; the King's sound is slow, deep creaking wood. Every beast has a sound you learn before you see it.
