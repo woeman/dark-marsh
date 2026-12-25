@@ -32,8 +32,12 @@ namespace DarkMarsh
         public bool Asleep => Pose.Folded >= 1f && !unfolding;
 
         public bool Broken => Health <= 0f;
+        /// <summary>A blank sprite has already climbed back in once. The cage stays empty after that.</summary>
+        public bool Raised { get; private set; }
         public float SpriteSize => Kind == AutomatonKind.Crawler ? 0.42f : 0.64f;
         public Vector3 Root => new Vector3(Position.x, MarshMap.Height(Position.x, Position.z), Position.z);
+        /// <summary>The empty cage a blank sprite can climb into. Each machine can be raised only once.</summary>
+        public bool Hollow => Broken && !Raised;
 
         public Automaton(AutomatonKind kind, params Vector3[] route)
         {
@@ -170,6 +174,7 @@ namespace DarkMarsh
             }
             Pose.Look = Mathf.MoveTowards(Pose.Look, look, dt * 60f);
             Pose.StrideAmount = Mathf.MoveTowards(Pose.StrideAmount, speed > 0f ? 1f : 0f, dt * 4f);
+            if (Raised) speed *= 1.45f;
             Pose.Stride += dt * speed * (Kind == AutomatonKind.Crawler ? 3.2f : 2f);
             if (speed <= 0f) return;
             Vector3 step = Position + Gaze.Forward(Yaw) * speed * dt;
@@ -180,6 +185,20 @@ namespace DarkMarsh
         public void Calm()
         {
             strike = Pose.Strike = toll = Pose.Toll = summoned = 0f;
+            Gaze.Calm();
+        }
+
+        /// <summary>A blank sprite takes the empty cage. One arrow of health, and a faster walk.</summary>
+        public void Raise()
+        {
+            if (!Hollow) return;
+            Raised = true;
+            Health = 1f;
+            Broke = Pose.Empty = false;
+            Pose.Broken = 0f;
+            Pose.Folded = 0f;
+            unfolding = false;
+            Gaze.Open = true;
             Gaze.Calm();
         }
     }

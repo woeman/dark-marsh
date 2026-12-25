@@ -88,7 +88,11 @@ namespace DarkMarsh
         public SoulKind GiantSoul { get; private set; }
 
         readonly SoulKind[] smallSouls = new SoulKind[5];
+        readonly FreedSprites sprites;
         static int runs;
+
+        /// <summary>Hit bodies of hostile sprites still out. Archery reads these the same way as machines.</summary>
+        public List<HitBody> SpriteHits => sprites.Hits;
 
         /// <summary>A new run: a new seed, and so a new marsh.</summary>
         public Story() : this(FreshSeed()) { }
@@ -98,6 +102,7 @@ namespace DarkMarsh
         {
             Seed = seed;
             Deal(seed);
+            sprites = new FreedSprites(this);
         }
 
         static int FreshSeed()
@@ -286,7 +291,7 @@ namespace DarkMarsh
                 }
                 if (!automaton.Broke) continue;
                 automaton.Broke = false;
-                Escapes.Add(new Escape { From = automaton.Root + Vector3.up * (automaton.Kind == AutomatonKind.Crawler ? 0.7f : 1.9f), Size = automaton.SpriteSize });
+                LetOut(Array.IndexOf(Automatons, automaton), automaton.Root + Vector3.up * (automaton.Kind == AutomatonKind.Crawler ? 0.7f : 1.9f), automaton.SpriteSize, SoulOf(Array.IndexOf(Automatons, automaton)));
             }
 
             Mourner.Tick(dt, hunter, hunter.Hidden && Beat == Beat.TheWayOut);
@@ -295,7 +300,7 @@ namespace DarkMarsh
             if (Mourner.Broke)
             {
                 Mourner.Broke = false;
-                Escapes.Add(new Escape { From = Mourner.Root + Vector3.up * 2.3f, Size = MournerModel.SpriteSize });
+                LetOut(FreedSprites.StatueHost, Mourner.Root + Vector3.up * 2.3f, MournerModel.SpriteSize, StatueSoul);
             }
             if (Beat == Beat.TheWayOut) hunter.Stir = 0f;
             Crocodile.Tick(dt, hunter, safeTimer > 0f);
@@ -345,6 +350,7 @@ namespace DarkMarsh
             Machine.Time += dt;
             King.Time += dt;
             Watch(dt, presence);
+            FreeTick(dt, presence);
 
             switch (Beat)
             {
@@ -557,7 +563,7 @@ namespace DarkMarsh
             if (Machine.Broken >= 0.55f && !Machine.Empty)
             {
                 Machine.Empty = true;
-                Escapes.Add(new Escape { From = MachineRoot + Forward(MachineYaw) * 1.8f + Vector3.up * 4.6f, Size = MachineModel.SpriteSize * MachineModel.Size });
+                LetOut(FreedSprites.GiantHost, MachineRoot + Forward(MachineYaw) * 1.8f + Vector3.up * 4.6f, MachineModel.SpriteSize * MachineModel.Size, GiantSoul);
             }
             Machine.StrideAmount = 0f;
             Machine.Hammer = 0f;
@@ -657,6 +663,44 @@ namespace DarkMarsh
             Crocodile.Calm();
             safeTimer = 5f;
             hammerTimer = 0f;
+            sprites.Clear();
+            Freed.Clear();
         }
+
+        void LetOut(int host, Vector3 from, float size, SoulKind kind)
+        {
+            Escapes.Add(new Escape { From = from, Size = size });
+            if (SoulsOn) sprites.Free(host, kind, from, size);
+        }
+
+        void FreeTick(float dt, in Presence hunter)
+        {
+            if (!SoulsOn) { sprites.Clear(); Freed.Clear(); return; }
+            sprites.Tick(dt, hunter);
+            sprites.CopyTo(Freed);
+            Dazzle();
+        }
+
+        /// <summary>While a rising sprite climbs, nearby small machines look at it and their lights go out.</summary>
+        void Dazzle()
+        {
+            if (!sprites.Rising(out Vector3 at)) return;
+            foreach (Automaton automaton in Automatons)
+            {
+                if (automaton.Broken || Distance(automaton.Position, at) > FreedSprites.RiseReach) continue;
+                automaton.Yaw = Yaw(automaton.Position, at);
+                automaton.Gaze.Open = false;
+                automaton.Gaze.Calm();
+            }
+        }
+
+        internal void Mend()
+        {
+            if (Health < HunterHealth) Health++;
+        }
+
+        internal void CatchSprite(Vector3 point) => Hurt(lastHunter, point, 1.25f);
+
+        internal bool Spared(in Presence hunter) => Beat == Beat.TheWayOut || hunter.Hidden || Health <= 0 || safeTimer > 0f;
     }
 }
