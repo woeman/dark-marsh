@@ -228,7 +228,8 @@ namespace DarkMarsh
             foreach (Vector3 at in story.Unfolds) Sound(unfolds, ref unfoldNext, crawlerUnfold, at + Vector3.up * 0.5f);
             Giant(dt, story);
             Statue(dt, story.Mourner);
-            Fear(dt, story.Dread);
+            // On the last hit the heart does not settle.
+            Fear(dt, story.Health == 1 ? Mathf.Max(story.Dread, 0.65f) : story.Dread);
 
             Vector3 ears = hunter + Vector3.up * 1.6f, camera = listener.position, looking = listener.forward;
             float blend = 1f - Mathf.Exp(-dt * 9f);

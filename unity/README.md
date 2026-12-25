@@ -23,19 +23,20 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 | C or right stick press | Sneak on or off, or dive and surface in deep water. Running stands you up |
 | Hold Space, left mouse or right trigger | Draw the bow. Let go to shoot |
 | Q, right mouse or B | Lower the bow without shooting |
-| N | Skip to the next beat |
-| R | Restart |
-| H | Hide or show the controls |
+| Hold R for a second | Restart |
+| F1 | Hide or show the controls |
+| F9 | Skip to the next beat, for testing |
 | Esc | Free the mouse |
 
 ## What happens
 
-1. Follow the drag marks to the black fog, past the first patrols. It slows you, swings you off course and turns you back.
+1. Follow the drag marks and the lit poles to the black fog, past the first patrols and a statue that covers its face. The fog slows you, swings you off course and turns you back.
 2. Head for the lantern at the stilt camp. The machine rises from the marsh floor, screams and starts to search.
-3. Sneak east past it, or shoot its three weak points. Soft mud slows it and chokes its steam.
+3. Sneak past it toward the two bright lanterns, or shoot its three weak points. Soft mud slows it and chokes its steam.
 4. Its digging, its fall or your escape wakes the King, and the wooded hill to the north stands up as the sun rises.
 5. The King attacks the machine if it is still standing. Escape east while they fight. Once the machine is down, the King searches for you.
-6. The King walks away and the fog pulls back with it.
+6. The way out is the gap in the fog between the two bright lanterns. Going there early always works: wait there and the fog thins.
+7. The King walks away and the fog pulls back with it.
 
 ## Sneaking
 
@@ -48,6 +49,8 @@ Every creature has a light, and **the light is exactly what it can see**. Outsid
 - A sprint stroke is as loud as running and as easy to spot as standing. Nothing can see you during a dive.
 - Running close to a machine makes it look at you. An arrow that lands nearby makes it look at the arrow.
 - Hits heal about 10 seconds after you lose them.
+- Fall and you wake where you had got to: at the start, near the fog, or at the camp.
+- The machines are solid. You cannot walk through them, and they cannot walk through you.
 
 ## Swimming
 
@@ -69,8 +72,18 @@ Each one is a walking gothic reliquary of dark carved stone, tarnished bronze, g
 | Machine | Size | Light reaches | Full-draw arrows in the cage |
 |---|---|---|---|
 | Crawler | 1.4 m, reliquary apse on six bone-shod legs | 10 m | 1 |
-| Warden | About 3 m (3.4 m to its pointed hood and organ pipes), with a greatshear cleaver | 14 m | 2 |
+| Warden | About 3 m (3.4 m to the top), with a greatshear cleaver | 14 m | 2 |
+| The statue | 3.5 m | None. It moves when you do not look | 3 |
 | The giant | About 9 m, or 10.6 m to its dorsal organ pipes and belfry spires | 27 m | See below |
+
+## What hunts you
+
+- **Crawlers that sleep.** Two lie folded among the reeds with only a glint of candle. They get up when you stand within 6 m, or when a warden tolls.
+- **The warden's toll.** A warden that is sure of you stops and tolls its bell for 1.3 seconds before it comes. That is your head start, and it wakes everything within 32 m.
+- **The giant's search.** Lose it, and it walks to where it last saw you, bends down and moves its open mask over the reeds. Lie low in them and it does not find you. If noise goes on, it comes to see.
+- **The camp deck is not safe.** The giant stops 7 m away, and its bell throws you off the boards. The quiver there refills one arrow every 2 seconds.
+- **The statue** ("the Mourner" for now, a plain working name). It has no light. Walk past it and it follows, but only while it is out of your picture. When you hear it breathe right behind you, turn round. If you do not, it takes you after 3.5 seconds and costs one hit. Three full-draw arrows in its cage break it, though each one brings it closer. It moves faster than a walk and slower than a run.
+- **Dread.** The closer they are and the less you see of them, the louder the heartbeat, the lower the lantern and the duller the colours.
 
 ## The bow
 
@@ -91,13 +104,23 @@ Break all three and it falls without the King. Arrows that miss or bounce off ca
 
 ## Status
 
-Checked without Unity: every script compiles against the 6000.7.1f1 engine and HDRP 17.7 (with Core, World, Models and Actors verified HDRP-free), and scripted hunters play the story logic from start to finish — sneaking unseen, shooting all three weak points with the bow, and running through with neither. The giant, crawler, warden and hunter were exported in their poses and rendered in Blender Cycles with their generated 512/256 procedural textures (front lineup, back, side, mask closed, mask open, chest close-up, bell raised/down, broken, small machines, and the Hollow at dawn).
+Checked without Unity: Core, World, Models and Actors build and run outside the Editor, the Scene scripts are checked only against stand-in signatures, and scripted hunters play the story logic from start to finish — sneaking unseen, shooting all three weak points with the bow, and running through with neither. The giant, crawler, warden and hunter were exported in their poses and rendered in Blender Cycles with their generated 512/256 procedural textures (front lineup, back, side, mask closed, mask open, chest close-up, bell raised/down, broken, small machines, and the Hollow at dawn).
 
-Not checked in Unity: live Editor Play mode frame rate, HDRP lamps, volumetric fog and stained-glass bloom, audio playback (including the cracked bell toll), and Unity Console output. The hunter has about 140,300 triangles, the giant 113,600 (44 parts), each warden 30,800 (22 parts) and each crawler 22,300 (28 parts).
+**Nobody has pressed Play in Unity with these changes yet.** Not checked: live Editor Play mode frame rate, HDRP lamps, volumetric fog and stained-glass bloom, audio playback (including the cracked bell toll), and Unity Console output. The hunter has about 140,300 triangles, the giant 123,400 (50 parts), the statue 44,700 (45 parts), each warden 36,700 (26 parts) and each crawler 26,000 (34 parts).
 
 The swimming was checked the same way: its speeds, breath and dives were run by a scripted swimmer on the real marsh floor, and its poses were rendered outside Unity. How the diver's bubbles, glow and muffled sound come across in HDRP has not been seen in the Editor.
 
-To repeat the compile check:
+To repeat the play check, which takes under a minute and needs only the .NET 8 SDK, and to draw any model in any pose with Blender's Python module:
+
+```bash
+cd tools/playtest
+dotnet run -- play
+dotnet run -- export out.bin 'giant@0,0,180{Anger=1}' 'hunter@2,-5,0'
+python3 render.py out.bin out.jpg --mood marsh
+dotnet run -- listen sounds
+```
+
+To run the full compile check, which needs Unity installed:
 
 ```bash
 python3 tools/unity-check/check.py --editor "/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents"
