@@ -409,6 +409,30 @@ static class Sprites
         mercy.Break(1);
         mercy.Wait(1.0f);
         Check(mercy.Story.Freed.Count == 1 && mercy.Story.Freed[0].Phase == SpritePhase.Ascending, "standing still with the bow down can make a Spiteful sprite hesitate, then rise", mercy.Story.Freed.Count > 0 ? mercy.Story.Freed[0].Phase.ToString() : "gone");
+
+        int tollSeed = SeedWhere(s => s.SoulOf(0) == SoulKind.Blank && s.Automatons[1].Kind == AutomatonKind.Warden);
+        var toll = new Trial(tollSeed);
+        toll.Motion.PlaceAt(toll.Story.Automatons[0].Position + new Vector3(3f, 0f, 0f));
+        toll.Break(0);
+        toll.Wait(1.0f);
+        Vector3 beforeToll = toll.Story.Freed[0].Position;
+        toll.Story.Automatons[1].Position = beforeToll + new Vector3(10f, 0f, 0f);
+        toll.Story.Hear(toll.Story.Automatons[1].Position, 4f);
+        // Force a toll by making the warden sure, or call the sprite path directly through a nearby noise and wait.
+        bool rang = false;
+        for (int i = 0; i < 60 * 8 && !rang; i++)
+        {
+            toll.Motion.PlaceAt(toll.Story.Automatons[1].Position + Gaze.Forward(toll.Story.Automatons[1].Yaw) * 8f);
+            toll.Step(Vector3.zero);
+            rang |= toll.Story.Tolls.Count > 0;
+        }
+        float toward = 0f;
+        if (toll.Story.Freed.Count > 0)
+        {
+            Vector3 now = toll.Story.Freed[0].Position;
+            toward = Gaze.Flat(beforeToll, toll.Story.Automatons[1].Position) - Gaze.Flat(now, toll.Story.Automatons[1].Position);
+        }
+        Check(rang && toward > 1f, "a warden's toll calls Blank sprites towards it", $"closed {toward:0.00} m, rang {rang}");
     }
 
     static void ShootSprite(Trial run)

@@ -46,6 +46,12 @@ namespace DarkMarsh
             Place();
         }
 
+        /// <summary>A warden's toll calls every Blank sprite toward it.</summary>
+        public void Toll(Vector3 at)
+        {
+            foreach (Sprite sprite in live) sprite.HearToll(at);
+        }
+
         public void Place()
         {
             foreach (Sprite sprite in live) sprite.Body.Place(sprite.Position, sprite.Yaw, sprite.Hittable);
@@ -162,6 +168,16 @@ namespace DarkMarsh
                 Reel();
             }
 
+            public void HearToll(Vector3 at)
+            {
+                if (Kind != SoulKind.Blank || Gone) return;
+                toll = at;
+                tollLeft = 6f;
+            }
+
+            Vector3 toll;
+            float tollLeft;
+
             public void Tick(float dt, in Presence hunter, Story story, FreedSprites flock)
             {
                 Age += dt;
@@ -240,6 +256,13 @@ namespace DarkMarsh
             void Work(float dt, in Presence hunter, Story story, FreedSprites flock)
             {
                 Heat = 1f;
+                tollLeft = Mathf.Max(0f, tollLeft - dt);
+                if (tollLeft > 0f)
+                {
+                    Yaw = Gaze.YawTo(Position, toll);
+                    Step(Gaze.Forward(Yaw) * BlankDrift * dt);
+                    return;
+                }
                 if (cage < 0 || !StillHollow(cage, story)) cage = flock.CageFor(Host, Position);
                 if (cage >= 0)
                 {

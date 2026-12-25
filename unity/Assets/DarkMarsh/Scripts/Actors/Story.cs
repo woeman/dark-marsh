@@ -319,6 +319,7 @@ namespace DarkMarsh
                     automaton.Tolled = false;
                     Tolls.Add(automaton.Position);
                     foreach (Automaton other in Automatons) if (other != automaton && Distance(other.Position, automaton.Position) < TollReach) other.Summon(automaton.Gaze.LastSeen);
+                    if (SoulsOn) sprites.Toll(automaton.Position);
                 }
                 if (!automaton.Broke) continue;
                 automaton.Broke = false;
