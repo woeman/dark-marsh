@@ -36,6 +36,7 @@ static class Export
             case "crawler": { var m = new AutomatonModel(AutomatonKind.Crawler); m.Apply(Fill<AutomatonModel.Pose>()); return (m, 1f, at, n[2]); }
             case "warden": { var m = new AutomatonModel(AutomatonKind.Warden); m.Apply(Fill<AutomatonModel.Pose>()); return (m, 1f, at, n[2]); }
             case "mourner": { var m = new MournerModel(); m.Apply(Fill<MournerModel.Pose>()); return (m, 1f, at, n[2]); }
+            case "crocodile": { var m = new CrocodileModel(); m.Apply(Fill<CrocodileModel.Pose>()); at.y = n.Length > 3 ? n[3] : 0.45f; return (m, 1f, at, n[2]); }
             case "hunter": { var m = new HunterModel(); m.Apply(Fill<HunterModel.Pose>()); return (m, 1f, at, n[2]); }
             case "king": { var m = new KingModel(); m.Apply(Fill<KingModel.Pose>()); return (m, 1f, at, n[2]); }
             case "tree": return (Props.Tree(n.Length > 3 ? (int)n[3] : 0), 1f, at, n[2]);

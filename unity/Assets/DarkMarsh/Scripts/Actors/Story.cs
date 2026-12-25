@@ -69,6 +69,8 @@ namespace DarkMarsh
         public bool DeckStruck;
         /// <summary>0 to 1: how much the hunter should feel hunted. Sound, light and the lantern follow it.</summary>
         public float Dread { get; private set; }
+        /// <summary>The one that owns the deep water.</summary>
+        public readonly Crocodile Crocodile = new Crocodile();
 
         public struct Escape { public Vector3 From; public float Size; }
         /// <summary>Sprites that got out this frame.</summary>
@@ -237,6 +239,9 @@ namespace DarkMarsh
                 Mourner.Broke = false;
                 Escapes.Add(new Escape { From = Mourner.Root + Vector3.up * 2.3f, Size = MournerModel.SpriteSize });
             }
+            if (Beat == Beat.TheWayOut) hunter.Stir = 0f;
+            Crocodile.Tick(dt, hunter, safeTimer > 0f);
+            if (Crocodile.Bit) Hurt(hunter.Position, hunter.Position, 1f);
 
             Notice = 0f;
             Hunted = Watched = false;
@@ -246,7 +251,7 @@ namespace DarkMarsh
                 Hunted |= gaze.Hunting;
                 Watched |= gaze.Seeing;
             }
-            healTimer = Hunted || Health >= HunterHealth ? 0f : healTimer + dt;
+            healTimer = Hunted || Crocodile.Hunting || Health >= HunterHealth ? 0f : healTimer + dt;
             if (healTimer > 10f) { healTimer = 0f; Health++; }
             FeelDread(dt, hunter);
         }
@@ -260,6 +265,7 @@ namespace DarkMarsh
                 foreach (Automaton automaton in Automatons) if (!automaton.Broken) Near(automaton.Position, 22f, automaton.Asleep ? 0.35f : 0.6f);
                 if (Machine.Rise > 0f && !MachineBroken) Near(MachinePosition, 42f, Machine.Peer > 0.5f ? 1.3f : 0.9f);
                 if (!Mourner.Broken) Near(Mourner.Position, 20f, Mourner.Awake ? 0.8f : 0.5f);
+                if (!Crocodile.Dead && hunter.Stir > 0f) Near(Crocodile.Position, 24f, Crocodile.Hunting ? 1.2f : 0.5f);
                 dread = Mathf.Max(dread + Mourner.Breath * 0.5f, Hunted ? 0.8f : Notice * 0.7f);
             }
             dread = Mathf.Clamp01(dread);
@@ -575,7 +581,7 @@ namespace DarkMarsh
             foreach (Automaton automaton in Automatons) if (!automaton.Broken) hunter = Push(automaton.Position, automaton.Kind == AutomatonKind.Crawler ? 0.75f : 0.8f);
             if (!Mourner.Broken) hunter = Push(Mourner.Position, 0.9f);
             if (Machine.Rise > 0.3f && !MarshMap.OnDeck(hunter)) hunter = Push(MachinePosition, MachineBroken ? 3f : 2f);
-            return hunter;
+            return Crocodile.KeepOut(hunter);
         }
 
         /// <summary>Where a hunter who has fallen comes to: never further on than they had got.</summary>
@@ -590,6 +596,7 @@ namespace DarkMarsh
             Mourner.Calm();
             machineHunted = false;
             peerTimer = 0f;
+            Crocodile.Calm();
             safeTimer = 5f;
             hammerTimer = 0f;
         }

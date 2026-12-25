@@ -9,7 +9,8 @@ namespace DarkMarsh
         Mud, Bark, WetBark, Moss, HangingMoss, Leaves, Reed, DeadReed, Brass, DarkMetal, Furnace, Eye,
         Timber, Thatch, Rope, Bone, Cloth, Leather, Skin, Lantern,
         OldBrass, Rot, Cloak, LeafGreen, LeafBrown, Hair, Paint, EyeWhite, Iris, Pupil, Fang, Sprite, Feather,
-        Stone, Gilt, Flesh, Shroud, Wax, Glass, OldBone
+        Stone, Gilt, Flesh, Shroud, Wax, Glass, OldBone,
+        Hide, Belly
     }
 
     /// <summary>Rotation in Unity's Euler order, in managed code so shapes can be checked outside Unity.</summary>

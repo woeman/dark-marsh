@@ -65,6 +65,29 @@ Every creature has a light, and **the light is exactly what it can see**. Outsid
 - Wading never drops below swimming speed unless you sneak, and running through chest-deep water is 2.6 m/s or more.
 - A dive needs water 1.8 m deep. Bubbles and the glow of the lantern show where you are.
 
+## The crocodile
+
+A 7.4 m crocodile owns the deep water. It feels movement through the water instead of using a light, so darkness and reeds do not help. It has two pools, east of the start and beyond the camp, and turns up in whichever you are near.
+
+| What you do | How far away it can feel you |
+|---|---|
+| Sprint stroke | 24 m |
+| Swim | 11 m |
+| Wade | Up to about 10 m: more with depth and speed |
+| Tread water | 4 m |
+| Dive | 3 m |
+
+- It drifts with its eyes and back showing, and goes under once it is sure of you. After that the only sign is its wake.
+- It stalks at 2.4 m/s: faster than a calm swim, slower than a sprint stroke.
+- Before it strikes, the water shivers and it hisses for 1.2 seconds. **Dive and it passes over you.** Swimming hard to one side early, or getting out of the water, also works.
+- A bite costs one health and drags you under, then it backs off for about 8 seconds. It cannot drown you.
+- An arrow in the water draws it to the splash.
+- **To kill it, make it follow you into the shallows.** If its lunge carries it aground, it is stuck for 5 seconds with its mouth open. Five full-draw arrows in the mouth kill it, which usually takes two lunges. Arrows do nothing to its hide. Keep clear of the front, because it still snaps.
+
+## Water sounds
+
+Every water sound is low and heavy, with a long dark echo. Steps change at three depths: a dull thud up to 0.3 m, a slow wade up to 0.8 m, and above that a black surge with a moan under it. A low undertow grows as the water gets deeper. Running is louder than sneaking. Steps, strokes, dives, arrows and the crocodile leave spreading rings.
+
 ## The machines
 
 Each one is a walking gothic reliquary of dark carved stone, tarnished bronze, gilt, stained glass and shrouded cloth — with wet eldritch flesh, bone and glaring eyes growing inside, and a fire sprite locked behind a pointed archway in its chest. Break the machine and the sprite escapes.
@@ -100,7 +123,7 @@ Break all three and it falls without the King. Arrows that miss or bounce off ca
 ## What is a stand-in
 
 - All models, textures and sounds are generated in code. None is final art.
-- There is no crocodile fight, climbing or save.
+- The crocodile fight has no rope trap or broken spear yet. There is no climbing or save.
 
 ## Status
 
@@ -109,6 +132,8 @@ Checked without Unity: Core, World, Models and Actors build and run outside the 
 **Nobody has pressed Play in Unity with these changes yet.** Not checked: live Editor Play mode frame rate, HDRP lamps, volumetric fog and stained-glass bloom, audio playback (including the cracked bell toll), and Unity Console output. The hunter has about 140,300 triangles, the giant 123,400 (50 parts), the statue 44,700 (45 parts), each warden 36,700 (26 parts) and each crawler 26,000 (34 parts).
 
 The swimming was checked the same way: its speeds, breath and dives were run by a scripted swimmer on the real marsh floor, and its poses were rendered outside Unity. How the diver's bubbles, glow and muffled sound come across in HDRP has not been seen in the Editor.
+
+The crocodile was run against scripted swimmers on the real marsh floor (`dotnet run -c Release -- swim` in `tools/playtest`), its poses were rendered outside Unity, and the water sounds were written to files and measured. Nobody has yet seen the ripples or heard the sounds in the Editor. The crocodile has about 21,000 triangles.
 
 To repeat the play check, which takes under a minute and needs only the .NET 8 SDK, and to draw any model in any pose with Blender's Python module:
 
