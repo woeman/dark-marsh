@@ -94,12 +94,12 @@ namespace DarkMarsh
             CameUp = before >= 0.3f && Pose.Dive < 0.3f;
         }
 
-        public void Knock(Vector3 from)
+        public void Knock(Vector3 from, float force = 9f)
         {
             Diving = false;
             Vector3 away = Position - from;
             away.y = 0f;
-            knock = away.normalized * 9f;
+            knock = away.normalized * force;
             Pose.Stagger = 1f;
         }
 

@@ -55,6 +55,7 @@ static class Pilot
             pilot.Tick(dt, motion, bow, eye, looks, ref yaw, ref pitch);
             if (down <= 0f && pilot.Dive != motion.Diving && motion.ToggleDive() && motion.Diving) dives++;
             motion.Tick(dt, time, down > 0f ? Vector3.zero : pilot.Wish, pilot.Run, story.Ring, bow.Aiming, Mathf.Atan2(bow.Launch.x, bow.Launch.z) * Mathf.Rad2Deg, pilot.Sneak);
+            motion.Position = story.KeepOut(motion.Position);
             Presence presence = motion.Presence;
             presence.Hidden |= down > 0f;
             presence.View = eye;
@@ -85,10 +86,11 @@ static class Pilot
             if (story.HunterHit)
             {
                 hits++;
-                motion.Knock(story.ImpactPoint);
+                if (story.DeckStruck) motion.Knock(story.MachinePosition, 17f);
+                else motion.Knock(story.ImpactPoint);
                 if (story.Health <= 0) { falls++; down = 2.4f; }
             }
-            if (down > 0f && (down -= dt) <= 0f) { motion.PlaceAt(MarshMap.Camp + new Vector3(-2.4f, 0f, -1f)); story.Recover(); }
+            if (down > 0f && (down -= dt) <= 0f) { motion.PlaceAt(story.WakePoint); story.Recover(); }
 
             // The scene's camera, without its shake and its step back from giants.
             aim = Mathf.MoveTowards(aim, bow.Aiming ? 1f : 0f, dt * 4f);

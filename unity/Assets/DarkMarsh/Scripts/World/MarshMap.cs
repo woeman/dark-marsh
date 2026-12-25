@@ -88,6 +88,17 @@ namespace DarkMarsh
             return Mathf.Abs(x) < 4.5f && Mathf.Abs(z) < 3.6f && position.y > 1f ? DeckHeight : ground;
         }
 
+        /// <summary>True for someone standing on the camp deck.</summary>
+        public static bool OnDeck(Vector3 position) => Mathf.Abs(position.x - Camp.x) < 4.7f && Mathf.Abs(position.z - Camp.z) < 3.8f && position.y > 1.4f;
+
+        /// <summary>The lit poles that lead along the way: each can be seen from the one before. The last two stand at the way out.</summary>
+        public static readonly Vector3[] Lamps =
+        {
+            new Vector3(-0.5f, 0f, -49f), new Vector3(-10f, 0f, -41f), new Vector3(-24f, 0f, -37.5f), new Vector3(-39f, 0f, -32f), new Vector3(-54f, 0f, -30.5f),
+            new Vector3(-18f, 0f, -28.5f), new Vector3(-4f, 0f, -23f), new Vector3(9f, 0f, -18f), new Vector3(39f, 0f, -13f),
+            new Vector3(56f, 0f, -18.5f), new Vector3(55f, 0f, -25.5f)
+        };
+
         static List<Spot> trees;
 
         /// <summary>Keeps a walker of the given radius out of tree trunks, the hut and the space under the camp deck.</summary>

@@ -124,6 +124,13 @@ namespace DarkMarsh
             water.SetActive(true);
         }
 
+        /// <summary>1 where the ring passes the way out, 0 away from it. The fog hangs lower there, so the way out can be seen from afar.</summary>
+        static float AtExit(float angle)
+        {
+            float off = Mathf.Abs(Mathf.DeltaAngle(angle * Mathf.Rad2Deg, Mathf.Atan2(MarshMap.WayOut.z, MarshMap.WayOut.x) * Mathf.Rad2Deg));
+            return Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((off - 5f) / 9f));
+        }
+
         /// <summary>
         /// Volumetric banks make the edge soft up close. Torn black curtains behind them keep it solid beyond the range
         /// of the volumetric grid. The curtains ignore the pale mist, which would otherwise wash them grey.
@@ -150,6 +157,8 @@ namespace DarkMarsh
                 bank.AddComponent<LocalVolumetricFog>().parameters = parameters;
                 bank.transform.localEulerAngles = new Vector3(0f, -angle * Mathf.Rad2Deg, 0f);
                 made[i] = bank.transform;
+                // The banks leave a gap at the way out.
+                if (AtExit(angle) > 0.5f) bank.SetActive(false);
             }
             for (int shell = 0; shell < 3; shell++)
             {
@@ -159,10 +168,12 @@ namespace DarkMarsh
                 for (int i = 0; i <= steps; i++)
                 {
                     float angle = i / (float)steps * Mathf.PI * 2f, radius = FogRing.Rest.RadiusAt(angle) + push;
+                    float gap = AtExit(angle);
+                    radius += gap * 9f;
                     var foot = new Vector3(Mathf.Cos(angle) * radius, -4f, Mathf.Sin(angle) * radius);
                     float u = i / (float)steps * 6f + shell * 0.37f;
                     shape.Vertex(foot, new Vector2(u, 0f));
-                    shape.Vertex(foot + Vector3.up * (height + 4f), new Vector2(u, 1f));
+                    shape.Vertex(foot + Vector3.up * (height * (1f - gap * 0.72f) + 4f), new Vector2(u, 1f));
                     if (i == 0) continue;
                     int b = shape.Vertices.Count - 4;
                     shape.Triangle(b, b + 1, b + 2);

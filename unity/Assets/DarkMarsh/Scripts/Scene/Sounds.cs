@@ -113,6 +113,8 @@ namespace DarkMarsh
         public void Plunge() => shots.PlayOneShot(plunge, 0.7f);
         public void Surface() => shots.PlayOneShot(stroke, 0.35f);
         public void Gasp() => shots.PlayOneShot(gasp, 0.8f);
+        /// <summary>A dull blow and the breath knocked out of the hunter.</summary>
+        public void Hurt() { shots.PlayOneShot(thunk, 1f); shots.PlayOneShot(hammer, 0.55f); shots.PlayOneShot(gasp, 0.9f); }
         public void Groan() => shots.PlayOneShot(groan, 0.9f);
 
         public void Tick(float dt, float insideFogEdge, float digging, float dawn, float under, float dread)
