@@ -207,11 +207,12 @@ namespace DarkMarsh
             lunging = breathing = dark = false;
         }
 
-        public void Tick(float dt, Story story, Vector3 hunter, float insideFogEdge)
+        public void Tick(float dt, Story story, Vector3 hunter, float insideFogEdge, float quiet = 0f)
         {
             if (story != current) Meet(story);
-            // When every light goes out so does every sound but the heart, and the marsh is slow to start again.
-            hush = Mathf.MoveTowards(hush, story.LightsOut > 0f ? 0f : 1f, dt * (story.LightsOut > 0f ? 25f : 0.7f));
+            // When every light goes out, or a Blank sprite walks nearby, the marsh falls silent.
+            float wantHush = story.LightsOut > 0f ? 0f : 1f - Mathf.Clamp01(quiet);
+            hush = Mathf.MoveTowards(hush, wantHush, dt * (wantHush < hush ? 12f : 0.7f));
             // By then the statue is somewhere else, so its cry must not follow it there.
             if (story.LightsOut > 0f && !dark) statueCry.Source.Stop();
             dark = story.LightsOut > 0f;

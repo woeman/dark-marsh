@@ -17,6 +17,7 @@ namespace DarkMarsh
         readonly bool[] lastHidden;
         readonly MachineRig machineRig;
         readonly List<MeshRenderer> shadowCasters = new List<MeshRenderer>();
+        readonly List<(MeshRenderer renderer, Slot[] slots, Material[] materials)> slotRenderers = new List<(MeshRenderer, Slot[], Material[])>();
         readonly Mesh[][] partMeshes;
         readonly Slot[][][] partSlots;
         bool visible = true, shadowsOn = true;
@@ -112,8 +113,10 @@ namespace DarkMarsh
                 if (k > 0) host.transform.SetParent(node, false);
                 host.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var renderer = host.AddComponent<MeshRenderer>();
-                renderer.sharedMaterials = MaterialsFor(group);
+                Material[] mats = MaterialsFor(group);
+                renderer.sharedMaterials = mats;
                 renderer.shadowCastingMode = noCast ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                slotRenderers.Add((renderer, group, mats));
                 if (!noCast) shadowCasters.Add(renderer);
             }
         }
@@ -177,6 +180,24 @@ namespace DarkMarsh
         }
 
         public Transform this[Part part] => parts[rig.Parts.IndexOf(part)];
+
+        /// <summary>Replaces the shared material used by every submesh of a given slot across this rig.</summary>
+        public void SetSlotMaterial(Slot slot, Material material)
+        {
+            if (material == null) return;
+            for (int i = 0; i < slotRenderers.Count; i++)
+            {
+                var entry = slotRenderers[i];
+                bool changed = false;
+                for (int s = 0; s < entry.slots.Length; s++)
+                {
+                    if (entry.slots[s] != slot || entry.materials[s] == material) continue;
+                    entry.materials[s] = material;
+                    changed = true;
+                }
+                if (changed) entry.renderer.sharedMaterials = entry.materials;
+            }
+        }
 
         /// <summary>Merges a static rig whose parts never move apart into one or two multi-submesh renderers.</summary>
         public static Transform StaticMerged(Rig rig, Transform parent, Vector3 position, float turn, float roll = 0f, bool castShadows = true)
