@@ -1,0 +1,119 @@
+# Dark Marsh
+
+![Dark Marsh working title treatment](assets/branding/title-treatment.svg)
+
+A game about hunting enormous beasts in Black Marsh, the swampland province of The Elder Scrolls.
+
+**Status:** early design. There is no playable build yet, and the engine has not been chosen. Design, writing and art contributions are the most useful right now.
+
+- [Game design document](docs/design/game-design-document.md)
+- [Beast design template](docs/design/beasts/_template.md)
+- [Licence](LICENSE)
+
+## Getting started
+
+### 1. Install the prerequisites
+
+- [Git](https://git-scm.com/downloads)
+- A text or Markdown editor
+- A web browser, to view the SVG title art
+
+No game engine is needed yet. The required engine and version will be listed here once chosen.
+
+### 2. Clone the project
+
+Copy the clone URL from the repository page, then run:
+
+```bash
+git clone <repository-url> dark-marsh
+cd dark-marsh
+```
+
+If you don't have write access, fork the repository first and clone your fork.
+
+### 3. Read the design
+
+Start with the [game design document](docs/design/game-design-document.md). These sections matter most:
+
+1. [Core concept](docs/design/game-design-document.md#1-core-concept), including the design pillars
+2. [Progression](docs/design/game-design-document.md#5-progression-from-scrappy-to-climactic)
+3. [Risks and open questions](docs/design/game-design-document.md#9-risks-and-open-questions)
+
+### 4. Run it locally
+
+There is nothing to run or build yet, and no dependencies to install. Open the Markdown files in your editor and the title art in your browser.
+
+The first runnable piece will be the [first playable](docs/design/game-design-document.md#10-first-playable), and its run steps will go here.
+
+### 5. Pick something to work on
+
+- **Design a beast:** copy the template and fill it in.
+
+```bash
+cp docs/design/beasts/_template.md docs/design/beasts/wamasu.md
+```
+
+- **Settle an open question:** propose an answer in section 9 of the design document.
+- **Add art or audio:** see the asset rules below.
+
+## Submitting changes
+
+1. Create a branch from an up-to-date `main`:
+
+```bash
+git switch main
+git pull
+git switch -c wamasu-design
+```
+
+2. Make one focused change. If it alters how the game works, update the design document too.
+3. Commit with a message that says what changed:
+
+```bash
+git add docs/design/beasts/wamasu.md
+git commit -m "Add wamasu beast design"
+```
+
+4. Push your branch:
+
+```bash
+git push -u origin wamasu-design
+```
+
+5. Open a pull request into `main`. Say what changed and why, and include images for visual work.
+
+For a large change, such as choosing the engine or altering a design pillar, open an issue to discuss it first.
+
+## Project structure
+
+```text
+docs/
+  design/            Game design document
+    beasts/          One file per beast, copied from _template.md
+src/                 Game code
+  player/            Movement, stamina, climbing, weapons
+  beasts/            Behaviour, body parts, fight phases
+  world/             Water, weather, terrain
+  hunt/              Tracking, harvest, journal, progression
+  ui/                Menus and in-game display
+assets/
+  branding/          Title treatment
+  art/               Concept art and textures
+  models/            Characters, beasts, environment
+  animations/
+  audio/             Music, ambience, beast sounds
+```
+
+The code folders are empty for now. They are grouped by game system so they can move into whichever engine is chosen.
+
+## Asset rules
+
+- Only add assets you made or have the right to share.
+- Record the source and licence in a text file beside the asset.
+- Do not add files taken from Elder Scrolls games.
+
+## Licence and rights
+
+Original work in this repository is available under the [MIT License](LICENSE).
+
+The licence does not cover The Elder Scrolls. Black Marsh, Argonians, the Hist and related names and creatures belong to their rights holder. This is an unofficial project and is not endorsed by them.
