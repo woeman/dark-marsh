@@ -30,7 +30,7 @@ namespace DarkMarsh
 
         Light crawlerSpot, chapelFill, rootPulseLight, skySun;
         Exposure exposure;
-        Material coldGlassMat, violetGlowMat, cityLightMat, waterCurtainMat, coldStoneMat, candleFlameMat;
+        Material coldGlassMat, violetGlowMat, cityLightMat, waterCurtainMat, coldStoneMat, candleFlameMat, paleWingMat;
         Renderer rootVeinRenderer;
         readonly MaterialPropertyBlock veinBlock = new MaterialPropertyBlock();
         readonly List<Transform> arrowRoots = new List<Transform>();
@@ -122,6 +122,12 @@ namespace DarkMarsh
             HDMaterial.ValidateMaterial(candleFlameMat);
 
             waterCurtainMat = Materials.SeeThrough("ShaftWaterCurtain", Texture2D.whiteTexture, new Color(0.68f, 0.74f, 0.92f, 0.18f), 8, true);
+
+            paleWingMat = new Material(Materials.Get(Slot.Wax)) { name = "ShaftPaleWing" };
+            paleWingMat.SetColor("_BaseColor", new Color(0.86f, 0.85f, 0.94f));
+            paleWingMat.SetColor(EmissiveId, new Color(0.32f, 0.28f, 0.52f));
+            paleWingMat.SetFloat("_EmissiveExposureWeight", 0f);
+            HDMaterial.ValidateMaterial(paleWingMat);
         }
 
         RigView BuildShaftView(ShaftModel model, Transform parent)
@@ -132,11 +138,13 @@ namespace DarkMarsh
                 Part p = model.Parts[i];
                 Transform tr = rigView[p];
                 bool isWater = p == model.WaterLip || p.Name.StartsWith("ShaftWaterDrop") || p.Name.StartsWith("ShaftRain");
+                bool isWinged = p.Name.StartsWith("ShaftWinged");
                 bool isCityLight = p.Name.StartsWith("CityLight");
                 bool isCandle = p.Name.StartsWith("ChapelFlame");
                 foreach (MeshRenderer mr in tr.GetComponentsInChildren<MeshRenderer>())
                 {
                     if (isWater) { mr.sharedMaterial = waterCurtainMat; mr.shadowCastingMode = ShadowCastingMode.Off; continue; }
+                    if (isWinged) { mr.sharedMaterial = paleWingMat; mr.shadowCastingMode = ShadowCastingMode.Off; continue; }
                     if (isCityLight) { mr.sharedMaterial = cityLightMat; mr.shadowCastingMode = ShadowCastingMode.Off; continue; }
                     if (isCandle) { mr.sharedMaterial = candleFlameMat; mr.shadowCastingMode = ShadowCastingMode.Off; continue; }
                     if (mr.gameObject.name.EndsWith(" Glass")) mr.sharedMaterial = coldGlassMat;
@@ -433,6 +441,7 @@ namespace DarkMarsh
             if (walker.Stepped) sounds.Footstep(walker.Position, walker.Running, walker.Sneaking);
             if (walker.Landed) sounds.Footstep(walker.Position, true, false);
             if (story.BellTolledThisFrame) { sounds.Bell(); shake = Mathf.Max(shake, 0.55f); }
+            if (story.WingedScatteredThisFrame) sounds.WingScatter();
             if (story.RootBeatThisFrame && Vector3.Distance(walker.Position, new Vector3(0f, ShaftMap.RootY, 0f)) < 22f)
                 sounds.RootBeat(story.RootSync);
             if (story.CandleSnuffedIndex >= 0)
@@ -464,6 +473,7 @@ namespace DarkMarsh
                 shaftView[rp].localScale = new Vector3(1f, Mathf.Lerp(0.15f, 1f, fade), 1f);
             }
             ShaftLife.PoseCityLights(shaft.CityLights, story.StreetClock);
+            ShaftLife.PoseWingedFlock(shaft.WingedFlock, story.WingedPositions, story.WingedEulers, story.WingedFlaps);
 
             // Wax Chapel 240 still flames (never flicker; individual extinguished candles disappear permanently).
             for (int i = 0; i < shaft.ChapelFlames.Length && i < story.CandleLit.Length; i++)

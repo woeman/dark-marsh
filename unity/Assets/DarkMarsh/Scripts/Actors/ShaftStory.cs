@@ -82,6 +82,16 @@ namespace DarkMarsh
         /// <summary>Normalized 0..1 breath intensity for each of the 4 organ-pipe ranks down the wall.</summary>
         public readonly float[] PipeBreath = new float[4];
 
+        // ---- Pale Many-Winged Flock Circling at 80 m Down ----
+        public readonly Vector3[] WingedPositions = new Vector3[ShaftLife.WingedCount];
+        public readonly Vector3[] WingedEulers = new Vector3[ShaftLife.WingedCount];
+        public readonly float[] WingedFlaps = new float[ShaftLife.WingedCount];
+        public float WingedScatterTimer { get; private set; }
+        public bool WingedScattered => WingedScatterTimer > 0f;
+        public bool WingedScatteredThisFrame { get; private set; }
+        readonly float[] wingedAngles = new float[ShaftLife.WingedCount];
+        readonly float[] wingedScatterSeed = new float[ShaftLife.WingedCount];
+
         // ---- Shaft Archery (Bell & Crawler) ----
         public readonly List<ShaftArrow> Arrows = new List<ShaftArrow>();
         public float BowDraw { get; private set; }
@@ -116,7 +126,13 @@ namespace DarkMarsh
                 snuffOrder[i] = snuffOrder[j];
                 snuffOrder[j] = tmp;
             }
+            for (int i = 0; i < ShaftLife.WingedCount; i++)
+            {
+                wingedAngles[i] = i / (float)ShaftLife.WingedCount * Mathf.PI * 2f;
+                wingedScatterSeed[i] = rng.Range(0f, Mathf.PI * 2f);
+            }
             UpdateCrawlerTransform(0f, Vector3.zero);
+            TickWingedFlock(0f);
         }
 
         /// <summary>Advances every Shaft system by dt seconds. Pure managed logic; works identically in Unity and headless tests.</summary>
@@ -126,6 +142,7 @@ namespace DarkMarsh
             Time += dt;
             BellTolledThisFrame = RootBeatThisFrame = PlayerKnockedThisFrame = DoorReplyKnockedThisFrame = false;
             CrawlerChitteredThisFrame = BowLoosedThisFrame = BowDrawBeganThisFrame = ArrowHitStoneThisFrame = false;
+            WingedScatteredThisFrame = false;
             CandleSnuffedIndex = -1;
             bellShoulderCooldown = Mathf.Max(0f, bellShoulderCooldown - dt);
             DoorShake = Mathf.MoveTowards(DoorShake, 0f, dt * 1.4f);
@@ -135,6 +152,7 @@ namespace DarkMarsh
             TickWaxChapel(hunterPos, lookDir);
             TickSealedDoor(dt, hunterPos, knockPressed);
             TickCrawler(dt, hunterPos);
+            TickWingedFlock(dt);
             TickPipes();
             TickArchery(dt, hunterPos, aimHeld, aimCancel, eyePos, lookDir);
         }
@@ -144,7 +162,9 @@ namespace DarkMarsh
         {
             BellAngularVel += Mathf.Clamp(impulse, 0.45f, 1.8f) * 58f;
             CityPauseTimer = BellCityPauseSeconds;
+            WingedScatterTimer = 16f;
             BellTolledThisFrame = true;
+            WingedScatteredThisFrame = true;
         }
 
         void TickBellAndCity(float dt, Vector3 hunterPos, bool shouldering)
@@ -345,6 +365,44 @@ namespace DarkMarsh
             CrawlerPose.StrideAmount = 1f;
             CrawlerPose.Stride += dt * 9.5f;
             CrawlerPose.Look = 0f;
+        }
+
+        /// <summary>Updates the 11 pale six-winged creatures circling 80 m down; scatters them wildly when the bell tolls.</summary>
+        void TickWingedFlock(float dt)
+        {
+            WingedScatterTimer = Mathf.Max(0f, WingedScatterTimer - dt);
+            // Smooth panic envelope: bursts immediately on bell toll, then gradually reforms over 16 seconds.
+            float panic = WingedScatterTimer > 0f ? Mathf.Clamp01(WingedScatterTimer / 11f) : 0f;
+            float scatterBurst = panic * panic;
+
+            for (int i = 0; i < ShaftLife.WingedCount; i++)
+            {
+                float seed = wingedScatterSeed[i];
+                float baseSpeed = 0.24f + (i % 4) * 0.045f;
+                float dirSign = i % 5 == 0 ? -1f : 1f;
+                float speed = baseSpeed * (1f + scatterBurst * 2.6f);
+                wingedAngles[i] += dt * speed * dirSign;
+
+                float baseR = 5.4f + (i % 5) * 1.25f;
+                float r = Mathf.Lerp(baseR, 14.4f + Mathf.Sin(seed * 3f + Time * 2.4f) * 1.1f, scatterBurst);
+                float baseY = ShaftLife.WingedOrbitY + (i - ShaftLife.WingedCount * 0.5f) * 0.72f + Mathf.Sin(Time * 0.65f + seed) * 1.1f;
+                float scatterY = Mathf.Sin(seed * 2.3f) * 13.5f * scatterBurst + Mathf.Cos(Time * 3.1f + i) * 2.4f * scatterBurst;
+                float y = baseY + scatterY;
+                float a = wingedAngles[i] + Mathf.Sin(Time * 2.2f + seed) * 0.45f * scatterBurst;
+
+                Vector3 pos = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+                Vector3 prev = WingedPositions[i];
+                Vector3 tang = new Vector3(-Mathf.Sin(a) * dirSign, 0f, Mathf.Cos(a) * dirSign);
+                if (dt > 1e-4f && (pos - prev).sqrMagnitude > 1e-6f) tang = (pos - prev).normalized;
+                float yaw = Mathf.Atan2(tang.x, tang.z) * Mathf.Rad2Deg;
+                float pitch = -Mathf.Asin(Mathf.Clamp(tang.y, -0.7f, 0.7f)) * Mathf.Rad2Deg;
+                float bank = dirSign * (18f + scatterBurst * 36f) + Mathf.Sin(Time * 2.8f + seed) * 14f * scatterBurst;
+
+                WingedPositions[i] = pos;
+                WingedEulers[i] = new Vector3(pitch, yaw, bank);
+                float flapHz = Mathf.Lerp(1.6f, 5.4f, scatterBurst);
+                WingedFlaps[i] = Mathf.Sin(Time * flapHz * Mathf.PI * 2f + seed) * Mathf.Lerp(22f, 44f, scatterBurst);
+            }
         }
 
         /// <summary>Organ pipes breathe slowly in turn down the four vertical tiers of the Shaft wall.</summary>

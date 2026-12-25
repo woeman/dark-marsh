@@ -185,6 +185,20 @@ static class ShaftExport
         Check(calmBefore && crawlStory.CrawlerProvoked && !crawlStory.CrawlerBroken,
             "Wall Crawler ignored hunter when unprovoked, then turned hostile when shot");
 
+        // 3f. Pale six-winged flock circles calmly at ~80 m down, then scatters when the Great Bell tolls.
+        var flockStory = new ShaftStory();
+        flockStory.Tick(1f, Vector3.zero, 0f, false, Vector3.forward, 1.15f, false, false, false, Vector3.zero);
+        float calmMeanY = 0f, calmMeanR = 0f;
+        foreach (Vector3 wp in flockStory.WingedPositions) { calmMeanY += wp.y; calmMeanR += new Vector2(wp.x, wp.z).magnitude; }
+        calmMeanY /= flockStory.WingedPositions.Length; calmMeanR /= flockStory.WingedPositions.Length;
+        flockStory.StrikeBell(1f);
+        for (int i = 0; i < 40; i++) flockStory.Tick(0.05f, Vector3.zero, 0f, false, Vector3.forward, 1.15f, false, false, false, Vector3.zero);
+        float scatterMeanR = 0f;
+        foreach (Vector3 wp in flockStory.WingedPositions) scatterMeanR += new Vector2(wp.x, wp.z).magnitude;
+        scatterMeanR /= flockStory.WingedPositions.Length;
+        Check(Mathf.Abs(calmMeanY - ShaftLife.WingedOrbitY) < 4f && flockStory.WingedScattered && scatterMeanR > calmMeanR + 3.5f,
+            $"Pale six-winged flock circles at {calmMeanY:0.0} m (r={calmMeanR:0.1} m) and scatters on bell toll (r={scatterMeanR:0.1} m)");
+
         Console.WriteLine("=== 4. ShaftWave Audio Synthesis Audit ===");
         var clips = new (string name, bool loop, Func<float[]> gen)[]
         {
@@ -200,7 +214,8 @@ static class ShaftExport
             ("player-knock", false, ShaftWave.PlayerKnock),
             ("door-reply", false, ShaftWave.DoorReplyKnock),
             ("step-stone", false, ShaftWave.StepStone),
-            ("step-root", false, ShaftWave.StepRoot)
+            ("step-root", false, ShaftWave.StepRoot),
+            ("wing-scatter", false, ShaftWave.WingScatter)
         };
         int badAudio = 0;
         foreach (var (name, loop, gen) in clips)
@@ -285,6 +300,7 @@ static class ShaftExport
         ShaftLife.PoseFallingDrops(shaft.FallingDrops, 2.4f);
         ShaftLife.PoseRain(shaft.Rain, 2.4f);
         ShaftLife.PoseCityLights(shaft.CityLights, 12.5f);
+        ShaftLife.PoseWingedFlock(shaft.WingedFlock, story.WingedPositions, story.WingedEulers, story.WingedFlaps);
         // Pose the Great Bell slightly canted so its crack and clapper catch rim light cleanly.
         shaft.GreatBell.Euler = new Vector3(0f, 0f, 5f);
 
@@ -379,6 +395,7 @@ static class ShaftExport
         matEntries.Add(("ShaftCityLight", "plain", new[] { 0.96f, 0.92f, 1.0f, 0.8f, 0f, 0f, 1f, 26.0f, 22.0f, 38.0f, 0f, 0f }));
         matEntries.Add(("ShaftStillCandle", "plain", new[] { 1.0f, 0.92f, 0.74f, 0.8f, 0f, 0f, 1f, 7.5f, 5.2f, 2.2f, 0f, 0f }));
         matEntries.Add(("ShaftWater", "plain", new[] { 0.55f, 0.64f, 0.84f, 0.95f, 0f, 0f, 1f, 0.08f, 0.08f, 0.18f, 0f, 0f }));
+        matEntries.Add(("ShaftPaleWing", "plain", new[] { 0.90f, 0.89f, 0.96f, 0.35f, 0f, 0f, 1f, 0.65f, 0.58f, 0.95f, 0f, 0f }));
 
         w.Write(matEntries.Count);
         foreach (var m in matEntries)
@@ -409,6 +426,7 @@ static class ShaftExport
     {
         if (!isShaft) return slot.ToString();
         if (partName == "ShaftWaterLip" || partName.StartsWith("ShaftWaterDrop") || partName.StartsWith("ShaftRain")) return "ShaftWater";
+        if (partName.StartsWith("ShaftWinged")) return "ShaftPaleWing";
         if (partName.StartsWith("CityLight")) return "ShaftCityLight";
         if (partName.StartsWith("ChapelFlame")) return "ShaftStillCandle";
         if (slot == Slot.Glass) return "ShaftColdGlass";

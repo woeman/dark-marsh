@@ -14,6 +14,15 @@ namespace DarkMarsh
         public const int RainCount = 64;
         public const float RainTopY = 20f;
         public const float RainVanishY = -62f;
+        public const int WingedCount = 11;
+        public const float WingedOrbitY = -80f;
+
+        /// <summary>One pale many-winged creature rig slice (body + left/right triple-wing banks).</summary>
+        public readonly struct WingedThing
+        {
+            public readonly Part Body, LeftWings, RightWings;
+            public WingedThing(Part body, Part leftWings, Part rightWings) { Body = body; LeftWings = leftWings; RightWings = rightWings; }
+        }
 
         /// <summary>Builds the thin delicate ring of marsh water spilling over the sinkhole lip and breaking into slender streams.</summary>
         public static void BuildWaterLip(Part waterLip)
@@ -243,6 +252,94 @@ namespace DarkMarsh
                 }
                 rain[i].Position = new Vector3(x, y, z);
                 rain[i].Hidden = vanished;
+            }
+        }
+
+        /// <summary>
+        /// Builds 11 pale slender creatures with six swept wings apiece (too many wings) that circle calmly
+        /// 80 m down in the violet haze and scatter frantically when the Great Bell tolls.
+        /// </summary>
+        public static WingedThing[] BuildWingedFlock(Rig rig, Part root)
+        {
+            var flock = new WingedThing[WingedCount];
+            var rng = new Rng(8600);
+            for (int i = 0; i < WingedCount; i++)
+            {
+                float scale = rng.Range(0.86f, 1.24f);
+                Part body = rig.Add("ShaftWinged " + i, root, Vector3.zero);
+                Part left = rig.Add("ShaftWingedLeft " + i, body, Vector3.zero);
+                Part right = rig.Add("ShaftWingedRight " + i, body, Vector3.zero);
+
+                // Slender pale bone-ivory spine with elongated trailing filaments.
+                Vector3[] spine =
+                {
+                    new Vector3(0f, 0.04f, 0.72f) * scale,
+                    new Vector3(0f, 0.07f, 0.28f) * scale,
+                    new Vector3(0f, 0.02f, -0.35f) * scale,
+                    new Vector3(0f, -0.08f, -1.15f) * scale,
+                    new Vector3(0f, -0.18f, -2.15f) * scale
+                };
+                body[Slot.OldBone].Tube(spine, new[] { 0.08f * scale, 0.14f * scale, 0.11f * scale, 0.05f * scale, 0.014f * scale }, 5, 0f, 0, true, true);
+                // Faint pale head crest & two trailing rib-tendrils.
+                for (int s = -1; s <= 1; s += 2)
+                    body[Slot.OldBone].Tube(new[]
+                    {
+                        new Vector3(s * 0.07f, -0.02f, -0.55f) * scale,
+                        new Vector3(s * 0.22f, -0.12f, -1.35f) * scale,
+                        new Vector3(s * 0.14f, -0.24f, -2.35f) * scale
+                    }, new[] { 0.026f * scale, 0.018f * scale, 0.008f * scale }, 4);
+
+                // THREE PAIRS OF LONG SWEPT WINGS (6 wings total: fore, mid, hind — unmistakably too many wings!).
+                BuildTripleWings(left, -1f, scale);
+                BuildTripleWings(right, 1f, scale);
+                flock[i] = new WingedThing(body, left, right);
+            }
+            return flock;
+        }
+
+        static void BuildTripleWings(Part bank, float side, float scale)
+        {
+            // Fore wing (long), mid wing (widest scythe), hind wing (swept rear vane) splayed in fan angles.
+            float[] rootZ = { 0.34f, -0.02f, -0.42f };
+            float[] spanX = { 1.85f, 2.25f, 1.55f };
+            float[] sweepZ = { 0.18f, -0.45f, -1.18f };
+            float[] dihedralY = { 0.26f, 0.04f, -0.22f };
+            float[] chord = { 0.38f, 0.44f, 0.32f };
+
+            for (int w = 0; w < 3; w++)
+            {
+                float rz = rootZ[w] * scale, sx = spanX[w] * scale, sz = sweepZ[w] * scale, dy = dihedralY[w] * scale, ch = chord[w] * scale;
+                // Bone leading spar.
+                bank[Slot.OldBone].Tube(new[]
+                {
+                    new Vector3(side * 0.08f * scale, 0.02f * scale, rz),
+                    new Vector3(side * sx * 0.55f, dy * 0.7f + 0.08f * scale, rz + sz * 0.42f),
+                    new Vector3(side * sx, dy, rz + sz)
+                }, new[] { 0.036f * scale, 0.024f * scale, 0.010f * scale }, 4);
+                // Translucent-pale swept wing vane.
+                bank[Slot.Wax].Surface(4, 2, false, (u, v) =>
+                {
+                    float x = side * Mathf.Lerp(0.08f * scale, sx, u);
+                    float leadZ = rz + sz * Mathf.Pow(u, 1.15f);
+                    float trail = ch * Mathf.Sin(Mathf.Pow(u, 0.65f) * Mathf.PI) * (1f - u * 0.28f);
+                    float z = leadZ - v * trail;
+                    float y = dy * u + Mathf.Sin(u * Mathf.PI) * 0.08f * scale - v * 0.04f * scale;
+                    return new Vector3(x, y, z);
+                }, new Vector3(0f, -5f, 0f), null, 1f, 1f);
+            }
+        }
+
+        /// <summary>Applies positions, banking rotations and wingbeats from ShaftStory onto the 11 winged creatures.</summary>
+        public static void PoseWingedFlock(WingedThing[] flock, Vector3[] positions, Vector3[] eulers, float[] flaps)
+        {
+            if (flock == null || positions == null) return;
+            for (int i = 0; i < flock.Length && i < positions.Length; i++)
+            {
+                flock[i].Body.Position = positions[i];
+                flock[i].Body.Euler = eulers[i];
+                float f = flaps[i];
+                flock[i].LeftWings.Euler = new Vector3(0f, 0f, -f);
+                flock[i].RightWings.Euler = new Vector3(0f, 0f, f);
             }
         }
     }

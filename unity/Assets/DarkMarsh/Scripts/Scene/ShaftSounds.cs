@@ -352,6 +352,22 @@ namespace DarkMarsh
             return Finish(s, 0.56f, true, 1.15f);
         }
 
+        /// <summary>Papery echoing rush of dozens of pale wings scattering through the Shaft when the bell tolls.</summary>
+        public static float[] WingScatter()
+        {
+            var s = new float[Samples(2.4f)];
+            var rng = new Rng(788);
+            Band vane = new Band(720f, 520f), whoosh = new Band(260f, 180f);
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i / (float)Rate, x = rng.Signed();
+                float flutter = 0.55f + 0.45f * Mathf.Sin(t * 2f * Mathf.PI * 11.5f) * Mathf.Sin(t * 2f * Mathf.PI * 7.3f);
+                float env = Smooth(0f, 0.14f, t) * Mathf.Exp(-t * 1.45f);
+                s[i] = (vane.Step(x) * 1.15f + whoosh.Step(x) * 1.4f) * flutter * env;
+            }
+            return Finish(s, 0.62f, false, 1.25f);
+        }
+
         /// <summary>Arrow clanging against carved stone or bronze in the hollow Shaft.</summary>
         public static float[] ArrowClang()
         {
@@ -369,7 +385,7 @@ namespace DarkMarsh
     {
         readonly AudioSource[] pipeLoops = new AudioSource[4];
         readonly AudioSource waterLoop, rainLoop, subLoop, hammersLoop, crawlerLoop, shots;
-        readonly AudioClip bellClip, pulseClip, snuffClip, playerKnockClip, replyKnockClip, stepStoneClip, stepRootClip, stepWetClip, creakClip, looseClip, clangClip, chitterClip;
+        readonly AudioClip bellClip, pulseClip, snuffClip, playerKnockClip, replyKnockClip, stepStoneClip, stepRootClip, stepWetClip, creakClip, looseClip, clangClip, chitterClip, wingScatterClip;
 
         public ShaftSounds(Transform listener)
         {
@@ -405,6 +421,7 @@ namespace DarkMarsh
             looseClip = ToClip("ShaftBowLoose", BuildLoose());
             clangClip = ToClip("ShaftArrowClang", ShaftWave.ArrowClang());
             chitterClip = ToClip("ShaftCrawlerChitter", Voices.CrawlerChitter());
+            wingScatterClip = ToClip("ShaftWingScatter", ShaftWave.WingScatter());
         }
 
         static AudioClip ToClip(string name, float[] samples)
@@ -451,6 +468,7 @@ namespace DarkMarsh
         public void BowLoose() => shots.PlayOneShot(looseClip, 0.65f);
         public void ArrowClang() => shots.PlayOneShot(clangClip, 0.55f);
         public void CrawlerChitter() => shots.PlayOneShot(chitterClip, 0.75f);
+        public void WingScatter() => shots.PlayOneShot(wingScatterClip, 0.58f);
 
         public void Footstep(Vector3 pos, bool running, bool sneaking)
         {
