@@ -20,6 +20,12 @@ namespace DarkMarsh
         /// <summary>Off means a broken cage only lets its sprite fly away, as before.</summary>
         public static bool SoulsOn = true;
 
+        /// <summary>The bow is lowered. Mercy reads this with a still hunter during a burst.</summary>
+        public bool BowDown;
+        /// <summary>The hunter has not moved this frame.</summary>
+        public bool HunterStill { get; private set; }
+        Vector3 lastStill;
+
         public Beat Beat { get; private set; }
         public float BeatTime { get; private set; }
         /// <summary>Drives the light. It follows progress, never a clock.</summary>
@@ -362,7 +368,9 @@ namespace DarkMarsh
 
         public void Tick(float dt, in Presence presence)
         {
-            Vector3 hunter = lastHunter = presence.Position;
+            Vector3 hunter = presence.Position;
+            HunterStill = Distance(hunter, lastStill) < 0.08f;
+            lastStill = lastHunter = hunter;
             HammerLanded = KingLanded = HunterHit = BeatChanged = MachineScreamed = Interrupted = false;
             MachinePeered = DeckStruck = false;
             LightsOut = Mathf.Max(0f, LightsOut - dt);

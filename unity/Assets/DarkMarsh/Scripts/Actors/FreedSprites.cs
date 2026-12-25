@@ -61,7 +61,7 @@ namespace DarkMarsh
         public bool Rising(out Vector3 at)
         {
             foreach (Sprite sprite in live)
-                if (sprite.Kind == SoulKind.Rising && sprite.Phase == SpritePhase.Ascending)
+                if ((sprite.Kind == SoulKind.Rising || sprite.Phase == SpritePhase.Ascending) && sprite.Phase == SpritePhase.Ascending)
                 {
                     at = sprite.Position;
                     return true;
@@ -118,7 +118,8 @@ namespace DarkMarsh
             readonly Vector3 from;
             float phaseAge, huntAge, reel, wind, dart;
             int arrows, cage = -1;
-            bool healed, struck;
+            bool healed, struck, mercy;
+            int stillBurst, burstFrames;
             Vector3 heading;
 
             public Sprite(int id, int host, SoulKind kind, Vector3 from, float size)
@@ -133,7 +134,7 @@ namespace DarkMarsh
                 heading = Vector3.forward;
             }
 
-            public bool Hittable => !Gone && Kind != SoulKind.Rising && Phase != SpritePhase.Bursting && Phase != SpritePhase.Fading;
+            public bool Hittable => !Gone && Kind != SoulKind.Rising && !mercy && Phase != SpritePhase.Bursting && Phase != SpritePhase.Fading;
 
             public FreedSprite Drawn => new FreedSprite
             {
@@ -165,20 +166,25 @@ namespace DarkMarsh
             {
                 Age += dt;
                 phaseAge += dt;
-                if (Phase == SpritePhase.Bursting) { Burst(dt); return; }
+                if (Phase == SpritePhase.Bursting) { Burst(dt, story); return; }
                 if (Phase == SpritePhase.Fading) { Heat = Mathf.Max(0f, Heat - dt / 0.8f); if (phaseAge >= 0.8f) Gone = true; return; }
-                if (Kind == SoulKind.Rising) Climb(dt, story);
+                if (Kind == SoulKind.Rising || mercy) Climb(dt, story);
                 else if (Kind == SoulKind.Spiteful) Hunt(dt, hunter, story);
                 else Work(dt, hunter, story, flock);
             }
 
-            void Burst(float dt)
+            void Burst(float dt, Story story)
             {
                 Position = from + Vector3.up * (phaseAge / BurstTime) * 0.7f;
                 Heat = 1f;
+                burstFrames++;
+                if (story.HunterStill && story.BowDown) stillBurst++;
                 if (phaseAge < BurstTime) return;
                 phaseAge = 0f;
-                if (Kind == SoulKind.Rising) Enter(SpritePhase.Ascending);
+                // Standing still with the bow down for the whole burst: one Spiteful sprite in four hesitates, then rises.
+                bool stood = burstFrames > 1 && stillBurst >= burstFrames - 1;
+                if (Kind == SoulKind.Spiteful && stood && (story.Seed + Id) % 4 == 0) { mercy = true; Enter(SpritePhase.Ascending); return; }
+                if (Kind == SoulKind.Rising || mercy) Enter(SpritePhase.Ascending);
                 else if (Kind == SoulKind.Spiteful) Enter(SpritePhase.Hunting);
                 else Enter(SpritePhase.Returning);
             }

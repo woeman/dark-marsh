@@ -400,6 +400,15 @@ static class Sprites
             bait.Step(Vector3.zero);
         }
         Check(bait.Story.Automatons[0].Health < before, "a hunter can lure a Spiteful sprite into a living machine", $"health {before:0} -> {bait.Story.Automatons[0].Health:0}");
+
+        int mercySeed = SeedWhere(s => s.SoulOf(1) == SoulKind.Spiteful && (s.Seed + 1) % 4 == 0);
+        var mercy = new Trial(mercySeed);
+        mercy.Story.BowDown = true;
+        mercy.Motion.PlaceAt(mercy.Story.Automatons[1].Position + new Vector3(5f, 0f, 0f));
+        mercy.Step(Vector3.zero);
+        mercy.Break(1);
+        mercy.Wait(1.0f);
+        Check(mercy.Story.Freed.Count == 1 && mercy.Story.Freed[0].Phase == SpritePhase.Ascending, "standing still with the bow down can make a Spiteful sprite hesitate, then rise", mercy.Story.Freed.Count > 0 ? mercy.Story.Freed[0].Phase.ToString() : "gone");
     }
 
     static void ShootSprite(Trial run)
