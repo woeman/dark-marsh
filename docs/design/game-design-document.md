@@ -104,7 +104,7 @@ Failing a hunt keeps the knowledge you gained. The beast remembers too, and keep
 - **Breaking parts:** damage is local. Break a tusk, tear a fin or ground a wing, and that attack is gone.
 - **Terrain as a weapon:** drop trees, lure a beast into sucking mud, break a dam, lead lightning into water.
 - **Water depth matters:** ankle, waist and swimming depth each change movement, noise and available weapons. Deep water is a choice between speed and stealth: a loud sprint stroke or an unseen dive, on one shared breath.
-- **Gaze and sneaking:** a creature's light shows exactly where it is looking. Outside the light it cannot see you. Inside it you have a few seconds to step out, longer if you are crouched. Trees block it, reeds hide anyone crouching in them, and a stray arrow makes it look the wrong way.
+- **Gaze and sneaking:** a creature's light shows exactly where it is looking. Outside the light it cannot see you. Inside it you have a few seconds to step out, longer if you are crouched. Trees block it, reeds hide anyone crouching in them, and a stray arrow makes it look the wrong way. The weeping statue turns the rule round: it moves only while the player is not looking at it. Fear is the third layer: the nearer and less visible a hunter is, the louder the heartbeat and the dimmer the lantern.
 - **The field journal:** observations fill in sketches of each beast. Confirmed weaknesses are recorded; guesses are marked as guesses.
 
 | Weapon family (Proposed) | Strength | Weakness |
@@ -148,7 +148,8 @@ Creatures marked **Analogue** fill a role inspired by Elder Scrolls wildlife and
 |---|---|---|---|
 | 1 | **Giant crocodile** | Real animal | The quarry of the opening hunt. Owns the water; must be drawn onto land |
 | 1 onwards | **[MACHINE-GIANTS]** | Analogue | Giants rising from the marsh floor, each driven by a trapped fire sprite; mud and water choke their vents |
-| 1 onwards | **Smaller machines** | Original | Chest-high crawlers and three-metre wardens on patrol, each with a smaller sprite; avoid their light or shoot the cage |
+| 1 onwards | **Smaller machines** | Original | Chest-high crawlers and three-metre wardens on patrol, each with a smaller sprite; avoid their light or shoot the cage. Some sleep folded in the reeds until a warden tolls |
+| 1 onwards | **The weeping statue** | Original | A robed stone figure that covers its face. It has no light. Once passed, it follows whenever it is out of the picture and breathes behind the hunter; turning round is the defence |
 | 1 | **Giant snake** of [FOG FEN] | Real animal | Constricts, so struggling at the wrong time is fatal |
 | 2 | **[ARMOURED BRUTE]** | Analogue | Heavily built and hard to hurt head-on; needs traps |
 | 2 | **[SAW-BEAK]** | Analogue | Giant bird that goes for easy prey; you are the bait |
@@ -277,17 +278,17 @@ The opening adds a fourth: **pre-sunrise blue-grey**, warming slowly to dawn whi
 
 **[MACHINE-GIANTS]:** walking gothic cathedrals with something alive and wrong growing inside the masonry. Dark carved stone buttresses, tarnished bronze bands, gilt filigree, glowing leaded stained-glass lancets and melted church candles sit over a hunched, heavy body. Under a pointed cathedral cowl sits a pale, calm weeping saint's mask; while hunting or screaming, the mask splits vertically like reliquary doors to reveal wet veined flesh, five staring slit-pupil eyes, curved ivory fangs and a burning furnace throat. One arm wields a cracked, toothed cathedral siege bell; the other ends in an ossuary scythe-claw with a chained censer. Twin stone belfry towers and a rank of bronze steam organ pipes rise from its back, and coiled suckered tentacles emerge beneath its parted liturgical robes. In the chest sits a deep pointed gothic archway holding a trapped fire sprite fighting behind widely spaced iron spear-bars and a low chained lock.
 
-**Sizes:** the same gothic-eldritch language at every scale. A crawler is a domed stone-and-bronze reliquary apse on six bone-shod legs (about 1.4 m) with a single glaring eye behind a split cowl. A warden is a hooded cathedral executioner (about 3 m, or 3.4 m to its cowl and twin back organ pipes) with a greatshear cleaver and tentacles under its vestments. The giant is about 9 m to its shoulders and cowl, or 10.6 m to its dorsal organ pipes and spires.
+**Sizes:** the same gothic-eldritch language at every scale. A crawler is a domed stone-and-bronze reliquary apse on six bone-shod legs (about 1.4 m) with a single glaring eye behind a split cowl. A warden is a hooded cathedral executioner (about 3 m, or 3.4 m to its cowl and twin back organ pipes) with a greatshear cleaver and tentacles under its vestments. The giant is about 9 m to its shoulders and cowl, or 10.6 m to its dorsal organ pipes and spires. The weeping statue stands 3.5 m tall: pale carved robes around too many bone arms, with two hands over its face until it follows.
 
-![The hunter, a crawler, the gothic cathedral giant and a warden side by side, each machine with a glowing fire sprite trapped in its pointed chest arch](../../assets/art/machines-by-size.jpg)
+![The hunter, a crawler, a warden, the weeping statue and the gothic cathedral giant side by side, each machine with a glowing fire sprite trapped in its pointed chest arch](../../assets/art/machines-by-size.jpg)
 
-This lineup uses the prototype's own procedural models, rendered outside Unity. The two paintings below show an earlier bronze-corpse giant and need redoing.
+This picture and the two below show the prototype's own procedural models, rendered outside Unity.
 
-![Hunched bronze giant with a skull-like mask, burning mouth and belly, a hammer hand and a clawed hand](../../assets/art/machine-giant.jpg)
+![The cathedral giant from the front, and from the side with its siege bell raised](../../assets/art/machine-giant.jpg)
 
 **First encounter:** the giant rises in front of the hunter before sunrise.
 
-![Small hunter with a bow facing a towering burning machine in a dark marsh](../../assets/art/first-encounter.jpg)
+![Small hunter facing the towering giant in fog, its bell raised and the sprite burning in its chest, with a lit lantern pole beside them](../../assets/art/first-encounter.jpg)
 
 These are collected in an [art direction board](../../assets/art/art-direction.pdf).
 

@@ -39,6 +39,8 @@ static class Export
             case "hunter": { var m = new HunterModel(); m.Apply(Fill<HunterModel.Pose>()); return (m, 1f, at, n[2]); }
             case "king": { var m = new KingModel(); m.Apply(Fill<KingModel.Pose>()); return (m, 1f, at, n[2]); }
             case "tree": return (Props.Tree(n.Length > 3 ? (int)n[3] : 0), 1f, at, n[2]);
+            case "lamp": return (Props.LampPole(n.Length > 3 ? (int)n[3] : 0), 1f, at, n[2]);
+            case "marks": return (Props.DragMarks(), 1f, at, n[2]);
             default: throw new Exception("Unknown model " + halves[0]);
         }
     }
