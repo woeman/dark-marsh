@@ -253,20 +253,26 @@ namespace DarkMarsh
         static readonly Color BurstEdgeBase = new Color(1f, 0.28f, 0.06f);
         static readonly Color BurstEdgeGlow = new Color(6.5f, 1.8f, 0.3f);
 
-        static readonly Color RisingBase = new Color(1f, 0.95f, 0.76f);
-        static readonly Color RisingGlow = new Color(9.4f, 7.8f, 4.4f);
-        static readonly Color RisingEdgeBase = new Color(1f, 0.85f, 0.52f);
-        static readonly Color RisingEdgeGlow = new Color(6.2f, 4.6f, 2.0f);
+        static readonly Color RisingBase = new Color(1f, 0.90f, 0.56f);
+        static readonly Color RisingGlow = new Color(4.0f, 3.05f, 1.38f);
+        static readonly Color RisingEdgeBase = new Color(0.98f, 0.74f, 0.30f);
+        static readonly Color RisingEdgeGlow = new Color(2.5f, 1.70f, 0.56f);
 
         static readonly Color SpitefulBase = new Color(1f, 0.99f, 0.96f);
-        static readonly Color SpitefulGlow = new Color(13.5f, 12.6f, 11.2f);
-        static readonly Color SpitefulEdgeBase = new Color(1f, 0.07f, 0.02f);
-        static readonly Color SpitefulEdgeGlow = new Color(9.2f, 0.45f, 0.08f);
+        static readonly Color SpitefulGlow = new Color(9.6f, 9.4f, 9.0f);
+        static readonly Color SpitefulEdgeBase = new Color(0.74f, 0.006f, 0.002f);
+        static readonly Color SpitefulEdgeGlow = new Color(3.8f, 0.018f, 0.004f);
 
-        static readonly Color BlankBase = new Color(0.62f, 0.46f, 0.98f);
-        static readonly Color BlankGlow = new Color(3.2f, 2.0f, 7.2f);
-        static readonly Color BlankEdgeBase = new Color(0.44f, 0.28f, 0.86f);
-        static readonly Color BlankEdgeGlow = new Color(2.0f, 1.1f, 5.0f);
+        static readonly Color BlankBase = new Color(0.16f, 0.02f, 0.48f);
+        static readonly Color BlankGlow = new Color(0.42f, 0.08f, 1.95f);
+        static readonly Color BlankEdgeBase = new Color(0.08f, 0.01f, 0.30f);
+        static readonly Color BlankEdgeGlow = new Color(0.22f, 0.03f, 1.15f);
+
+        static float SmoothRange(float edge0, float edge1, float x)
+        {
+            float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+            return t * t * (3f - 2f * t);
+        }
 
         readonly Transform root, listener;
         readonly Puffs puffs;
@@ -519,9 +525,10 @@ namespace DarkMarsh
             entry.FlashHaloRenderer.enabled = flash > 0.015f;
             if (entry.FlashHaloRenderer.enabled)
             {
-                float radius = Mathf.Lerp(0.45f, 4.6f, Mathf.Clamp01(p / 0.42f)) * Mathf.Max(0.8f, fs.Size);
+                float radius = Mathf.Lerp(0.8f, 5.4f, Mathf.Clamp01(p / 0.42f)) * Mathf.Max(0.8f, fs.Size);
+                if (listener != null) entry.FlashHalo.rotation = listener.rotation;
                 entry.FlashHalo.localScale = Vector3.one * radius;
-                block.SetColor(UnlitColorId, new Color(1f, 0.56f, 0.16f, flash * 0.72f));
+                block.SetColor(UnlitColorId, new Color(1f, 0.56f, 0.16f, flash * 0.78f));
                 entry.FlashHaloRenderer.SetPropertyBlock(block);
             }
 
@@ -530,8 +537,8 @@ namespace DarkMarsh
             // Beat of silence right after the flash (PhaseShare 0.34..0.96).
             if (p >= 0.34f && p <= 0.96f)
             {
-                float silenceEnv = Mathf.SmoothStep(0.34f, 0.44f, p) * Mathf.SmoothStep(0.96f, 0.84f, p);
-                float near = Mathf.SmoothStep(44f, 12f, dist);
+                float silenceEnv = SmoothRange(0.34f, 0.44f, p) * SmoothRange(0.96f, 0.84f, p);
+                float near = SmoothRange(44f, 12f, dist);
                 quiet = Mathf.Max(quiet, silenceEnv * near * 0.96f);
             }
         }
@@ -607,16 +614,16 @@ namespace DarkMarsh
         {
             // Blank has NO sound of its own, and the marsh goes quiet around it.
             if (entry.Voice != null && entry.Voice.isPlaying) entry.Voice.Stop();
-            float nearSilence = Mathf.SmoothStep(32f, 14f, dist);
+            float nearSilence = SmoothRange(32f, 14f, dist);
             quiet = Mathf.Max(quiet, nearSilence);
 
             // Cold, even violet — zero flicker!
             float fade = fs.Phase == SpritePhase.Fading ? Mathf.Clamp01(1f - p) : 1f;
             SetMaterials(entry, BlankBase, BlankGlow, BlankEdgeBase, BlankEdgeGlow, fade);
 
-            entry.Lamp.color = new Color(0.58f, 0.40f, 1f);
+            entry.Lamp.color = new Color(0.42f, 0.18f, 0.96f);
             entry.Lamp.range = 22f;
-            entry.Lamp.intensity = 52f * fade;
+            entry.Lamp.intensity = 48f * fade;
 
             // Returning into an empty cage: bars close by themselves and candles light one by one, in order.
             if (fs.Phase == SpritePhase.Returning)
@@ -626,7 +633,7 @@ namespace DarkMarsh
                 {
                     entry.BoundMachine = target;
                     // 0.35..0.70: bars close smoothly by themselves.
-                    float close = Mathf.SmoothStep(0.35f, 0.70f, p);
+                    float close = SmoothRange(0.35f, 0.70f, p);
                     target.Rig.SetCageOpen(1f - close);
                     // 0.52..0.98: candles light one by one, in order, each burning dead still.
                     int total = target.Rig.FlameCount;
@@ -833,7 +840,7 @@ namespace DarkMarsh
             {
                 seenAnyTreeCache = true;
                 foreach (MarshMap.Spot spot in MarshMap.Trees())
-                    marshTreeSurfaces.Add(new SurfaceEntry { Center = spot.Position + Vector3.up * 1.4f, Normal = Vector3.up, Radius = 0.58f * spot.Size, IsBark = true });
+                    marshTreeSurfaces.Add(new SurfaceEntry { Center = spot.Position + Vector3.up * 1.9f, Normal = Vector3.up, Radius = 0.72f * spot.Size, IsBark = true });
             }
 
             float bestDist = 7.5f;
@@ -928,29 +935,25 @@ namespace DarkMarsh
             return clip;
         }
 
+        /// <summary>Open-ended flared column using Surface() so UVs run cleanly 0..1 vertically with zero end-caps or horizontal banding.</summary>
         static Shape BuildColumnShape(float bottomRadius, float topRadius, float height, int sides)
         {
             var s = new Shape();
-            s.Lathe(sides, false,
-                new Vector2(bottomRadius * 0.72f, 0f),
-                new Vector2(bottomRadius, height * 0.08f),
-                new Vector2(Mathf.Lerp(bottomRadius, topRadius, 0.30f), height * 0.32f),
-                new Vector2(Mathf.Lerp(bottomRadius, topRadius, 0.65f), height * 0.68f),
-                new Vector2(topRadius, height));
+            s.Surface(sides, 14, true, (u, v) =>
+            {
+                float a = u * Mathf.PI * 2f;
+                float r = Mathf.Lerp(bottomRadius, topRadius, Mathf.Pow(v, 1.35f));
+                return new Vector3(Mathf.Cos(a) * r, height * v, Mathf.Sin(a) * r);
+            }, new Vector3(0f, height * 0.5f, 0f), null, 1f, 1f);
             return s;
         }
 
-        static Shape BuildHaloShape(float radius)
-        {
-            var s = new Shape();
-            s.Blob(Vector3.zero, Vector3.one * radius, 0f, 0, 10, 14);
-            return s;
-        }
+        static Shape BuildHaloShape(float radius) => new Shape().Card(Vector3.zero, Vector3.right * radius, Vector3.up * radius);
 
         static Shape BuildAshShape()
         {
             var s = new Shape();
-            s.Blade(Vector3.zero, new Vector3(0.015f, 0f, 0.008f), 0.11f, 0.022f, 0.4f);
+            s.Blade(Vector3.zero, new Vector3(0.010f, 0f, 0.005f), 0.052f, 0.011f, 0.4f);
             return s;
         }
 
@@ -976,14 +979,14 @@ namespace DarkMarsh
             for (int y = 0; y < h; y++)
             {
                 float v = y / (h - 1f);
-                float vert = Mathf.SmoothStep(0f, 0.12f, v) * Mathf.SmoothStep(1f, 0.24f, v);
+                float vert = SmoothRange(0f, 0.10f, v) * SmoothRange(1f, 0.20f, v);
                 for (int x = 0; x < w; x++)
                 {
                     float u = x / (float)w;
-                    float streak = 0.62f + 0.38f * Noise.Tiling(u * 8f, v * 2.5f, 8, 21);
-                    float fine = 0.78f + 0.22f * Noise.Tiling(u * 21f, v * 6f, 21, 37);
+                    float streak = 0.60f + 0.40f * Noise.Tiling(u * 8f, v * 2.2f, 8, 21);
+                    float fine = 0.78f + 0.22f * Noise.Tiling(u * 21f, v * 5.5f, 21, 37);
                     float a = Mathf.Clamp01(vert * streak * fine);
-                    pixels[y * w + x] = new Color32(255, 250, 230, (byte)(a * 255f));
+                    pixels[y * w + x] = new Color32(255, 246, 208, (byte)(a * 255f));
                 }
             }
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "rising beam", wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp };
@@ -994,14 +997,19 @@ namespace DarkMarsh
 
         static Texture2D HaloTexture()
         {
-            const int size = 64;
+            const int size = 128;
             var pixels = new Color32[size * size];
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
-                    float v = y / (size - 1f);
-                    float edge = Mathf.Sin(v * Mathf.PI);
-                    pixels[y * size + x] = new Color32(255, 220, 165, (byte)(Mathf.Clamp01(edge * edge) * 255f));
+                    float u = x / (size - 1f) * 2f - 1f, v = y / (size - 1f) * 2f - 1f;
+                    float r2 = u * u + v * v;
+                    float angle = Mathf.Atan2(v, u);
+                    float rays = 0.82f + 0.18f * Mathf.Sin(angle * 7f) * Mathf.Cos(angle * 11f + 0.8f);
+                    float core = Mathf.Exp(-r2 * 6.5f) + 0.35f * Mathf.Exp(-r2 * 2.6f) * rays;
+                    float edge = SmoothRange(1.0f, 0.55f, Mathf.Sqrt(r2));
+                    float a = Mathf.Clamp01(core * edge);
+                    pixels[y * size + x] = new Color32(255, (byte)(Mathf.Lerp(145f, 245f, a)), (byte)(Mathf.Lerp(45f, 195f, a * a)), (byte)(a * 255f));
                 }
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "burst halo", wrapMode = TextureWrapMode.Clamp };
             tex.SetPixels32(pixels);
@@ -1018,9 +1026,9 @@ namespace DarkMarsh
                 {
                     float u = x / (size - 1f) * 2f - 1f, v = y / (size - 1f) * 2f - 1f;
                     float r = Mathf.Sqrt(u * u + v * v);
-                    float ring = Mathf.Exp(-Mathf.Pow((r - 0.84f) / 0.055f, 2f)) + 0.45f * Mathf.Exp(-Mathf.Pow((r - 0.62f) / 0.045f, 2f));
-                    float broken = 0.72f + 0.28f * Noise.Fbm(u * 4f + 3f, v * 4f + 3f, 2f, 2);
-                    pixels[y * size + x] = new Color32(255, 248, 220, (byte)(Mathf.Clamp01(ring * broken) * 255f));
+                    float ring = Mathf.Exp(-Mathf.Pow((r - 0.86f) / 0.022f, 2f)) + 0.38f * Mathf.Exp(-Mathf.Pow((r - 0.68f) / 0.020f, 2f));
+                    float broken = 0.65f + 0.35f * Noise.Fbm(u * 4.5f + 3f, v * 4.5f + 3f, 2f, 2);
+                    pixels[y * size + x] = new Color32(255, 244, 206, (byte)(Mathf.Clamp01(ring * broken * 0.72f) * 255f));
                 }
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "rising ring", wrapMode = TextureWrapMode.Clamp };
             tex.SetPixels32(pixels);
@@ -1028,24 +1036,22 @@ namespace DarkMarsh
             return tex;
         }
 
-        /// <summary>Procedural 5-finger burning handprint with a hot palm core and splayed charred claws.</summary>
+        /// <summary>Procedural 5-finger burning handprint with a hot palm core and splayed charred claws against transparent edges.</summary>
         public static Texture2D HandprintTexture()
         {
             const int size = 128;
             var pixels = new Color32[size * size];
-            // Five splayed fingers (thumb, index, middle, ring, little) from knuckle bases to tips in [-1, 1] UV space.
-            Vector2[] bases = { new Vector2(-0.36f, -0.18f), new Vector2(-0.24f, 0.14f), new Vector2(-0.04f, 0.20f), new Vector2(0.16f, 0.16f), new Vector2(0.32f, 0.06f) };
-            Vector2[] tips = { new Vector2(-0.78f, 0.12f), new Vector2(-0.46f, 0.74f), new Vector2(-0.06f, 0.88f), new Vector2(0.30f, 0.76f), new Vector2(0.62f, 0.52f) };
-            float[] widths = { 0.105f, 0.075f, 0.078f, 0.072f, 0.062f };
+            Vector2[] bases = { new Vector2(-0.34f, -0.18f), new Vector2(-0.22f, 0.12f), new Vector2(-0.04f, 0.18f), new Vector2(0.15f, 0.14f), new Vector2(0.30f, 0.04f) };
+            Vector2[] tips = { new Vector2(-0.74f, 0.16f), new Vector2(-0.44f, 0.72f), new Vector2(-0.05f, 0.86f), new Vector2(0.28f, 0.74f), new Vector2(0.58f, 0.48f) };
+            float[] widths = { 0.095f, 0.068f, 0.070f, 0.064f, 0.056f };
 
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
                     float u = x / (size - 1f) * 2f - 1f;
                     float v = y / (size - 1f) * 2f - 1f;
-                    // Palm oval centered slightly below origin.
-                    float palmDist = Mathf.Sqrt(Mathf.Pow(u / 0.34f, 2f) + Mathf.Pow((v + 0.18f) / 0.36f, 2f));
-                    float shape = Mathf.SmoothStep(1.28f, 0.55f, palmDist);
+                    float palmDist = Mathf.Sqrt(Mathf.Pow(u / 0.32f, 2f) + Mathf.Pow((v + 0.18f) / 0.34f, 2f));
+                    float shape = SmoothRange(1.18f, 0.60f, palmDist);
 
                     for (int f = 0; f < 5; f++)
                     {
@@ -1053,18 +1059,16 @@ namespace DarkMarsh
                         float proj = Mathf.Clamp01(Vector2.Dot(new Vector2(u, v) - bases[f], ab) / ab.sqrMagnitude);
                         Vector2 closest = bases[f] + ab * proj;
                         float d = Vector2.Distance(new Vector2(u, v), closest);
-                        float rad = Mathf.Lerp(widths[f] * 1.15f, widths[f] * 0.52f, proj);
-                        float finger = Mathf.SmoothStep(rad * 1.45f, rad * 0.42f, d);
+                        float rad = Mathf.Lerp(widths[f] * 1.12f, widths[f] * 0.48f, proj);
+                        float finger = SmoothRange(rad * 1.38f, rad * 0.45f, d);
                         shape = Mathf.Max(shape, finger);
                     }
-                    // Scorch edge irregularity so it looks burned into bark/stone rather than stamped clean.
-                    float charNoise = 0.78f + 0.38f * Noise.Fbm(u * 5.2f + 11f, v * 5.2f + 7f, 4f, 3);
+                    float charNoise = 0.75f + 0.40f * Noise.Fbm(u * 5.2f + 11f, v * 5.2f + 7f, 4f, 3);
                     float alpha = Mathf.Clamp01(shape * charNoise);
-                    // Hot white-orange core fading to red edges inside the texture itself.
-                    float hot = Mathf.SmoothStep(0.35f, 0.92f, shape);
+                    float hot = SmoothRange(0.35f, 0.90f, shape);
                     byte r = (byte)(Mathf.Clamp01(Mathf.Lerp(0.95f, 1f, hot)) * 255f);
-                    byte g = (byte)(Mathf.Clamp01(Mathf.Lerp(0.18f, 0.88f, hot)) * 255f);
-                    byte b = (byte)(Mathf.Clamp01(Mathf.Lerp(0.04f, 0.65f, hot * hot)) * 255f);
+                    byte g = (byte)(Mathf.Clamp01(Mathf.Lerp(0.10f, 0.85f, hot)) * 255f);
+                    byte b = (byte)(Mathf.Clamp01(Mathf.Lerp(0.02f, 0.58f, hot * hot)) * 255f);
                     pixels[y * size + x] = new Color32(r, g, b, (byte)(alpha * 255f));
                 }
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "burning handprint", wrapMode = TextureWrapMode.Clamp };
