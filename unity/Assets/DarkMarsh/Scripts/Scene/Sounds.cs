@@ -8,7 +8,7 @@ namespace DarkMarsh
     {
         const int Rate = 44100;
         readonly AudioSource insects, water, rumble, silence, shots;
-        readonly AudioClip hammer, slam, groan, scream, creak, loose, clang, thunk, pierce, burst;
+        readonly AudioClip hammer, slam, groan, scream, creak, loose, clang, thunk, pierce, burst, alert, escape;
 
         public Sounds(Transform listener)
         {
@@ -56,6 +56,9 @@ namespace DarkMarsh
             thunk = Clip("Arrow in mud or wood", 0.3f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (95f + 120f * Mathf.Exp(-t * 60f))) + rng.Signed() * 0.3f) * Mathf.Exp(-t * 24f) * 0.6f);
             pierce = Clip("Arrow in a weak point", 0.9f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (74f + 160f * Mathf.Exp(-t * 30f))) * 0.7f + Mathf.Sin(t * 2f * Mathf.PI * 421f) * 0.25f) * Mathf.Exp(-t * 6f) + rng.Signed() * 0.25f * Mathf.Exp(-t * 5f));
             burst = Clip("Fire bursting", 2.2f, (t, i) => ((jet += (rng.Signed() - jet) * 0.55f) * 0.7f * Mathf.Exp(-t * 1.7f) + Mathf.Sin(t * 2f * Mathf.PI * (38f + 70f * Mathf.Exp(-t * 14f))) * Mathf.Exp(-t * 4f) * 0.8f) * Mathf.Clamp01((2.2f - t) * 3f));
+            // Two rising notes of struck metal: something has seen you.
+            alert = Clip("Seen", 0.9f, (t, i) => { float n = t < 0.18f ? 0f : 1f, s = t - n * 0.18f, tone = n > 0f ? 740f : 494f; return (Mathf.Sin(s * 2f * Mathf.PI * tone) + 0.5f * Mathf.Sin(s * 2f * Mathf.PI * tone * 2.76f)) * Mathf.Exp(-s * 7f) * 0.45f; });
+            escape = Clip("Sprite escaping", 3f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (420f + 260f * t) + 5f * Mathf.Sin(t * 2f * Mathf.PI * 11f)) * 0.3f + rng.Signed() * 0.12f) * Mathf.Clamp01(t * 6f) * Mathf.Exp(-t * 1.1f));
             groan = Clip("Groan", 6f, (t, i) =>
             {
                 float pitch = 41f + 9f * Mathf.Sin(t * 0.9f) + 3f * Mathf.Sin(t * 5.3f), envelope = Mathf.Clamp01(t * 1.2f) * Mathf.Clamp01((6f - t) * 0.6f), sum = 0f;
@@ -78,6 +81,8 @@ namespace DarkMarsh
         public void Scream(float distance) => shots.PlayOneShot(scream, 1f / (1f + distance * 0.02f));
         public void Creak() => shots.PlayOneShot(creak, 0.45f);
         public void Loose() => shots.PlayOneShot(loose, 0.7f);
+        public void Alert() => shots.PlayOneShot(alert, 0.8f);
+        public void Escape(float distance) => shots.PlayOneShot(escape, 1f / (1f + distance * 0.03f));
         public void Burst() => shots.PlayOneShot(burst, 1f);
         /// <summary>A weak point sounds clear at any range, so a good shot is never in doubt.</summary>
         public void Land(Struck what, float distance) => shots.PlayOneShot(what == Struck.WeakPoint ? pierce : what == Struck.Armour ? clang : thunk, what == Struck.WeakPoint ? 0.9f : 0.6f / (1f + distance * 0.05f));

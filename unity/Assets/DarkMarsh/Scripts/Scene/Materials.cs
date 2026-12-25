@@ -45,7 +45,7 @@ namespace DarkMarsh
                 material.SetFloat("_AlphaCutoff", 0.45f);
             }
             material.SetColor("_EmissiveColor", Surfaces.Glow(slot));
-            if (slot == Slot.Furnace)
+            if (Surfaces.GlowTextured(slot))
             {
                 material.SetTexture("_EmissiveColorMap", colour);
                 material.SetTextureScale("_EmissiveColorMap", Vector2.one * look.Tile);
@@ -101,6 +101,24 @@ namespace DarkMarsh
                     pixels[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(alpha) * 255f));
                 }
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "puff", wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply(true, true);
+            return texture;
+        }
+
+        /// <summary>A pool of light: soft inside, with a clear line at its sides and far end so nobody has to guess where it stops.</summary>
+        public static Texture2D Wedge()
+        {
+            const int size = 128;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (size - 1f), v = y / (size - 1f), side = Mathf.Min(u, 1f - u), edge = Mathf.Min(side * 1.6f, 1f - v);
+                    float line = Mathf.Clamp01(1f - Mathf.Abs(edge - 0.03f) / 0.025f), alpha = Mathf.Lerp(0.62f, 0.36f, v) * Mathf.Clamp01(edge * 25f) + line * 0.5f;
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(alpha * Mathf.Clamp01(v * 9f)) * 255f));
+                }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "wedge", wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels32(pixels);
             texture.Apply(true, true);
             return texture;
