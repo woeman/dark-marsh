@@ -84,5 +84,5 @@ The repository is already public. A launch here means promoting the project or r
 - [ ] **Legal advice:** get it before any commercial release.
 - [ ] **AI-generated art:** decide whether the concept art stays, and check the disclosure rules of any store you use.
 - [x] **Engine:** Unity 6.7 with HDRP.
-- [ ] **First playable:** finish [beats 1 to 4](design/game-design-document.md#11-first-playable). The prototype has no crocodile fight yet.
+- [ ] **First playable:** finish [beats 1 to 4](design/game-design-document.md#11-first-playable). The prototype has the crocodile, but not its rope trap or broken spear.
 - [ ] **Game deployment:** replace this guide with real build steps once the game runs.

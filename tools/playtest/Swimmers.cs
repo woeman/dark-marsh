@@ -76,7 +76,7 @@ static class Swimmers
             Crocodile beast = s.Beast;
             Vector3 wish = Way(s.Motion.Position, Crossing[next]);
             bool run = kind == "sprint", coming = beast.Now == Crocodile.Mood.Coil && beast.Pose.Coil > 0.35f;
-            // About a third of a second after the first sign, which is a fair human reaction.
+            // A quarter of a second after the first sign, which is a quick but human reaction.
             if (kind == "dive" && coming && !s.Motion.Diving) s.Motion.ToggleDive();
             if (kind == "dive" && s.Motion.Diving && !beast.Hunting) s.Motion.ToggleDive();
             if (kind == "sidestep" && (coming || beast.Now == Crocodile.Mood.Lunge)) { run = true; wish = Aside(beast); }

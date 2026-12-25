@@ -108,7 +108,7 @@ namespace DarkMarsh
         {
             var rng = new Rng(400 + seed);
             float[] made = Make(1.9f);
-            Thud(made, 0f, 48f, 70f, 0.28f, 0.7f);
+            Thud(made, 0f, 58f, 70f, 0.2f, 0.28f);
             Wash(made, rng, 0f, 0.012f, 0.5f, 6000f, 500f, 1f);
             Wash(made, rng, 0.28f, 0.16f, 0.9f, 5200f, 1700f, 0.32f, 0.05f);
             Bubbles(made, rng, 60, 0.1f, 1.45f, 260f, 2400f, 0.2f);
@@ -149,7 +149,7 @@ namespace DarkMarsh
                 rough += (rng.Signed() - rough) * 0.02f;
                 float beat = Mathf.Pow(0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 11f * t), 2f), sum = 0f;
                 // Small speakers lose the lowest tone, so its overtones carry it.
-                for (int h = 1; h <= 7; h++) sum += Mathf.Sin(phase * h + h * h) / Mathf.Pow(h, 0.8f);
+                for (int h = 1; h <= 10; h++) sum += Mathf.Sin(phase * h + h * h) / Mathf.Pow(h, 0.3f);
                 made[i] = (sum * 0.5f + rough * 3f) * envelope * Mathf.Lerp(0.25f, 1f, beat);
             }
             return Finish(made);
