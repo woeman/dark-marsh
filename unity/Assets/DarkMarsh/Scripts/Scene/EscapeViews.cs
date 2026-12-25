@@ -12,13 +12,17 @@ namespace DarkMarsh
 
         readonly List<Flight> flights = new List<Flight>();
         readonly Transform parent;
+        readonly Dictionary<int, RigView> cachedBySize = new Dictionary<int, RigView>();
 
         public EscapeViews(Transform parent) => this.parent = parent;
 
         public void Add(Story.Escape escape)
         {
             var model = new FreeSprite(escape.Size);
-            var view = new RigView(model, parent);
+            int key = Mathf.RoundToInt(escape.Size * 100f);
+            cachedBySize.TryGetValue(key, out RigView template);
+            var view = new RigView(model, parent, template);
+            if (template == null) cachedBySize[key] = view;
             flights.Add(new Flight { Model = model, View = view, Lamp = Hollow.AddLamp(view.Root, Vector3.zero, 0f, 6f + escape.Size * 7f, new Color(1f, 0.5f, 0.16f)), From = escape.From, Size = escape.Size });
         }
 
@@ -26,6 +30,7 @@ namespace DarkMarsh
         {
             foreach (Flight flight in flights) Object.Destroy(flight.View.Root.gameObject);
             flights.Clear();
+            cachedBySize.Clear();
         }
 
         public void Tick(float dt, Puffs puffs)

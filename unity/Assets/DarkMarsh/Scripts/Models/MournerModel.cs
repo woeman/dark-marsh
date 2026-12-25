@@ -16,8 +16,8 @@ namespace DarkMarsh
         public readonly Part[] Middles = new Part[2];
         public readonly SpriteBody Sprite;
         readonly Part neck, inside, grasp;
-        readonly Part[] shards = new Part[3], halves = new Part[2], thumbs = new Part[2];
-        readonly Part[,] fingers = new Part[2, 3], tips = new Part[2, 3];
+        readonly Part[] shards = new Part[3], halves = new Part[2];
+        readonly Part[] fingers = new Part[2], tips = new Part[2];
 
         public struct Pose
         {
@@ -62,12 +62,8 @@ namespace DarkMarsh
                 Middles[i] = Add("Middle arm", Arms[i], new Vector3(0f, -UpperLength, 0f));
                 Forearms[i] = Add("Forearm", Middles[i], new Vector3(0f, -MiddleLength, 0f));
                 Hands[i] = Add("Hand", Forearms[i], new Vector3(0f, -ForearmLength, 0f));
-                for (int f = 0; f < 3; f++)
-                {
-                    fingers[i, f] = Add("Finger", Hands[i], new Vector3(-s * (0.036f - f * 0.034f), -0.158f + f * f * 0.006f, 0.002f));
-                    tips[i, f] = Add("Fingertip", fingers[i, f], new Vector3(0f, -FingerLength(f), 0f));
-                }
-                thumbs[i] = Add("Thumb", Hands[i], new Vector3(-s * 0.04f, -0.05f, 0.012f));
+                fingers[i] = Add("Fingers", Hands[i], new Vector3(0f, -0.156f, 0.002f));
+                tips[i] = Add("Fingertips", fingers[i], new Vector3(0f, -0.140f, 0f));
             }
             Sprite = new SpriteBody(this, Body, CageMiddle + new Vector3(0f, -0.03f, -0.07f), SpriteSize);
 
@@ -104,8 +100,8 @@ namespace DarkMarsh
         /// </summary>
         sealed class Pleats
         {
-            const int Steps = 6;
-            static readonly float[] Along = { 0f, 0.13f, 0.055f, 0.3f, 0.66f, 0.9f }, Down = { 1f, 0.6f, 0.1f, 0f, 0.1f, 0.44f };
+            const int Steps = 4;
+            static readonly float[] Along = { 0f, 0.14f, 0.06f, 0.56f }, Down = { 1f, 0.55f, 0f, 0.14f };
             readonly float[] edges, deep;
             readonly float from, to, seed;
             readonly int count;
@@ -192,7 +188,7 @@ namespace DarkMarsh
         static void PressedFace(Part part, Frame at, float size, int seed)
         {
             Shape stone = part[Slot.Stone];
-            stone.Surface(18, 23, false, (u, v) =>
+            stone.Surface(13, 16, false, (u, v) =>
             {
                 Vector2 d = Disc(u, v);
                 float x = d.x * 0.071f, y = 0.118f + d.y * 0.115f, wide = Mathf.Abs(x), rim = d.magnitude;
@@ -223,7 +219,7 @@ namespace DarkMarsh
                 float turn = f == 4 ? -1.05f : -0.33f + f * 0.22f, far = f == 4 ? 0.085f : new[] { 0.125f, 0.142f, 0.135f, 0.112f }[f];
                 tips[f] = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn)) * far * rng.Range(0.94f, 1.06f);
             }
-            stone.Surface(20, 20, false, (u, v) =>
+            stone.Surface(14, 14, false, (u, v) =>
             {
                 Vector2 d = Disc(u, v), p = new Vector2(d.x * 0.086f, 0.038f + d.y * 0.12f);
                 float rise = 0.021f * Mathf.Exp(-Mathf.Pow(p.magnitude / 0.036f, 4f)) + 0.018f * Mathf.Exp(-(p.x * p.x / 0.0006f)) * Smooth(0f, -0.05f, p.y);
@@ -352,9 +348,9 @@ namespace DarkMarsh
 
         void BuildRobe()
         {
-            const int rows = 16;
+            const int rows = 12;
             const float foot = 0.38f;
-            var pleats = new Pleats(26, 3);
+            var pleats = new Pleats(22, 3);
             Vector3 Robe(float u, float v)
             {
                 float row = v * rows, w = Mathf.Clamp01((row - 1f) / (rows - 1f)), y = Mathf.Lerp(SkirtLow, SkirtTop, (w - foot) / (1f - foot));
@@ -398,18 +394,18 @@ namespace DarkMarsh
             Ornament.Hand(Skirt[Slot.OldBone], Frame.Facing(new Vector3(-0.2f, 0.375f, 0.56f), new Vector3(-0.25f, -0.1f, 1f), Vector3.up), 0.17f, 0.42f, 8);
 
             // A shorter robe over it, with a torn hem that keeps the bend at the hips closed.
-            var over = new Pleats(12, 8);
+            var over = new Pleats(10, 8);
             Vector3 Over(float u, float v)
             {
-                float w = Mathf.Clamp01((v * 9f - 1f) / 8f);
+                float w = Mathf.Clamp01((v * 7f - 1f) / 6f);
                 Vector2 fold = over.At(u, w + 3f);
                 float a = fold.x, y = Mathf.Lerp(-0.38f + Ragged(a, 21) * 0.34f, 0.72f, w);
                 Vector3 r = Section(WaistKeys, w);
                 float scale = 1.06f - fold.y * Mathf.Lerp(0.23f, 0.15f, w);
-                if (v * 9f < 0.5f) { scale -= 0.12f; y += 0.03f; }
+                if (v * 7f < 0.5f) { scale -= 0.12f; y += 0.03f; }
                 return new Vector3(Mathf.Sin(a) * r.x * scale, y, Mathf.Cos(a) * r.y * scale + r.z);
             }
-            Waist[Slot.Stone].Surface(over.Across, 9, true, Over, Vector3.zero);
+            Waist[Slot.Stone].Surface(over.Across, 7, true, Over, Vector3.zero);
 
             // Across the front a mantle is caught up at both hips and hangs in heavy loops.
             var loops = new Pleats(6, 12, 0f, 1f);
@@ -422,7 +418,7 @@ namespace DarkMarsh
                 float low = Mathf.Max(0f, -0.38f - y) * 0.36f;
                 return new Vector3(Mathf.Sin(a) * (r.x + low + lift - fold.y * 0.05f), y, Mathf.Cos(a) * (r.y + low + lift - fold.y * 0.062f) + r.z);
             }
-            Waist[Slot.Stone].Surface(20, loops.Across, false, Loop, new Vector3(0f, -0.1f, -0.4f));
+            Waist[Slot.Stone].Surface(15, loops.Across, false, Loop, new Vector3(0f, -0.1f, -0.4f));
             Lace(Waist[Slot.OldBone], (t, d) => Loop(t, 1f) + new Vector3(0f, -d, 0.006f), 13, 0.036f, 0.0026f);
 
             // One is under the girdle, just below the fire.
@@ -470,7 +466,7 @@ namespace DarkMarsh
         void BuildBody()
         {
             // The dress across the front, pulled tight over the ribs, with the arch cut through it.
-            Body[Slot.Stone].Surface(50, 25, false, (u, v) =>
+            Body[Slot.Stone].Surface(36, 19, false, (u, v) =>
             {
                 float a = Mathf.Lerp(-1.45f, 1.45f, u), y = Mathf.Lerp(BodyLow, BodyHigh, v);
                 Vector3 r = Section(BodyKeys, v);
@@ -493,8 +489,8 @@ namespace DarkMarsh
                 Body[Slot.OldBone].Tube(Curve.Through(7, Rib(-0.245f, -0.035f), Rib(-0.19f, 0f), Rib(-0.12f, 0.035f)), Curve.Taper(7, 0.014f, 0.01f), 7, 0.2f, k);
             }
 
-            var pleats = new Pleats(15, 27);
-            const int rows = 20;
+            var pleats = new Pleats(13, 27);
+            const int rows = 14;
             Vector3 Cloak(float u, float v)
             {
                 float w = Mathf.Clamp01((v * rows - 1f) / (rows - 1f)), open = Opening(w), side = Mathf.Min(u, 1f - u);
@@ -681,7 +677,7 @@ namespace DarkMarsh
             // The veil down the back of the head and over the shoulders.
             var pleats = new Pleats(13, 33, 1.5f, Mathf.PI * 2f - 1.5f);
             Vector3 Fall(float u, float v) { Vector2 fold = pleats.At(u, v * 2f, 0.7f * Smooth(0f, 0.1f, Mathf.Min(u, 1f - u))); return Hood(fold.x, v, fold.y); }
-            Head[Slot.Stone].Surface(pleats.Across, 16, false, Fall, new Vector3(0f, 0.1f, 0f), p => !InTear(p, 4.3f, 0.21f, 0.33f, 0.075f));
+            Head[Slot.Stone].Surface(pleats.Across, 12, false, Fall, new Vector3(0f, 0.1f, 0f), p => !InTear(p, 4.3f, 0.21f, 0.33f, 0.075f));
             Lace(Head[Slot.OldBone], (t, d) => Hood(Mathf.Lerp(1.5f, Mathf.PI * 2f - 1.5f, t), 1f - d, 0f) * 1.01f, 14, 0.045f, 0.0026f);
             // A piece of the hood is gone over one ear. There is a second face looking out of the back.
             Head[Slot.Flesh].Blob(new Vector3(-0.05f, 0.21f, -0.07f), new Vector3(0.085f, 0.1f, 0.09f), 0.25f, 8, 9, 12);
@@ -724,7 +720,7 @@ namespace DarkMarsh
         {
             Shape skin = inside[Slot.EyeWhite], ball = skin, flesh = inside[Slot.Flesh], teeth = inside[Slot.Bone], dark = inside[Slot.Pupil];
             const float mouthWide = 0.04f, mouthTall = 0.072f;
-            skin.Surface(30, 38, false, (u, v) =>
+            skin.Surface(22, 26, false, (u, v) =>
             {
                 float y = Mathf.Lerp(-0.19f, 0.188f, v), low = y > -0.012f ? (y + 0.012f) / 1.2f - 0.052f : (y + 0.012f) / 2.73f - 0.052f, x = (u * 2f - 1f) * 0.0868f * Mathf.Sqrt(Mathf.Max(0f, 1f - low * low / 0.013925f));
                 return InnerMiddle + InnerSkin(x, y);
@@ -774,7 +770,7 @@ namespace DarkMarsh
             }
 
             // Wet skin is gathered round it in creases, like a second veil.
-            flesh.Surface(46, 6, true, (u, v) =>
+            flesh.Surface(32, 5, true, (u, v) =>
             {
                 float a = u * Mathf.PI * 2f, x = Mathf.Sin(a), y = Mathf.Cos(a), drift = Noise.Value(x * 2f + 5f, y * 2f + 5f, 3f);
                 float crease = Mathf.Abs(Mathf.Sin(a * 8.5f + drift * 5f + v * 0.8f)), pull = 1f + (drift - 0.5f) * 0.2f * (1f - v);
@@ -827,7 +823,7 @@ namespace DarkMarsh
             Vector3 origin = half.RestPosition;
             // The seam wanders like a crack, the same way on both halves.
             float Seam(float y) => (Noise.Value(y * 26f + 3f, 8f) - 0.5f) * 0.012f;
-            half[Slot.Bone].Surface(24, 46, false, (u, v) =>
+            half[Slot.Bone].Surface(18, 32, false, (u, v) =>
             {
                 Vector3 p = v < 0.8f ? VeiledFace(FaceDirection(s * Mathf.Pow(u, 1.25f) * 1.6f, Mathf.Lerp(0.12f, 2.5f, v / 0.8f))) : Veil(s * Mathf.Pow(u, 1.25f), (v - 0.8f) / 0.2f);
                 p.x += Seam(p.y) * Mathf.Pow(1f - u, 4f);
@@ -865,7 +861,7 @@ namespace DarkMarsh
                 p.z += (1f - along) * (1f - along) * 0.045f * Smooth(0.15f, 0.4f, v) * (1f - v * 0.6f);
                 return p + new Vector3(p.x, 0f, p.z).normalized * lift - origin;
             }
-            half[Slot.Stone].Surface(pleats.Across, 20, false, (u, v) =>
+            half[Slot.Stone].Surface(pleats.Across, 14, false, (u, v) =>
             {
                 Vector2 fold = pleats.At(u, v * 2f, 0f);
                 Vector3 p = Front(fold.x, v, fold.y * Smooth(0.08f, 0.25f, u), 0f);
@@ -889,10 +885,10 @@ namespace DarkMarsh
         {
             float s = Side(i);
             // Upper arm: a heavy sleeve, open at the elbow.
-            var upper = new Pleats(8, 60 + i);
+            var upper = new Pleats(7, 60 + i);
             Vector3 Upper(float u, float v)
             {
-                float w = Mathf.Clamp01(v * 13f / 12f), t = Mathf.Lerp(-0.12f, 1.06f, w);
+                float w = Mathf.Clamp01(v * 9f / 8f), t = Mathf.Lerp(-0.12f, 1.06f, w);
                 Vector2 fold = upper.At(u, t * 1.5f);
                 float a = fold.x + t * 0.8f * s, hang = Mathf.Max(0f, -Mathf.Cos(a)) * Smooth(0.45f, 1f, w), r = Mathf.Lerp(0.082f, 0.114f, w) + 0.018f * Mathf.Sin(w * 3.1f), scale = 1f - fold.y * 0.36f;
                 if (v <= 0f) scale *= 0.2f;
@@ -900,24 +896,24 @@ namespace DarkMarsh
                 if (v > 0.96f) { scale *= 0.8f; y += 0.025f; }
                 return new Vector3(Mathf.Sin(a) * r * scale, y, Mathf.Cos(a) * (r + hang * 0.08f) * scale);
             }
-            Arms[i][Slot.Stone].Surface(upper.Across, 13, true, Upper, new Vector3(0f, -0.35f, 0f));
-            foreach (float v in new[] { 11.4f / 13f }) Piping(Arms[i][Slot.Gilt], u => Upper(u % 1f, v), upper.Across, 0.0036f);
+            Arms[i][Slot.Stone].Surface(upper.Across, 9, true, Upper, new Vector3(0f, -0.35f, 0f));
+            foreach (float v in new[] { 7.8f / 9f }) Piping(Arms[i][Slot.Gilt], u => Upper(u % 1f, v), upper.Across, 0.0036f);
             // Fingers feel along the inside of the sleeve.
             PressedHand(Arms[i][Slot.Stone], Frame.Facing(new Vector3(s * 0.03f, -0.3f - i * 0.08f, 0.083f), new Vector3(s * 0.3f, 0f, 1f), new Vector3(s * 0.3f, i == 0 ? 1f : -1f, 0f)), 1.05f, i == 0, 20 + i);
 
             // Between the elbows: the first bare bones, with the sleeve's long end hanging from them.
             Limb(Middles[i], MiddleLength, 1.1f, 5 + i);
-            var lower = new Pleats(8, 80 + i);
+            var lower = new Pleats(7, 80 + i);
             Vector3 Lower(float u, float v)
             {
-                float w = Mathf.Clamp01(v * 12f / 11f), t = Mathf.Lerp(-0.06f, 0.74f, w);
+                float w = Mathf.Clamp01(v * 9f / 8f), t = Mathf.Lerp(-0.06f, 0.74f, w);
                 Vector2 fold = lower.At(u, t * 2f);
                 float a = fold.x, under = Mathf.Pow(Mathf.Max(0f, -Mathf.Cos(a)), 1.5f), r = Mathf.Lerp(0.082f, 0.094f, w), scale = 1f - fold.y * 0.34f, y = -t * MiddleLength + Ragged(a, 91 + i) * 0.09f * w;
                 if (v > 0.96f) { scale *= 0.8f; y += 0.03f; }
                 return new Vector3(Mathf.Sin(a) * r * scale * (1f - under * 0.4f * w), y, Mathf.Cos(a) * (r + under * Mathf.Lerp(0.03f, 0.2f, w)) * scale);
             }
-            Middles[i][Slot.Stone].Surface(lower.Across, 12, true, Lower, new Vector3(0f, -0.3f, 0f));
-            foreach (float v in new[] { 10.4f / 12f }) Piping(Middles[i][Slot.Gilt], u => Lower(u % 1f, v), lower.Across, 0.0036f);
+            Middles[i][Slot.Stone].Surface(lower.Across, 9, true, Lower, new Vector3(0f, -0.3f, 0f));
+            foreach (float v in new[] { 7.8f / 9f }) Piping(Middles[i][Slot.Gilt], u => Lower(u % 1f, v), lower.Across, 0.0036f);
 
             Limb(Forearms[i], ForearmLength, 1f, 15 + i);
             // The elbow that should not be there: a swollen joint, wired together by someone.
@@ -939,26 +935,26 @@ namespace DarkMarsh
             for (int k = -1; k <= 1; k += 2)
             {
                 float bowed = 0.027f * thick, close = 0.0165f * thick;
-                bone.Tube(Curve.Through(11, new Vector3(k * close, -0.02f, 0f), new Vector3(k * bowed, -length * 0.4f, k * 0.008f), new Vector3(k * close * 0.9f, -length * 0.985f, 0f)),
-                    System.Array.ConvertAll(new[] { 0.029f, 0.025f, 0.0175f, 0.0155f, 0.0148f, 0.0142f, 0.014f, 0.0145f, 0.0165f, 0.022f, 0.021f }, r => r * thick * (k > 0 ? 1f : 0.86f)), 9, 0.22f, seed * 3 + k, true);
+                bone.Tube(Curve.Through(8, new Vector3(k * close, -0.02f, 0f), new Vector3(k * bowed, -length * 0.4f, k * 0.008f), new Vector3(k * close * 0.9f, -length * 0.985f, 0f)),
+                    System.Array.ConvertAll(new[] { 0.029f, 0.023f, 0.0165f, 0.0148f, 0.0142f, 0.0155f, 0.022f, 0.021f }, r => r * thick * (k > 0 ? 1f : 0.86f)), 7, 0.22f, seed * 3 + k, true);
             }
             for (int k = 0; k < 5; k++)
             {
                 float a = k * 1.2566f + seed, b = a + 0.9f + rng.Signed() * 0.5f, r = 0.03f * thick;
                 Vector3 Ring(float turn, float y, float far) => new Vector3(Mathf.Sin(turn) * far, -y * length, Mathf.Cos(turn) * far * 0.8f);
-                cord.Tube(Curve.Through(10, Ring(a, 0.02f, r * 1.25f), Ring(a + 0.25f, 0.26f, r * 1.12f), Ring(b - 0.2f, 0.66f, r * 0.72f), Ring(b, 0.99f, r * 0.8f)),
-                    System.Array.ConvertAll(new[] { 0.008f, 0.0125f, 0.0135f, 0.0105f, 0.0075f, 0.0055f, 0.0046f, 0.0042f, 0.0044f, 0.006f }, x => x * thick * rng.Range(0.85f, 1.1f)), 5);
+                cord.Tube(Curve.Through(7, Ring(a, 0.02f, r * 1.25f), Ring(a + 0.25f, 0.26f, r * 1.12f), Ring(b - 0.2f, 0.66f, r * 0.72f), Ring(b, 0.99f, r * 0.8f)),
+                    System.Array.ConvertAll(new[] { 0.008f, 0.013f, 0.011f, 0.007f, 0.0046f, 0.0044f, 0.006f }, x => x * thick * rng.Range(0.85f, 1.1f)), 4);
             }
             // Bound with wire, and the ends left sticking out.
             foreach (float at in length == ForearmLength ? new[] { 0.3f, 0.79f } : new[] { 0.79f })
             {
                 float wide = Mathf.Lerp(0.05f, 0.037f, at) * thick;
-                var coil = new Vector3[31];
-                for (int j = 0; j < 31; j++) { float a = j * 0.84f, out_ = j == 30 ? 1.9f : 1f; coil[j] = new Vector3(Mathf.Sin(a) * wide * 1.02f * out_, -at * length - (j * 0.0018f + Mathf.Sin(j * 1.9f) * 0.003f), Mathf.Cos(a) * wide * 0.8f * out_); }
-                wire.Tube(coil, Curve.Taper(31, 0.0022f, 0.0022f), 3);
+                var coil = new Vector3[21];
+                for (int j = 0; j < 21; j++) { float a = j * 1.24f, out_ = j == 20 ? 1.9f : 1f; coil[j] = new Vector3(Mathf.Sin(a) * wide * 1.02f * out_, -at * length - (j * 0.0026f + Mathf.Sin(j * 1.9f) * 0.003f), Mathf.Cos(a) * wide * 0.8f * out_); }
+                wire.Tube(coil, Curve.Taper(21, 0.0022f, 0.0022f), 3);
             }
             // Flakes of the carved arm still cling to the outside.
-            part[Slot.Bone].Surface(16, 20, true, (u, v) =>
+            part[Slot.Bone].Surface(12, 14, true, (u, v) =>
             {
                 float a = u * Mathf.PI * 2f, r = Mathf.Lerp(0.052f, 0.036f, v) * thick * (1f + 0.17f * Mathf.Exp(-Mathf.Pow((v - 0.24f) / 0.18f, 2f)) + 0.12f * Mathf.Exp(-Mathf.Pow((v - 1f) / 0.07f, 2f)));
                 float y = -Mathf.Lerp(0.05f, 1f, v) * length;
@@ -991,22 +987,23 @@ namespace DarkMarsh
             for (int f = 0; f < 3; f++)
                 for (int k = 0; k < (f == 2 ? 2 : 1); k++)
                 {
-                    // The ring and little fingers move together.
-                    float x = k * s * 0.026f, less = 1f - k * 0.16f, long_ = FingerLength(f) * less, r = 0.0158f * less;
-                    Finger(fingers[i, f], new Vector3(x, 0.018f + k * 0.012f, 0f), new Vector3(x * 1.12f, -long_, 0f), r);
+                    float baseX = -s * (0.036f - f * 0.034f), baseY = -0.002f + f * f * 0.006f;
+                    float x = baseX + k * s * 0.026f, less = 1f - k * 0.16f, long_ = FingerLength(f) * less, r = 0.0158f * less;
+                    float fan = -s * (1f - f - k * 0.5f) * 0.012f;
+                    Finger(fingers[i], new Vector3(x, baseY + 0.018f + k * 0.012f, 0f), new Vector3(x + fan, baseY - long_, 0f), r);
                     bool bare = f == (i == 0 ? 1 : 2) && k == 0;
-                    Vector3 knuckle = new Vector3(x * 1.12f, FingerLength(f) - long_, 0f), next = knuckle + new Vector3(0f, -long_ * 0.62f, long_ * 0.13f), end = next + new Vector3(0f, -long_ * 0.62f, long_ * 0.26f);
+                    Vector3 knuckle = new Vector3(x + fan, baseY - long_ + 0.140f, 0f), next = knuckle + new Vector3(fan * 0.6f, -long_ * 0.62f, long_ * 0.13f), end = next + new Vector3(fan * 0.4f, -long_ * 0.62f, long_ * 0.26f);
                     if (bare)
                     {
                         // One fingertip is worn down to the bone.
-                        tips[i, f][Slot.OldBone].Tube(new[] { knuckle, Vector3.Lerp(knuckle, next, 0.25f), Vector3.Lerp(knuckle, next, 0.8f), next, Vector3.Lerp(next, end, 0.25f), Vector3.Lerp(next, end, 0.75f), end }, new[] { 0.0125f, 0.0065f, 0.0065f, 0.0105f, 0.0055f, 0.0045f, 0.0015f }, 7, 0f, 0, true);
-                        tips[i, f][Slot.Flesh].Blob(knuckle, Vector3.one * 0.0145f, 0.25f, 2, 6, 8);
+                        tips[i][Slot.OldBone].Tube(new[] { knuckle, Vector3.Lerp(knuckle, next, 0.25f), Vector3.Lerp(knuckle, next, 0.8f), next, Vector3.Lerp(next, end, 0.25f), Vector3.Lerp(next, end, 0.75f), end }, new[] { 0.0125f, 0.0065f, 0.0065f, 0.0105f, 0.0055f, 0.0045f, 0.0015f }, 6, 0f, 0, true);
+                        tips[i][Slot.Flesh].Blob(knuckle, Vector3.one * 0.0145f, 0.25f, 2, 5, 7);
                     }
-                    else { Finger(tips[i, f], knuckle, next, r * 0.92f); Finger(tips[i, f], next, end, r * 0.84f, true); }
+                    else { Finger(tips[i], knuckle, next, r * 0.92f); Finger(tips[i], next, end, r * 0.84f, true); }
                 }
-            Vector3 joint = new Vector3(-s * 0.045f, -0.075f, 0.03f);
-            Finger(thumbs[i], Vector3.zero, joint, 0.02f);
-            Finger(thumbs[i], joint, joint + new Vector3(-s * 0.018f, -0.085f, 0.022f), 0.0162f, true);
+            Vector3 thumbRoot = new Vector3(-s * 0.04f, -0.05f, 0.012f), joint = thumbRoot + new Vector3(-s * 0.045f, -0.075f, 0.03f);
+            Finger(hand, thumbRoot, joint, 0.02f);
+            Finger(hand, joint, joint + new Vector3(-s * 0.018f, -0.085f, 0.022f), 0.0162f, true);
         }
 
         /// <summary>One length of a finger: a swollen joint at each end, wasted between them, and a long split nail on the last.</summary>
@@ -1151,13 +1148,9 @@ namespace DarkMarsh
                 Frame held = Frame.Matching(wrist, Vector3.down, Vector3.forward, fingersTo, palm), limp = Frame.Matching(wrist, Vector3.down, Vector3.forward, new Vector3(-s * 0.15f, 1f, 0.12f), new Vector3(0f, -0.1f, 1f));
                 Hands[i].Euler = forearm.Local(Swing(held, limp, slack)).Euler;
 
-                for (int f = 0; f < 3; f++)
-                {
-                    float stir = Mathf.Sin(t * (0.9f + f * 0.23f) + f * 1.9f + i * 2.4f) * 9f * loose;
-                    fingers[i, f].Euler = new Vector3(-(now.Fingers.x + stir + lunge * 34f + slack * 20f + f * 4f * loose), 0f, -s * (1f - f) * now.Fingers.z);
-                    tips[i, f].Euler = new Vector3(-(now.Fingers.y + stir * 0.7f + lunge * 30f + slack * 24f), 0f, 0f);
-                }
-                thumbs[i].Euler = new Vector3(-lunge * 30f, 0f, -s * (now.Fingers.z * 1.6f - 6f));
+                float stir = Mathf.Sin(t * 1.13f + i * 2.4f) * 8f * loose;
+                fingers[i].Euler = new Vector3(-(now.Fingers.x + stir + lunge * 34f + slack * 20f + 4f * loose), 0f, 0f);
+                tips[i].Euler = new Vector3(-(now.Fingers.y + stir * 0.7f + lunge * 30f + slack * 24f), 0f, 0f);
             }
         }
     }

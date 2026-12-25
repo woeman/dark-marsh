@@ -105,7 +105,7 @@ namespace DarkMarsh
             float lean = Noise.Value(seed * 3.7f, 0.5f) - 0.5f;
             Vector3 At(float x, float y, float z) => frame.Point(new Vector3(x * (1f + lean * 0.12f), y, z) * size);
             // Brow, sockets, cheekbones and nose come from pushing a smooth head in and out.
-            bone.Surface(20, 16, true, (u, v) =>
+            bone.Surface(14, 11, true, (u, v) =>
             {
                 float angle = u * Mathf.PI * 2f, polar = v * Mathf.PI, ring = Mathf.Sin(polar);
                 float x = Mathf.Sin(angle) * ring, y = Mathf.Cos(polar), z = Mathf.Cos(angle) * ring;
@@ -159,7 +159,7 @@ namespace DarkMarsh
             var rng = new Rng(700 + seed);
             Vector3 At(float x, float y, float z) => frame.Point(new Vector3(x, y, z) * size);
             shape.Sweep(new[] { At(0f, 0f, -0.45f), At(0f, 0f, -0.1f), At(0f, 0.015f, 0.02f), At(0f, 0.02f, 0.2f), At(0f, 0.01f, 0.4f) },
-                new[] { new Vector2(0.09f, 0.075f) * size, new Vector2(0.07f, 0.055f) * size, new Vector2(0.09f, 0.05f) * size, new Vector2(0.17f, 0.05f) * size, new Vector2(0.18f, 0.045f) * size }, frame.X, 8);
+                new[] { new Vector2(0.09f, 0.075f) * size, new Vector2(0.07f, 0.055f) * size, new Vector2(0.09f, 0.05f) * size, new Vector2(0.17f, 0.05f) * size, new Vector2(0.18f, 0.045f) * size }, frame.X, 6);
             for (int f = 0; f < 5; f++)
             {
                 bool thumb = f == 4;
@@ -177,7 +177,7 @@ namespace DarkMarsh
                     path[j * 2 + 2] = at = next;
                 }
                 // Swollen knuckles, thin between them, and a long nail.
-                shape.Tube(path, new[] { 0.042f * size, 0.027f * size, 0.036f * size, 0.022f * size, 0.03f * size, 0.02f * size, 0.006f * size }, 6);
+                shape.Tube(path, new[] { 0.042f * size, 0.027f * size, 0.036f * size, 0.022f * size, 0.03f * size, 0.02f * size, 0.006f * size }, 5);
             }
         }
 
@@ -222,7 +222,7 @@ namespace DarkMarsh
             for (int i = 0; i < count; i++)
             {
                 if (i % 5 == 4) part[Slot.OldBone].Tube(new[] { path[i], path[i] + Vector3.down * (bead * 2.6f), path[i] + Vector3.down * (bead * 4f) }, new[] { bead * 0.9f, bead * 0.6f, bead * 0.08f }, 5);
-                else part[slot].Blob(path[i], Vector3.one * bead, 0.1f, i, 4, 6);
+                else part[slot].Blob(path[i], Vector3.one * bead, 0.1f, i, 3, 5);
             }
         }
 

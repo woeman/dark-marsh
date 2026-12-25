@@ -43,9 +43,9 @@ namespace DarkMarsh
             for (int i = 0; i < points.Length - 1; i++)
             {
                 Vector3 p0 = points[Mathf.Max(i - 1, 0)], p1 = points[i], p2 = points[i + 1], p3 = points[Mathf.Min(i + 2, points.Length - 1)];
-                for (int s = 0; s < 5; s++)
+                for (int s = 0; s < 3; s++)
                 {
-                    float t = s / 5f;
+                    float t = s / 3f;
                     result.Add(0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t + (3f * p1 - p0 - 3f * p2 + p3) * t * t * t));
                 }
             }
@@ -73,7 +73,7 @@ namespace DarkMarsh
         void BuildBody()
         {
             Vector3[] spine = Curve(new Vector3(0f, -4f, -19f), new Vector3(0f, 0f, -12f), new Vector3(0f, 3f, -3f), new Vector3(0f, 3f, 6f), new Vector3(0f, 0.5f, 14f));
-            Limb(Body, Slot.Bark, spine, Taper(spine.Length, 3f, 8f, 11f, 10f, 6f), 40, 0.42f);
+            Limb(Body, Slot.Bark, spine, Taper(spine.Length, 3f, 8f, 11f, 10f, 6f), 26, 0.42f);
 
             // Fused trunks and roots wrapped over the main mass.
             for (int i = 0; i < 22; i++)
@@ -91,28 +91,28 @@ namespace DarkMarsh
             }
 
             // Roots and weed hanging from the belly, still dripping.
-            for (int i = 0; i < 60; i++)
+            for (int i = 0; i < 42; i++)
             {
                 float z = rng.Range(-15f, 11f), x = rng.Signed() * 8.5f, drop = rng.Range(3f, 11f);
                 float top = -4f + Mathf.Abs(x) * 0.35f + Mathf.Abs(z) * 0.12f;
                 Vector3[] path = Curve(new Vector3(x, top + 2f, z), new Vector3(x + rng.Signed(), top - drop * 0.5f, z + rng.Signed()),
                     new Vector3(x + rng.Signed() * 1.6f, top - drop, z + rng.Signed() * 1.6f));
-                Limb(Body, i % 3 == 0 ? Slot.Moss : Slot.WetBark, path, Taper(path.Length, rng.Range(0.12f, 0.42f), 0.03f), 6, 0.2f);
+                Limb(Body, i % 3 == 0 ? Slot.Moss : Slot.WetBark, path, Taper(path.Length, rng.Range(0.12f, 0.42f), 0.03f), 5, 0.2f);
             }
 
             // The turf of the "hill": a mossy crust along the back.
-            for (int i = 0; i < 26; i++)
+            for (int i = 0; i < 20; i++)
             {
                 float z = rng.Range(-15f, 8f), x = rng.Signed() * 6.5f;
                 float y = 13.2f - x * x * 0.075f - (z + 1f) * (z + 1f) * 0.03f;
-                Body[Slot.Moss].Blob(new Vector3(x, y - 1f, z), new Vector3(rng.Range(2.2f, 4.2f), rng.Range(0.9f, 1.7f), rng.Range(2.2f, 4.4f)), 0.35f, i, 8, 14);
+                Body[Slot.Moss].Blob(new Vector3(x, y - 1f, z), new Vector3(rng.Range(2.2f, 4.2f), rng.Range(0.9f, 1.7f), rng.Range(2.2f, 4.4f)), 0.35f, i, 6, 10);
             }
         }
 
         void BuildHead()
         {
             Vector3[] skull = Curve(new Vector3(0f, 0f, -4f), new Vector3(0f, 0.8f, 1f), new Vector3(0f, 0.6f, 5f), new Vector3(0f, -0.6f, 8.2f));
-            Limb(Head, Slot.Bark, skull, Taper(skull.Length, 6f, 6f, 5f, 2.3f), 30, 0.38f);
+            Limb(Head, Slot.Bark, skull, Taper(skull.Length, 6f, 6f, 5f, 2.3f), 20, 0.38f);
 
             // Brow ridges sweep over the one eye like a split trunk.
             for (int i = 0; i < 5; i++)
@@ -169,12 +169,12 @@ namespace DarkMarsh
             Part leg = Legs[i] = Add($"Leg {i + 1}", Body, new Vector3(side * 6.8f, 0f, z));
             var knee = new Vector3(side * 8.2f, -7.5f, splay);
             Vector3[] thigh = Curve(new Vector3(-side * 3f, 1.5f, 0f), new Vector3(side * 3.4f, 1f, splay * 0.3f), new Vector3(side * 7.4f, -2.6f, splay * 0.75f), knee);
-            Limb(leg, Slot.Bark, thigh, Taper(thigh.Length, 4.2f, 3.7f, 2.9f, 2.3f), 20, 0.42f);
+            Limb(leg, Slot.Bark, thigh, Taper(thigh.Length, 4.2f, 3.7f, 2.9f, 2.3f), 14, 0.42f);
 
             Part shin = Shins[i] = Add($"Root foot {i + 1}", leg, knee);
-            shin[Slot.Bark].Blob(Vector3.zero, new Vector3(2.75f, 2.6f, 2.75f), 0.45f, 40 + i, 12, 18);
+            shin[Slot.Bark].Blob(Vector3.zero, new Vector3(2.75f, 2.6f, 2.75f), 0.45f, 40 + i, 9, 13);
             Vector3[] lower = Curve(new Vector3(0f, 0.8f, 0f), new Vector3(side * 1f, -5f, 0.4f), new Vector3(side * 0.4f, -11f, 0f), new Vector3(side * 0.8f, -16.5f, 0.3f));
-            Limb(shin, Slot.WetBark, lower, Taper(lower.Length, 2.5f, 2.1f, 1.8f, 2.4f), 18, 0.42f);
+            Limb(shin, Slot.WetBark, lower, Taper(lower.Length, 2.5f, 2.1f, 1.8f, 2.4f), 12, 0.42f);
             for (int r = 0; r < 3; r++)
             {
                 float turn = rng.Range(0f, 6.28f);
@@ -196,12 +196,12 @@ namespace DarkMarsh
             Part arm = Arms[i] = Add(i == 0 ? "Right limb" : "Left limb", Body, new Vector3(side * 6f, 3f, 11f));
             var elbow = new Vector3(side * 7.5f, -4f, 5f);
             Vector3[] upper = Curve(new Vector3(-side * 3f, 0f, -2f), new Vector3(side * 3f, 1.5f, 1f), new Vector3(side * 6.8f, -0.5f, 3.6f), elbow);
-            Limb(arm, Slot.Bark, upper, Taper(upper.Length, 3.2f, 2.8f, 2.2f, 1.9f), 18, 0.42f);
+            Limb(arm, Slot.Bark, upper, Taper(upper.Length, 3.2f, 2.8f, 2.2f, 1.9f), 12, 0.42f);
             Part fore = Forearms[i] = Add(i == 0 ? "Right club" : "Left club", arm, elbow);
-            fore[Slot.Bark].Blob(Vector3.zero, new Vector3(2.35f, 2.3f, 2.35f), 0.45f, 50 + i, 12, 18);
+            fore[Slot.Bark].Blob(Vector3.zero, new Vector3(2.35f, 2.3f, 2.35f), 0.45f, 50 + i, 9, 13);
             Vector3[] lower = Curve(new Vector3(0f, 0.6f, 0f), new Vector3(side * 0.6f, -5f, 2f), FistOffset);
-            Limb(fore, Slot.Bark, lower, Taper(lower.Length, 2f, 2f, 2.6f), 18, 0.42f);
-            fore[Slot.WetBark].Blob(FistOffset, new Vector3(3.2f, 3.4f, 3.2f), 0.5f, 30 + i, 12, 18);
+            Limb(fore, Slot.Bark, lower, Taper(lower.Length, 2f, 2f, 2.6f), 12, 0.42f);
+            fore[Slot.WetBark].Blob(FistOffset, new Vector3(3.2f, 3.4f, 3.2f), 0.5f, 30 + i, 9, 13);
             for (int f = 0; f < 9; f++)
             {
                 var out_ = new Vector3(rng.Signed(), rng.Range(-1f, 0.3f), rng.Signed()).normalized;

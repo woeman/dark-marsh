@@ -75,7 +75,7 @@ namespace DarkMarsh
 
         void BuildTorso()
         {
-            Torso[Slot.LeafBrown].Surface(40, 26, true, (u, v) => Body(u * 360f, Mathf.Lerp(-0.14f, 0.52f, v)), new Vector3(0f, 0.2f, 0f), null, 6f, 4f);
+            Torso[Slot.LeafBrown].Surface(28, 18, true, (u, v) => Body(u * 360f, Mathf.Lerp(-0.14f, 0.52f, v)), new Vector3(0f, 0.2f, 0f), null, 6f, 4f);
             // Leaf scales, laid like roof tiles from the bottom up.
             for (int row = 0; row < 9; row++)
             {
@@ -96,10 +96,10 @@ namespace DarkMarsh
                     Torso[Slot.Rope].Tube(new[] { a, (a + b) * 0.5f + Vector3.forward * 0.004f, b }, new[] { 0.0028f, 0.0028f, 0.0028f }, 5);
                 }
             // Neck.
-            Torso[Slot.Skin].Sweep(Curve.Through(8, new Vector3(0f, 0.46f, -0.012f), new Vector3(0f, 0.52f, -0.008f), new Vector3(0f, 0.6f, -0.004f)),
-                Curve.Radii(8, V(0.062f, 0.058f), V(0.049f, 0.05f), V(0.05f, 0.056f)), Vector3.right, 20, 4f, false, false);
+            Torso[Slot.Skin].Sweep(Curve.Through(6, new Vector3(0f, 0.46f, -0.012f), new Vector3(0f, 0.52f, -0.008f), new Vector3(0f, 0.6f, -0.004f)),
+                Curve.Radii(6, V(0.062f, 0.058f), V(0.049f, 0.05f), V(0.05f, 0.056f)), Vector3.right, 14, 4f, false, false);
             for (int s = -1; s <= 1; s += 2)
-                Torso[Slot.Skin].Tube(new[] { new Vector3(s * 0.016f, 0.478f, 0.047f), new Vector3(s * 0.03f, 0.53f, 0.04f), new Vector3(s * 0.05f, 0.59f, 0f) }, new[] { 0.008f, 0.01f, 0.008f }, 7);
+                Torso[Slot.Skin].Tube(new[] { new Vector3(s * 0.016f, 0.478f, 0.047f), new Vector3(s * 0.03f, 0.53f, 0.04f), new Vector3(s * 0.05f, 0.59f, 0f) }, new[] { 0.008f, 0.01f, 0.008f }, 5);
 
             // Leaf-cut mantle over the shoulders, short at the throat and long at the sides and back.
             Vector3 Mantle(float angle, float t, float lift)
@@ -108,7 +108,7 @@ namespace DarkMarsh
                 float a = angle * Mathf.Deg2Rad, spread = Mathf.Pow(reach, 0.75f), fold = Mathf.Sin(a * 9f) * 0.007f * reach;
                 return new Vector3(Mathf.Sin(a) * (Mathf.Lerp(0.074f, 0.282f, spread) + lift + fold), Mathf.Lerp(0.5f, 0.27f, Mathf.Pow(reach, 1.9f)) + lift * 0.6f, Mathf.Cos(a) * (Mathf.Lerp(0.07f, 0.168f, spread) + lift + fold) - 0.01f);
             }
-            Torso[Slot.Cloak].Surface(64, 12, true, (u, v) => Mantle(u * 360f, v, 0f), new Vector3(0f, 0.2f, 0f), null, 7f, 1.5f);
+            Torso[Slot.Cloak].Surface(42, 9, true, (u, v) => Mantle(u * 360f, v, 0f), new Vector3(0f, 0.2f, 0f), null, 7f, 1.5f);
             for (int row = 4; row >= 0; row--)
             {
                 float t = 0.98f - row * 0.18f;
@@ -121,14 +121,14 @@ namespace DarkMarsh
                 }
             }
             // The hood, thrown back.
-            Torso[Slot.Cloak].Surface(44, 14, true, (u, v) =>
+            Torso[Slot.Cloak].Surface(30, 10, true, (u, v) =>
             {
                 float a = u * Mathf.PI * 2f, back = Mathf.Clamp01(-Mathf.Cos(a)), b = v * Mathf.PI * 2f, thick = 0.02f + back * 0.024f + 0.004f * Mathf.Sin(a * 7f + 1f);
                 float ring = 0.083f + back * 0.012f + Mathf.Cos(b) * thick;
                 return new Vector3(Mathf.Sin(a) * ring * 1.06f, 0.497f - back * 0.018f + Mathf.Sin(b) * thick * 0.95f, Mathf.Cos(a) * ring - 0.004f);
             }, new Vector3(0f, 0.3f, 0f), null, 5f, 1f);
             Vector3 hood = new Vector3(0f, 0.425f, -0.15f);
-            Torso[Slot.Cloak].Surface(44, 30, true, (u, v) =>
+            Torso[Slot.Cloak].Surface(28, 20, true, (u, v) =>
             {
                 float a = u * Mathf.PI * 2f, p = v * Mathf.PI, x = Mathf.Sin(p) * Mathf.Sin(a), y = Mathf.Cos(p), z = Mathf.Sin(p) * Mathf.Cos(a);
                 // Drooping folds, deepest in the middle.
@@ -142,15 +142,15 @@ namespace DarkMarsh
         {
             void Belt(float y, float tilt, float width)
             {
-                var path = new Vector3[41];
-                var radii = new Vector2[41];
-                for (int i = 0; i <= 40; i++)
+                var path = new Vector3[29];
+                var radii = new Vector2[29];
+                for (int i = 0; i <= 28; i++)
                 {
-                    float angle = i % 40 * 9f;
+                    float angle = i % 28 * (360f / 28f);
                     path[i] = Body(angle, y + Mathf.Sin(angle * Mathf.Deg2Rad) * tilt, 0.033f) + new Vector3(0f, 0.08f, 0f);
                     radii[i] = V(width, 0.006f);
                 }
-                Hips[Slot.Leather].Sweep(path, radii, Vector3.up, 8, 8f, false, false);
+                Hips[Slot.Leather].Sweep(path, radii, Vector3.up, 6, 8f, false, false);
             }
             Belt(-0.035f, 0f, 0.026f);
             Belt(-0.06f, 0.03f, 0.015f);
@@ -199,7 +199,7 @@ namespace DarkMarsh
             }
             void Half(Part part, float from, float to, Vector3 offset, int rows)
             {
-                part[Slot.Cloak].Surface(40, 10, false, (u, v) => Fall(Mathf.Lerp(-84f, 84f, u), Mathf.Lerp(from, to, v), 0f) - offset, new Vector3(0f, -0.2f, 0.4f), null, 6f, 4f);
+                part[Slot.Cloak].Surface(26, 8, false, (u, v) => Fall(Mathf.Lerp(-84f, 84f, u), Mathf.Lerp(from, to, v), 0f) - offset, new Vector3(0f, -0.2f, 0.4f), null, 6f, 4f);
                 for (int row = rows - 1; row >= 0; row--)
                 {
                     int count = 13;
@@ -257,17 +257,17 @@ namespace DarkMarsh
 
         void BuildHead()
         {
-            Face.Skin(Head[Slot.Skin], Gaunt, 0f, 120, 108, 4f);
+            Face.Skin(Head[Slot.Skin], Gaunt, 0f, 52, 46, 4f);
             for (int i = 0; i < 2; i++)
             {
                 float s = i == 0 ? 1f : -1f;
                 Face.Eye(Head[Slot.EyeWhite], Head[Slot.Paint], Head[Slot.Iris], Head[Slot.Pupil], s, Gaunt, 29f, 5f);
                 // Eyebrow, slanting up and out.
-                Head[Slot.Hair].Sweep(Curve.Through(8, Lift(s * 0.013f, 0.1275f), Lift(s * 0.031f, 0.136f), Lift(s * 0.049f, 0.139f)), Curve.Radii(8, V(0.0036f, 0.0022f), V(0.0032f, 0.002f), V(0.0008f, 0.0008f)), Vector3.up, 7);
+                Head[Slot.Hair].Sweep(Curve.Through(6, Lift(s * 0.013f, 0.1275f), Lift(s * 0.031f, 0.136f), Lift(s * 0.049f, 0.139f)), Curve.Radii(6, V(0.0036f, 0.0022f), V(0.0032f, 0.002f), V(0.0008f, 0.0008f)), Vector3.up, 5);
                 BuildEar(s);
             }
             // Lips sit just above the skin so they can have their own colour.
-            Face.Skin(Head[Slot.Paint], Gaunt, 0.0007f, 300, 260, 4f, p =>
+            Face.Skin(Head[Slot.Paint], Gaunt, 0.0007f, 104, 90, 4f, p =>
             {
                 if (p.z < 0.02f) return false;
                 float wide = Mathf.Abs(p.x), torn = (Noise.Fbm(p.x * 190f + 40f, p.y * 90f + 40f, 3f, 3) - 0.5f) * 0.016f;
@@ -309,32 +309,32 @@ namespace DarkMarsh
                 float a = Mathf.Abs(turn);
                 return a < 40f ? Mathf.Lerp(0.18f, 0.189f, a / 40f) : a < 78f ? Mathf.Lerp(0.189f, 0.142f, (a - 40f) / 38f) : a < 112f ? Mathf.Lerp(0.142f, 0.128f, (a - 78f) / 34f) : Mathf.Lerp(0.128f, 0.05f, Mathf.Clamp01((a - 112f) / 30f));
             }
-            Face.Skin(Head[Slot.Hair], Gaunt, 0.0045f, 120, 100, 5f, p => p.y > Line(Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg) + 0.009f + 0.005f * Mathf.Sin(p.x * 900f));
+            Face.Skin(Head[Slot.Hair], Gaunt, 0.0045f, 52, 44, 5f, p => p.y > Line(Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg) + 0.009f + 0.005f * Mathf.Sin(p.x * 900f));
             Vector3 knot = Mane.RestPosition;
-            for (int i = 0; i < 210; i++)
+            for (int i = 0; i < 108; i++)
             {
-                float turn = Mathf.Lerp(-172f, 172f, (i + rng.Next() * 0.8f) / 210f), high = Line(turn) + rng.Range(-0.001f, 0.016f), a = turn * Mathf.Deg2Rad;
+                float turn = Mathf.Lerp(-172f, 172f, (i + rng.Next() * 0.8f) / 108f), high = Line(turn) + rng.Range(-0.001f, 0.016f), a = turn * Mathf.Deg2Rad;
                 Vector3 from = new Vector3(Mathf.Sin(a) * 0.075f, high - 0.118f, Mathf.Cos(a) * 0.09f).normalized, to = (knot - new Vector3(0f, 0.118f, 0f)).normalized;
                 float loft = rng.Range(0.006f, 0.0125f);
-                var path = new Vector3[9];
-                for (int k = 0; k < 9; k++)
+                var path = new Vector3[7];
+                for (int k = 0; k < 7; k++)
                 {
-                    float t = k / 8f;
+                    float t = k / 6f;
                     Vector3 direction = Vector3.Lerp(from, to, t);
                     // Go over the crown instead of cutting through it.
                     direction = (direction + Vector3.up * Mathf.Sin(t * Mathf.PI) * Mathf.Lerp(0.55f, 0.12f, Mathf.Clamp01(Mathf.Abs(turn) / 120f))).normalized;
                     path[k] = Face.Point(direction, Gaunt) + direction * (loft * Mathf.Clamp01(t * 6f + 0.3f));
                 }
-                Head[Slot.Hair].Sweep(path, Curve.Radii(9, V(0.0022f, 0.0014f), V(0.0062f, 0.0032f), V(0.004f, 0.003f)), Vector3.Cross(Vector3.up, from), 6, 9f);
+                Head[Slot.Hair].Sweep(path, Curve.Radii(7, V(0.003f, 0.0018f), V(0.0076f, 0.0038f), V(0.0048f, 0.0034f)), Vector3.Cross(Vector3.up, from), 5, 9f);
             }
             // The long tail, on its own part so it can sway.
-            for (int i = 0; i < 96; i++)
+            for (int i = 0; i < 54; i++)
             {
-                float spin = i * 2.4f, reach = Mathf.Sqrt(i / 96f), length = rng.Range(0.26f, 0.42f) * (1f - reach * 0.18f), x = Mathf.Cos(spin) * reach, z = Mathf.Sin(spin) * reach;
-                Mane[Slot.Hair].Sweep(Curve.Through(9, new Vector3(x * 0.014f, z * 0.012f, 0.008f), new Vector3(x * 0.03f, -0.012f + z * 0.018f, -0.034f - z * 0.012f), new Vector3(x * 0.052f, -0.13f, -0.092f - z * 0.022f), new Vector3(x * 0.07f + rng.Signed() * 0.014f, -length, -0.128f - z * 0.026f + rng.Signed() * 0.012f)),
-                    Curve.Radii(9, V(0.0035f, 0.003f), V(0.0075f, 0.0042f), V(0.0068f, 0.0038f), V(0.0006f, 0.0006f)), Vector3.right, 6, 9f, false, false);
+                float spin = i * 2.4f, reach = Mathf.Sqrt(i / 54f), length = rng.Range(0.26f, 0.42f) * (1f - reach * 0.18f), x = Mathf.Cos(spin) * reach, z = Mathf.Sin(spin) * reach;
+                Mane[Slot.Hair].Sweep(Curve.Through(7, new Vector3(x * 0.014f, z * 0.012f, 0.008f), new Vector3(x * 0.03f, -0.012f + z * 0.018f, -0.034f - z * 0.012f), new Vector3(x * 0.052f, -0.13f, -0.092f - z * 0.022f), new Vector3(x * 0.07f + rng.Signed() * 0.014f, -length, -0.128f - z * 0.026f + rng.Signed() * 0.012f)),
+                    Curve.Radii(7, V(0.0042f, 0.0034f), V(0.0088f, 0.0048f), V(0.0078f, 0.0042f), V(0.0008f, 0.0008f)), Vector3.right, 5, 9f, false, false);
             }
-            Mane[Slot.Leather].Sweep(new[] { new Vector3(0f, 0.004f, 0.004f), new Vector3(0f, -0.004f, -0.018f) }, new[] { V(0.021f, 0.019f), V(0.023f, 0.021f) }, Vector3.right, 14, 9f);
+            Mane[Slot.Leather].Sweep(new[] { new Vector3(0f, 0.004f, 0.004f), new Vector3(0f, -0.004f, -0.018f) }, new[] { V(0.021f, 0.019f), V(0.023f, 0.021f) }, Vector3.right, 10, 9f);
             for (int s = -1; s <= 1; s += 2)
             {
                 Braid(Head, new Vector3(s * 0.064f, 0.158f, 0.03f), new Vector3(s * 0.082f, 0.09f, 0.036f), new Vector3(s * 0.079f, -0.005f, 0.05f), new Vector3(s * 0.084f, -0.085f, 0.072f));
@@ -344,30 +344,30 @@ namespace DarkMarsh
 
         static void Braid(Part part, params Vector3[] keys)
         {
-            const int count = 34;
+            const int count = 20;
             Vector3[] core = Curve.Through(count, keys);
             for (int strand = 0; strand < 3; strand++)
             {
                 var path = new Vector3[count];
                 for (int i = 0; i < count; i++)
                 {
-                    float phase = i * 0.62f + strand * 2.094f;
+                    float phase = i * 1.05f + strand * 2.094f;
                     path[i] = core[i] + new Vector3(Mathf.Cos(phase) * 0.0048f, 0f, Mathf.Sin(phase * 2f) * 0.0028f);
                 }
-                part[Slot.Hair].Tube(path, Curve.Taper(count, 0.0046f, 0.0034f), 6);
+                part[Slot.Hair].Tube(path, Curve.Taper(count, 0.0048f, 0.0036f), 5);
             }
-            foreach (int i in new[] { 14, 31 })
-                part[i == 14 ? Slot.Bone : Slot.Brass].Tube(new[] { core[i - 1], core[i], core[i + 1] }, new[] { 0.0078f, 0.0085f, 0.0078f }, 9, 0f, 0, true);
+            foreach (int i in new[] { 8, 18 })
+                part[i == 8 ? Slot.Bone : Slot.Brass].Tube(new[] { core[i - 1], core[i], core[i + 1] }, new[] { 0.0078f, 0.0085f, 0.0078f }, 7, 0f, 0, true);
         }
 
         void BuildArm(int i, float s)
         {
             Arms[i] = Add(i == 0 ? "Right arm" : "Left arm", Torso, new Vector3(s * 0.182f, 0.405f, -0.004f));
             var elbow = new Vector3(s * 0.035f, -0.285f, 0f);
-            Arms[i][Slot.Skin].Blob(new Vector3(s * 0.004f, -0.012f, 0f), new Vector3(0.047f, 0.05f, 0.049f), 0f, 0, 12, 18);
-            Arms[i][Slot.Skin].Sweep(Curve.Through(14, Vector3.zero, new Vector3(s * 0.017f, -0.1f, 0.004f), new Vector3(s * 0.026f, -0.19f, 0.002f), elbow),
-                Curve.Radii(14, V(0.045f, 0.043f), V(0.048f, 0.042f), V(0.045f, 0.039f), V(0.035f, 0.033f)), Vector3.forward, 18);
-            Arms[i][Slot.Leather].Sweep(new[] { new Vector3(s * 0.0205f, -0.15f, 0.003f), new Vector3(s * 0.0225f, -0.172f, 0.003f) }, new[] { V(0.05f, 0.044f), V(0.049f, 0.043f) }, Vector3.forward, 16, 8f);
+            Arms[i][Slot.Skin].Blob(new Vector3(s * 0.004f, -0.012f, 0f), new Vector3(0.047f, 0.05f, 0.049f), 0f, 0, 8, 12);
+            Arms[i][Slot.Skin].Sweep(Curve.Through(10, Vector3.zero, new Vector3(s * 0.017f, -0.1f, 0.004f), new Vector3(s * 0.026f, -0.19f, 0.002f), elbow),
+                Curve.Radii(10, V(0.045f, 0.043f), V(0.048f, 0.042f), V(0.045f, 0.039f), V(0.035f, 0.033f)), Vector3.forward, 12);
+            Arms[i][Slot.Leather].Sweep(new[] { new Vector3(s * 0.0205f, -0.15f, 0.003f), new Vector3(s * 0.0225f, -0.172f, 0.003f) }, new[] { V(0.05f, 0.044f), V(0.049f, 0.043f) }, Vector3.forward, 12, 8f);
             for (int leaf = 0; leaf < 9; leaf++)
             {
                 float angle = s * 90f + (leaf % 3 - 1) * 42f;
@@ -376,26 +376,26 @@ namespace DarkMarsh
             }
 
             Part fore = Forearms[i] = Add(i == 0 ? "Right forearm" : "Left forearm", Arms[i], elbow);
-            fore[Slot.Skin].Blob(Vector3.zero, new Vector3(0.0345f, 0.036f, 0.0355f), 0f, 0, 10, 16);
-            fore[Slot.Skin].Sweep(Curve.Through(12, Vector3.zero, new Vector3(0f, -0.08f, 0.002f), new Vector3(0f, -0.235f, 0f)), Curve.Radii(12, V(0.035f, 0.034f), V(0.041f, 0.037f), V(0.026f, 0.021f)), Vector3.forward, 18);
+            fore[Slot.Skin].Blob(Vector3.zero, new Vector3(0.0345f, 0.036f, 0.0355f), 0f, 0, 7, 10);
+            fore[Slot.Skin].Sweep(Curve.Through(9, Vector3.zero, new Vector3(0f, -0.08f, 0.002f), new Vector3(0f, -0.235f, 0f)), Curve.Radii(9, V(0.035f, 0.034f), V(0.041f, 0.037f), V(0.026f, 0.021f)), Vector3.forward, 12);
             // Laced bracer.
-            Vector2[] sleeve = Curve.Radii(12, V(0.048f, 0.044f), V(0.044f, 0.04f), V(0.034f, 0.03f));
-            fore[Slot.Leather].Sweep(Curve.Through(12, new Vector3(0f, -0.045f, 0.002f), new Vector3(0f, -0.225f, 0f)), sleeve, Vector3.forward, 18, 8f);
+            Vector2[] sleeve = Curve.Radii(9, V(0.048f, 0.044f), V(0.044f, 0.04f), V(0.034f, 0.03f));
+            fore[Slot.Leather].Sweep(Curve.Through(9, new Vector3(0f, -0.045f, 0.002f), new Vector3(0f, -0.225f, 0f)), sleeve, Vector3.forward, 12, 8f);
             for (int turn = 0; turn < 2; turn++)
             {
-                var lace = new Vector3[40];
-                for (int k = 0; k < 40; k++)
+                var lace = new Vector3[24];
+                for (int k = 0; k < 24; k++)
                 {
-                    float t = k / 39f, a = t * Mathf.PI * 8f * (turn == 0 ? 1f : -1f);
+                    float t = k / 23f, a = t * Mathf.PI * 8f * (turn == 0 ? 1f : -1f);
                     Vector2 r = Vector2.Lerp(V(0.0515f, 0.0475f), V(0.0385f, 0.0345f), t);
                     lace[k] = new Vector3(Mathf.Cos(a) * r.y, Mathf.Lerp(-0.055f, -0.215f, t), Mathf.Sin(a) * r.x);
                 }
-                fore[Slot.Rope].Tube(lace, Curve.Taper(40, 0.0024f, 0.0024f), 5);
+                fore[Slot.Rope].Tube(lace, Curve.Taper(24, 0.0024f, 0.0024f), 4);
             }
             foreach (float y in new[] { -0.05f, -0.22f })
             {
                 float r = y > -0.1f ? 0.049f : 0.0365f;
-                fore[Slot.LeafBrown].Sweep(new[] { new Vector3(0f, y + 0.008f, 0.001f), new Vector3(0f, y - 0.008f, 0.001f) }, new[] { V(r + 0.002f, r - 0.002f), V(r + 0.002f, r - 0.002f) }, Vector3.forward, 18, 8f);
+                fore[Slot.LeafBrown].Sweep(new[] { new Vector3(0f, y + 0.008f, 0.001f), new Vector3(0f, y - 0.008f, 0.001f) }, new[] { V(r + 0.002f, r - 0.002f), V(r + 0.002f, r - 0.002f) }, Vector3.forward, 12, 8f);
             }
             for (int leaf = 0; leaf < 3; leaf++) fore[Slot.LeafGreen].Leaf(new Vector3(s * (0.036f + 0.004f * (2 - leaf)), -0.17f + leaf * 0.045f, 0f), new Vector3(s * 0.22f, 1f, 0f), new Vector3(s, 0f, 0f), 0.09f, 0.056f, 0.03f);
             BuildHand(fore, s, i == 0 ? 24f : 68f);
@@ -429,39 +429,39 @@ namespace DarkMarsh
                 float a = (bend + (k % 3 == 0 ? curl * 0.4f : 0f)) * Mathf.Deg2Rad;
                 path[k] = path[k - 1] + (along * Mathf.Cos(a) + palm * Mathf.Sin(a)) * (length * (k < 4 ? 1f : k < 7 ? 0.72f : 0.58f) / 3f);
             }
-            part[Slot.Skin].Sweep(path, Curve.Radii(10, V(1f, 0.95f) * radius, V(0.95f, 0.9f) * radius, V(0.88f, 0.82f) * radius, V(0.55f, 0.5f) * radius), Vector3.Cross(along, palm), 10);
+            part[Slot.Skin].Sweep(path, Curve.Radii(10, V(1f, 0.95f) * radius, V(0.95f, 0.9f) * radius, V(0.88f, 0.82f) * radius, V(0.55f, 0.5f) * radius), Vector3.Cross(along, palm), 6);
         }
 
         void BuildLeg(int i, float s)
         {
             Part thigh = Thighs[i] = Add(i == 0 ? "Right thigh" : "Left thigh", Hips, new Vector3(s * 0.088f, -0.02f, 0f));
             var knee = new Vector3(s * 0.006f, -0.43f, 0.004f);
-            var folds = new Vector2[22];
-            for (int k = 0; k < 22; k++)
+            var folds = new Vector2[14];
+            for (int k = 0; k < 14; k++)
             {
-                float t = k / 21f;
-                folds[k] = Vector2.Lerp(V(0.092f, 0.084f), V(0.058f, 0.057f), Mathf.SmoothStep(0f, 1f, t)) * (1f + 0.035f * Mathf.Sin(k * 1.9f + i) * (0.3f + t));
+                float t = k / 13f;
+                folds[k] = Vector2.Lerp(V(0.092f, 0.084f), V(0.058f, 0.057f), Mathf.SmoothStep(0f, 1f, t)) * (1f + 0.035f * Mathf.Sin(k * 2.9f + i) * (0.3f + t));
             }
-            thigh[Slot.Cloth].Sweep(Curve.Through(22, new Vector3(0f, 0.02f, 0f), new Vector3(s * 0.006f, -0.2f, 0.012f), knee), folds, Vector3.forward, 20, 5f);
-            thigh[Slot.Cloth].Blob(knee, new Vector3(0.056f, 0.058f, 0.058f), 0.05f, i, 10, 16);
+            thigh[Slot.Cloth].Sweep(Curve.Through(14, new Vector3(0f, 0.02f, 0f), new Vector3(s * 0.006f, -0.2f, 0.012f), knee), folds, Vector3.forward, 14, 5f);
+            thigh[Slot.Cloth].Blob(knee, new Vector3(0.056f, 0.058f, 0.058f), 0.05f, i, 7, 12);
 
             Part shin = Shins[i] = Add(i == 0 ? "Right boot" : "Left boot", thigh, knee);
-            Vector3[] calf = Curve.Through(18, new Vector3(0f, 0.01f, 0f), new Vector3(s * 0.003f, -0.11f, -0.014f), new Vector3(0f, -0.25f, -0.008f), new Vector3(0f, -0.4f, 0f));
-            Vector2[] boot = Curve.Radii(18, V(0.057f, 0.054f), V(0.064f, 0.056f), V(0.05f, 0.046f), V(0.044f, 0.04f));
-            shin[Slot.Leather].Sweep(calf, boot, Vector3.forward, 20, 7f);
+            Vector3[] calf = Curve.Through(12, new Vector3(0f, 0.01f, 0f), new Vector3(s * 0.003f, -0.11f, -0.014f), new Vector3(0f, -0.25f, -0.008f), new Vector3(0f, -0.4f, 0f));
+            Vector2[] boot = Curve.Radii(12, V(0.057f, 0.054f), V(0.064f, 0.056f), V(0.05f, 0.046f), V(0.044f, 0.04f));
+            shin[Slot.Leather].Sweep(calf, boot, Vector3.forward, 14, 7f);
             // Cross-wrapped straps, thicker toward the knee.
             for (int turn = 0; turn < 2; turn++)
             {
-                var wrap = new Vector3[72];
-                for (int k = 0; k < 72; k++)
+                var wrap = new Vector3[40];
+                for (int k = 0; k < 40; k++)
                 {
-                    float t = k / 71f, a = t * Mathf.PI * 13f * (turn == 0 ? 1f : -1f) + i, row = Mathf.Lerp(1.5f, 16.5f, t);
+                    float t = k / 39f, a = t * Mathf.PI * 13f * (turn == 0 ? 1f : -1f) + i, row = Mathf.Lerp(1f, 10.5f, t);
                     int r = (int)row;
                     Vector3 middle = Vector3.Lerp(calf[r], calf[r + 1], row - r);
                     Vector2 size = Vector2.Lerp(boot[r], boot[r + 1], row - r) + V(0.004f, 0.004f);
                     wrap[k] = middle + new Vector3(Mathf.Cos(a) * size.y, 0f, Mathf.Sin(a) * size.x);
                 }
-                shin[Slot.LeafBrown].Sweep(wrap, Curve.Radii(72, V(0.0085f, 0.003f), V(0.007f, 0.003f)), Vector3.up, 6, 9f);
+                shin[Slot.LeafBrown].Sweep(wrap, Curve.Radii(40, V(0.0085f, 0.003f), V(0.007f, 0.003f)), Vector3.up, 5, 9f);
             }
             // Leaf knee guard.
             for (int leaf = 0; leaf < 5; leaf++)
@@ -470,9 +470,9 @@ namespace DarkMarsh
                 shin[leaf % 2 == 0 ? Slot.LeafGreen : Slot.LeafBrown].Leaf(new Vector3(0f, -0.075f, 0f) + Out(angle) * 0.063f, Vector3.up + Out(angle) * 0.16f, Out(angle), 0.135f - Mathf.Abs(leaf - 2) * 0.015f, 0.062f, 0f);
                 shin[Slot.LeafGreen].Leaf(new Vector3(0f, -0.04f, 0f) + Out(angle) * 0.066f, Vector3.down + Out(angle) * 0.05f, Out(angle), 0.105f, 0.05f, 0.04f);
             }
-            shin[Slot.Leather].Sweep(Curve.Through(16, new Vector3(0f, -0.398f, -0.064f), new Vector3(0f, -0.385f, -0.012f), new Vector3(s * 0.002f, -0.405f, 0.066f), new Vector3(s * 0.004f, -0.422f, 0.135f), new Vector3(s * 0.002f, -0.432f, 0.182f)),
-                Curve.Radii(16, V(0.026f, 0.03f), V(0.039f, 0.055f), V(0.043f, 0.042f), V(0.044f, 0.026f), V(0.022f, 0.012f)), Vector3.right, 18, 7f);
-            shin[Slot.Leather].Sweep(Curve.Through(12, new Vector3(0f, -0.438f, -0.084f), new Vector3(s * 0.001f, -0.441f, 0.02f), new Vector3(s * 0.004f, -0.44f, 0.12f), new Vector3(s * 0.002f, -0.436f, 0.196f)), Curve.Radii(12, V(0.024f, 0.017f), V(0.04f, 0.018f), V(0.048f, 0.017f), V(0.02f, 0.012f)), Vector3.right, 12);
+            shin[Slot.Leather].Sweep(Curve.Through(12, new Vector3(0f, -0.398f, -0.064f), new Vector3(0f, -0.385f, -0.012f), new Vector3(s * 0.002f, -0.405f, 0.066f), new Vector3(s * 0.004f, -0.422f, 0.135f), new Vector3(s * 0.002f, -0.432f, 0.182f)),
+                Curve.Radii(12, V(0.026f, 0.03f), V(0.039f, 0.055f), V(0.043f, 0.042f), V(0.044f, 0.026f), V(0.022f, 0.012f)), Vector3.right, 12, 7f);
+            shin[Slot.Leather].Sweep(Curve.Through(9, new Vector3(0f, -0.438f, -0.084f), new Vector3(s * 0.001f, -0.441f, 0.02f), new Vector3(s * 0.004f, -0.44f, 0.12f), new Vector3(s * 0.002f, -0.436f, 0.196f)), Curve.Radii(9, V(0.024f, 0.017f), V(0.04f, 0.018f), V(0.048f, 0.017f), V(0.02f, 0.012f)), Vector3.right, 9);
             foreach (float z in new[] { 0.03f, 0.075f })
                 shin[Slot.LeafBrown].Sweep(Curve.Through(9, new Vector3(-0.046f, -0.44f, z), new Vector3(0f, -0.352f + (z - 0.03f) * -0.35f, z - 0.01f), new Vector3(0.046f, -0.44f, z)), Curve.Radii(9, V(0.009f, 0.003f), V(0.009f, 0.003f)), Vector3.forward, 6, 9f);
         }
@@ -498,22 +498,22 @@ namespace DarkMarsh
             {
                 // Each limb bends at the grip. The string is hung from its tip in two halves that meet at the arrow.
                 Part part = Limbs[s > 0 ? 0 : 1] = Add(s > 0 ? "Upper limb" : "Lower limb", Bow, Vector3.zero), cord = Strings[s > 0 ? 0 : 1] = Add("Bowstring", part, new Vector3(0f, s * StringHalf, brace));
-                Vector3[] limb = Curve.Through(26, new Vector3(0f, 0f, 0f), new Vector3(0f, s * 0.13f, 0.012f), new Vector3(0f, s * 0.3f, -0.018f), new Vector3(0f, s * 0.47f, -0.088f), new Vector3(0f, s * 0.6f, -0.158f), new Vector3(0f, s * 0.68f, -0.158f), new Vector3(0f, s * 0.735f, -0.108f));
-                var size = Curve.Radii(26, V(0.013f, 0.0165f), V(0.0165f, 0.0125f), V(0.0165f, 0.0095f), V(0.0125f, 0.0075f), V(0.0088f, 0.0068f), V(0.0075f, 0.007f));
-                part[Slot.Timber].Sweep(limb, size, Vector3.right, 12, 7f);
+                Vector3[] limb = Curve.Through(18, new Vector3(0f, 0f, 0f), new Vector3(0f, s * 0.13f, 0.012f), new Vector3(0f, s * 0.3f, -0.018f), new Vector3(0f, s * 0.47f, -0.088f), new Vector3(0f, s * 0.6f, -0.158f), new Vector3(0f, s * 0.68f, -0.158f), new Vector3(0f, s * 0.735f, -0.108f));
+                var size = Curve.Radii(18, V(0.013f, 0.0165f), V(0.0165f, 0.0125f), V(0.0165f, 0.0095f), V(0.0125f, 0.0075f), V(0.0088f, 0.0068f), V(0.0075f, 0.007f));
+                part[Slot.Timber].Sweep(limb, size, Vector3.right, 9, 7f);
                 // A vine carved along the limb, with small leaves.
-                var vine = new Vector3[19];
-                for (int k = 0; k < 19; k++) vine[k] = limb[k + 4] + new Vector3(Mathf.Sin(k * 0.9f) * 0.011f, 0f, 0.0105f);
-                part[Slot.LeafBrown].Tube(vine, Curve.Taper(19, 0.0034f, 0.002f), 6);
-                for (int k = 2; k < 18; k += 3) part[Slot.LeafGreen].Leaf(vine[k], new Vector3(k % 2 == 0 ? 0.5f : -0.5f, s, 0f), Vector3.forward, 0.036f, 0.015f, 0.1f);
+                var vine = new Vector3[13];
+                for (int k = 0; k < 13; k++) vine[k] = limb[k + 3] + new Vector3(Mathf.Sin(k * 1.3f) * 0.011f, 0f, 0.0105f);
+                part[Slot.LeafBrown].Tube(vine, Curve.Taper(13, 0.0034f, 0.002f), 5);
+                for (int k = 1; k < 12; k += 2) part[Slot.LeafGreen].Leaf(vine[k], new Vector3(k % 2 == 0 ? 0.5f : -0.5f, s, 0f), Vector3.forward, 0.036f, 0.015f, 0.1f);
                 // Antler tip and its spur.
-                part[Slot.Bone].Tube(Curve.Through(8, limb[23], new Vector3(0f, s * 0.745f, -0.1f), new Vector3(0f, s * 0.785f, -0.05f), new Vector3(0f, s * 0.8f, 0.005f)), Curve.Taper(8, 0.0098f, 0.0022f), 9, 0f, 0, true);
-                part[Slot.Bone].Tube(new[] { new Vector3(0f, s * 0.752f, -0.092f), new Vector3(0f, s * 0.79f, -0.105f), new Vector3(0f, s * 0.815f, -0.1f) }, new[] { 0.0065f, 0.0045f, 0.001f }, 8);
-                foreach (int k in new[] { 5, 13, 20 })
-                    part[Slot.Leather].Sweep(new[] { limb[k] - (limb[k + 1] - limb[k]) * 0.4f, limb[k] + (limb[k + 1] - limb[k]) * 0.4f }, new[] { size[k] + V(0.003f, 0.003f), size[k] + V(0.003f, 0.003f) }, Vector3.right, 12, 9f);
-                cord[Slot.Rope].Tube(new[] { Vector3.zero, new Vector3(0f, -s * (StringHalf - 0.05f), 0f), new Vector3(0f, -s * StringHalf, 0f) }, new[] { 0.0018f, 0.0024f, 0.0034f }, 6);
+                part[Slot.Bone].Tube(Curve.Through(7, limb[16], new Vector3(0f, s * 0.745f, -0.1f), new Vector3(0f, s * 0.785f, -0.05f), new Vector3(0f, s * 0.8f, 0.005f)), Curve.Taper(7, 0.0098f, 0.0022f), 7, 0f, 0, true);
+                part[Slot.Bone].Tube(new[] { new Vector3(0f, s * 0.752f, -0.092f), new Vector3(0f, s * 0.79f, -0.105f), new Vector3(0f, s * 0.815f, -0.1f) }, new[] { 0.0065f, 0.0045f, 0.001f }, 6);
+                foreach (int k in new[] { 3, 9, 14 })
+                    part[Slot.Leather].Sweep(new[] { limb[k] - (limb[k + 1] - limb[k]) * 0.4f, limb[k] + (limb[k + 1] - limb[k]) * 0.4f }, new[] { size[k] + V(0.003f, 0.003f), size[k] + V(0.003f, 0.003f) }, Vector3.right, 9, 9f);
+                cord[Slot.Rope].Tube(new[] { Vector3.zero, new Vector3(0f, -s * (StringHalf - 0.05f), 0f), new Vector3(0f, -s * StringHalf, 0f) }, new[] { 0.0018f, 0.0024f, 0.0034f }, 5);
             }
-            for (int k = -5; k <= 5; k++) Bow[Slot.Leather].Blob(new Vector3(0f, k * 0.0125f, 0.0015f), new Vector3(0.0165f, 0.0078f, 0.0195f), 0f, 0, 7, 14);
+            for (int k = -5; k <= 5; k++) Bow[Slot.Leather].Blob(new Vector3(0f, k * 0.0125f, 0.0015f), new Vector3(0.0165f, 0.0078f, 0.0195f), 0f, 0, 5, 10);
             Limbs[0][Slot.Feather].Leaf(new Vector3(0.006f, 0.6f, -0.15f), new Vector3(0.3f, -1f, 0.1f), Vector3.right, 0.11f, 0.024f, 0.1f);
         }
 

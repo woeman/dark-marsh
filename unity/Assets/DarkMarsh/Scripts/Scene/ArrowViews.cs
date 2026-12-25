@@ -15,12 +15,15 @@ namespace DarkMarsh
         readonly ArrowModel model = new ArrowModel();
         readonly Material streak = Materials.SeeThrough("Arrow streak", Texture2D.whiteTexture, new Color(0.75f, 0.7f, 0.58f, 0.3f), 25, true);
         readonly Transform parent;
+        RigView sharedArrow;
 
         public ArrowViews(Transform parent) => this.parent = parent;
 
         View Make()
         {
-            var view = new View { Root = new RigView(model, parent).Root };
+            var rigView = new RigView(model, parent, sharedArrow);
+            sharedArrow ??= rigView;
+            var view = new View { Root = rigView.Root };
             var tail = new GameObject("Streak");
             tail.transform.SetParent(view.Root, false);
             view.Streak = tail.AddComponent<TrailRenderer>();

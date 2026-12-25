@@ -77,14 +77,14 @@ namespace DarkMarsh
             fringe.intensity.overrideState = true;
             colours = profile.Add<ColorAdjustments>();
             colours.saturation.overrideState = colours.contrast.overrideState = true;
-            profile.Add<HDShadowSettings>().maxShadowDistance.Override(140f);
+            profile.Add<HDShadowSettings>().maxShadowDistance.Override(95f);
 
             sun = new GameObject("Dawn light").AddComponent<Light>();
             sun.gameObject.SetActive(false);
             sun.transform.SetParent(parent, false);
             sun.type = LightType.Directional;
             sun.shadows = LightShadows.Soft;
-            sun.gameObject.AddComponent<HDAdditionalLightData>().SetShadowResolution(2048);
+            sun.gameObject.AddComponent<HDAdditionalLightData>().SetShadowResolution(1536);
             sun.lightUnit = LightUnit.Lux;
             sun.gameObject.SetActive(true);
 
@@ -190,14 +190,24 @@ namespace DarkMarsh
         }
 
         /// <param name="dread">0 to 1. It closes the picture in and drains it, but never hides a light or a path.</param>
-        public void Tick(float dawn, in FogRing edge, float dread = 0f)
+        public void Tick(float dawn, in FogRing edge, float dread = 0f, Vector3? cameraPos = null)
         {
             ring.localPosition = edge.Centre;
             ring.localScale = new Vector3(edge.Scale, 1f, edge.Scale);
             for (int i = 0; i < banks.Length; i++)
             {
+                bool exitGap = AtExit(bankAngles[i]) > 0.5f;
                 Vector3 point = (edge.EdgePoint(bankAngles[i]) - edge.Centre) / edge.Scale;
-                banks[i].localPosition = point + point.normalized * (8f / edge.Scale) + Vector3.up * 7f;
+                Vector3 local = point + point.normalized * (8f / edge.Scale) + Vector3.up * 7f;
+                banks[i].localPosition = local;
+                if (exitGap) continue;
+                if (cameraPos.HasValue)
+                {
+                    Vector3 world = ring.TransformPoint(local);
+                    Vector3 d = world - cameraPos.Value;
+                    bool near = d.x * d.x + d.z * d.z < 98f * 98f;
+                    if (banks[i].gameObject.activeSelf != near) banks[i].gameObject.SetActive(near);
+                }
             }
 
             bool lightMoved = Mathf.Abs(dawn - shownDawn) >= 0.0005f;
