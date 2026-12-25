@@ -13,6 +13,10 @@ static class Listen
         ("giant-step", false, Voices.GiantStep), ("giant-breath", true, Voices.GiantBreath), ("giant-whisper", true, Voices.GiantWhisper),
         ("statue-drag", true, Voices.StatueDrag), ("statue-breath", true, Voices.StatueBreath), ("statue-sting", false, Voices.StatueSting), ("statue-lunge", false, Voices.StatueLunge),
         ("dread-drone", true, Voices.DreadDrone), ("heartbeat", false, Voices.Heartbeat),
+        ("step-ankle", false, () => WaterWaves.ShallowStep(0)), ("step-wading", false, () => WaterWaves.WadeStep(0)), ("step-deep", false, () => WaterWaves.DeepStep(0)),
+        ("water-splash", false, () => WaterWaves.Splash(0)), ("water-plop", false, () => WaterWaves.Plop(0)), ("water-lap", false, () => WaterWaves.Lap(0)),
+        ("water-stroke", false, () => WaterWaves.Stroke(0)), ("water-plunge", false, WaterWaves.Plunge), ("water-undertow", true, WaterWaves.Undertow),
+        ("croc-bellow", false, WaterWaves.Bellow), ("croc-hiss", false, () => WaterWaves.Hiss(Crocodile.CoilTime)), ("croc-jaws", false, WaterWaves.Snap),
     };
 
     public static void Run(string folder)

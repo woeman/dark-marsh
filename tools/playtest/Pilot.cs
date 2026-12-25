@@ -29,6 +29,9 @@ static class Pilot
         var mourner = new MournerModel();
         var statue = new MournerBody(mourner, story.Mourner);
         var bow = new Archery(new HitBody[] { giantBody }.Concat(bodies).Append(statue).ToArray());
+        var crocodile = new CrocodileModel();
+        var crocodileBody = new CrocodileBody(crocodile, story.Crocodile);
+        bow.Include(crocodileBody);
         var pilot = new Autopilot(story, giantBody, bodies, statue, hunts);
         motion.PlaceAt(MarshMap.Start);
 
@@ -45,7 +48,14 @@ static class Pilot
         var beats = new List<string>();
         Vector3 eye = motion.Position + Vector3.up * 2f;
         float yaw = -20f, pitch = 8f, aim = 0f, down = 0f, time = 0f, swim = 0f, still = 0f, longest = 0f, seen = 0f;
-        int hits = 0, falls = 0, shots = 0, wounds = 0, taken = 0, dives = 0;
+        int hits = 0, falls = 0, shots = 0, wounds = 0, taken = 0, bitten = 0, dives = 0;
+        // And some begin in the crocodile's water, with it close by.
+        if (seed % 4 == 1)
+        {
+            bool lake = seed % 8 == 5;
+            if (lake) for (int i = 0; i < 2; i++) story.Skip();
+            motion.PlaceAt(lake ? new Vector3(50f + random.Next(-3, 4), 0f, 10f) : new Vector3(24f, 0f, -52f + random.Next(-3, 4)));
+        }
         while (!story.Finished && time < Limit)
         {
             float dt = seed == 0 ? 1f / 60f : 1f / random.Next(30, 120);
@@ -54,10 +64,11 @@ static class Pilot
             if (looks) yaw += 80f * dt;
             pilot.Tick(dt, motion, bow, eye, looks, ref yaw, ref pitch);
             if (down <= 0f && pilot.Dive != motion.Diving && motion.ToggleDive() && motion.Diving) dives++;
+            motion.Held = down > 0f ? null : story.Crocodile.Grip;
             motion.Tick(dt, time, down > 0f ? Vector3.zero : pilot.Wish, pilot.Run, story.Ring, bow.Aiming, Mathf.Atan2(bow.Launch.x, bow.Launch.z) * Mathf.Rad2Deg, pilot.Sneak);
             motion.Position = story.KeepOut(motion.Position);
             Presence presence = motion.Presence;
-            presence.Hidden |= down > 0f;
+            if (down > 0f) { presence.Hidden = true; presence.Stir = 0f; }
             presence.View = eye;
             presence.ViewYaw = yaw;
             presence.ViewHalf = 44.6f;
@@ -81,8 +92,13 @@ static class Pilot
             if (bow.Loosed) shots++;
             foreach (Strike strike in bow.Strikes)
                 if (strike.What == Struck.WeakPoint) wounds++;
-                else story.Hear(strike.Point, 16f);
+                else
+                {
+                    story.Hear(strike.Point, 16f);
+                    if (strike.What == Struck.Water) story.Crocodile.Hear(strike.Point);
+                }
             if (story.Mourner.Landed) taken++;
+            if (story.Crocodile.Bit) bitten++;
             if (story.HunterHit)
             {
                 hits++;
@@ -104,7 +120,7 @@ static class Pilot
             still = motion.Speed < 0.3f && !bow.Aiming ? still + dt : 0f;
             longest = Mathf.Max(longest, still);
         }
-        Console.WriteLine($"{(hunts ? "hunts" : "sneaks"),-6} {seed,3}: {(story.Finished ? "finished" : "STUCK in " + story.Beat)} {time:0}s, {hits} hits, {falls} falls, taken by the statue {taken}, chased {seen:0}s, "
+        Console.WriteLine($"{(hunts ? "hunts" : "sneaks"),-6} {seed,3}: {(story.Finished ? "finished" : "STUCK in " + story.Beat)} {time:0}s, {hits} hits, {falls} falls, taken by the statue {taken}, bitten {bitten}, chased {seen:0}s, "
             + $"arrows {wounds}/{shots}, swam {swim:0}s, {dives} dives, longest stop {longest:0}s, giant {(story.Weak.Sum() <= 0f ? "down" : "standing")} | {string.Join(", ", beats)}");
         return story.Finished;
     }

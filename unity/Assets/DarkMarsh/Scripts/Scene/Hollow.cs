@@ -35,6 +35,9 @@ namespace DarkMarsh
         RigView mournerView;
         Light mournerLamp;
         Haunting haunting;
+        Ripples ripples;
+        WaterVoice waterVoice;
+        CrocodileView crocodile;
         RigView hunterView, machineView, kingView;
         Atmosphere atmosphere;
         Puffs puffs;
@@ -84,6 +87,9 @@ namespace DarkMarsh
             puffs = new Puffs(220, world);
             sounds = new Sounds(view.transform);
             haunting = new Haunting(world, view.transform);
+            ripples = new Ripples(72, world);
+            waterVoice = new WaterVoice(view.transform, ripples, puffs);
+            crocodile = new CrocodileView(world, ripples, puffs);
             Restart();
         }
 
@@ -97,6 +103,7 @@ namespace DarkMarsh
             for (int i = 0; i < smallModels.Length; i++) targets[i + 1] = smallBodies[i] = new AutomatonBody(smallModels[i], story.Automatons[i]);
             targets[smallModels.Length + 1] = mournerBody = new MournerBody(mourner, story.Mourner);
             archery = new Archery(targets);
+            archery.Include(crocodile.Follow(story.Crocodile));
             gazeViews.Clear();
             escapeViews.Clear();
             sneaking = hunted = toldLights = toldSprites = toldMourner = toldSwim = false;
@@ -279,17 +286,19 @@ namespace DarkMarsh
             ReadInput(dt, out Vector3 wish, out bool run);
             // Running stands the hunter up again.
             if (run && wish.sqrMagnitude > 0.1f) sneaking = false;
+            motion.Held = blackout > 0f ? null : story.Crocodile.Grip;
             motion.Tick(dt, Time.time, blackout > 0f ? Vector3.zero : wish, run, story.Ring, archery.Aiming, Mathf.Atan2(archery.Launch.x, archery.Launch.z) * Mathf.Rad2Deg, sneaking);
             motion.Position = story.KeepOut(motion.Position);
             Presence presence = motion.Presence;
             // Nothing goes after a hunter who is already down.
-            if (blackout > 0f) presence.Hidden = true;
+            if (blackout > 0f) { presence.Hidden = true; presence.Stir = 0f; }
             // What is in the picture. The weeping statue only moves outside it.
             presence.View = view.transform.position;
             presence.ViewYaw = yaw;
             presence.ViewHalf = Mathf.Atan(Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad) * view.aspect) * Mathf.Rad2Deg;
             story.Tick(dt, presence);
             PoseMachines(dt);
+            crocodile.Tick(dt, motion.Position);
             ReadBow(out bool hold, out bool cancel);
             archery.Tick(dt, motion.Position, hold, cancel, blackout <= 0f && motion.Pose.Swim < 0.3f && motion.Pose.Stagger < 0.5f, view.transform.position, view.transform.forward, story);
             motion.Pose.Draw = archery.Draw;
@@ -397,7 +406,9 @@ namespace DarkMarsh
             if (archery.Loosed) sounds.Loose();
             foreach (Strike strike in archery.Strikes)
             {
-                sounds.Land(strike.What, Vector3.Distance(strike.Point, motion.Position));
+                float far = Vector3.Distance(strike.Point, motion.Position);
+                if (strike.What == Struck.Water) { waterVoice.Arrow(strike.Point, far); story.Crocodile.Hear(strike.Point); }
+                else sounds.Land(strike.What, far);
                 if (strike.What != Struck.WeakPoint) story.Hear(strike.Point, 16f);
                 if (strike.What == Struck.WeakPoint) for (int i = 0; i < 5; i++) puffs.Steam(strike.Point, strike.Direction * -2.5f, 0.45f);
                 else if (strike.What != Struck.King) puffs.Spray(strike.Point, strike.What == Struck.Water ? 1f : 0.5f, 4);
@@ -446,6 +457,10 @@ namespace DarkMarsh
 
         void ReactToWater(float dt)
         {
+            waterVoice.Tick(dt, motion);
+            ripples.Tick(dt, atmosphere.Now.Steam);
+            shake = Mathf.Max(shake, crocodile.Shake);
+            if (crocodile.News != null) Note(crocodile.News, 5f);
             var surface = new Vector3(motion.Position.x, 0.05f, motion.Position.z);
             Vector3 ahead = Quaternion.Euler(0f, motion.Yaw, 0f) * Vector3.forward;
             if (motion.Swimming && !toldSwim && motion.Pose.Swim > 0.5f)
@@ -453,11 +468,11 @@ namespace DarkMarsh
                 toldSwim = true;
                 if (hitTimer <= 0f) Note("Shift to sprint. C to dive out of sight", 5f);
             }
-            if (motion.Stroked) { sounds.Stroke(); puffs.Spray(surface + ahead * 0.9f, 0.7f, 3); }
-            if (motion.WentUnder) { sounds.Plunge(); puffs.Spray(surface, 1f, 5); }
+            if (motion.Stroked) { puffs.Spray(surface + ahead * 0.9f, 0.7f, 3); }
+            if (motion.WentUnder) { puffs.Spray(surface, 1f, 5); }
             motion.WentUnder = false;
             if (motion.Gasped) sounds.Gasp();
-            if (motion.CameUp) { sounds.Surface(); puffs.Spray(surface, 0.8f, 4); }
+            if (motion.CameUp) { puffs.Spray(surface, 0.8f, 4); }
             // The water is too dark to see into, so bubbles mark the way.
             bubbleTimer -= dt;
             if (!motion.Submerged || bubbleTimer > 0f || dt <= 0f) return;
@@ -614,9 +629,9 @@ namespace DarkMarsh
             {
                 // One plain answer to "can it see me?", above a bar that fills while it makes up its mind.
                 bool hidden = motion.Presence.Hidden;
-                string state = story.Hunted ? "Seen. Run, or break its line of sight" : story.Watched ? "Something is looking at you" : motion.Submerged ? "Hidden under the water" : hidden ? "Hidden in the reeds" : sneaking && !motion.Swimming ? "Sneaking" : null;
+                string state = story.Crocodile.Hunting ? "Something is moving under the water" : story.Hunted ? "Seen. Run, or break its line of sight" : story.Watched ? "Something is looking at you" : motion.Submerged ? "Hidden under the water" : hidden ? "Hidden in the reeds" : sneaking && !motion.Swimming ? "Sneaking" : null;
                 Color colour = story.Hunted ? new Color(1f, 0.22f, 0.12f, 0.95f) : new Color(1f, 0.66f, 0.24f, 0.95f);
-                if (state != null) Text(state, 112f, 26, story.Hunted || story.Watched ? 1f : 0.6f);
+                if (state != null) Text(state, 112f, 26, story.Hunted || story.Watched || story.Crocodile.Hunting ? 1f : 0.6f);
                 if (story.Notice > 0.01f)
                 {
                     Bar(midX - 130f * unit, 196f * unit, 260f, 8f, new Color(0f, 0f, 0f, 0.55f));

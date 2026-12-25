@@ -65,7 +65,8 @@ namespace DarkMarsh
             bool chased = GiantUp && story.MachineGaze.Hunting || GiantUp && story.Machine.Hammer > 0f && story.Machine.Hammer < 2f;
             fleeing = chased && giantAway < (fleeing ? RunTo : RunFrom);
             Automaton hunter = Closest(me, true, out float hunterAway);
-            bool pressed = fleeing || hunter != null && hunterAway < 4.5f;
+            Crocodile beast = story.Crocodile;
+            bool pressed = fleeing || beast.Hunting && motion.Swimming && Gaze.Flat(beast.Position, me) < 24f || hunter != null && hunterAway < 4.5f;
 
             if (!Shoot(dt, motion, archery, eye, pressed, ref yaw, ref pitch))
             {
@@ -144,7 +145,7 @@ namespace DarkMarsh
             if (inWater)
             {
                 // Sprints while there is breath to spare, and stops before it runs out.
-                sprinting = motion.Breath > (sprinting ? 0.35f : 0.95f);
+                sprinting = motion.Breath > (sprinting ? 0.35f : pressed ? 0.6f : 0.95f);
                 Run = sprinting && (quiet || pressed) && !motion.Diving && (Hunts || dives >= 2 || pressed);
             }
 
@@ -258,6 +259,11 @@ namespace DarkMarsh
                 float away = Gaze.Flat(machine.Position, point);
                 if (away < 9f) cost += Mathf.Lerp(7f, 0f, (away - 3f) / 6f);
             }
+            if (!story.Crocodile.Dead && MarshMap.DepthAt(point) > Crocodile.PreyWater)
+            {
+                // The crocodile feels a swimmer from far off, and only the shallows stop it.
+                cost += Mathf.Lerp(4f, 0f, (Gaze.Flat(story.Crocodile.Position, point) - 7f) / 9f);
+            }
             if (story.Machine.Rise > 0f && !story.MachineBroken) cost += Mathf.Lerp(10f, 0f, (Gaze.Flat(story.MachinePosition, point) - 7f) / 8f);
             if (story.King.Rise > 0f)
             {
@@ -271,9 +277,15 @@ namespace DarkMarsh
         /// <summary>Goes under when something could see it, or when a machine is near and there is a full breath.</summary>
         void Swim(HunterMotion motion)
         {
-            if (motion.Diving) { Dive = motion.Breath > 0.06f && (motion.Breath > 0.45f || Lit(motion.Position)); return; }
+            // Its lunge passes over a diver, so the time to go under is when it coils.
+            Crocodile beast = story.Crocodile;
+            bool coming = (beast.Now == Crocodile.Mood.Coil || beast.Now == Crocodile.Mood.Lunge) && Gaze.Flat(beast.Position, motion.Position) < 14f;
+            if (motion.Diving) { Dive = motion.Breath > 0.06f && (coming || motion.Breath > 0.45f || Lit(motion.Position)); return; }
             Dive = false;
-            if (motion.Depth < HunterMotion.DiveWater + 0.1f || motion.Winded || motion.Breath < 0.6f) return;
+            if (motion.Depth < HunterMotion.DiveWater + (coming ? 0f : 0.1f) || motion.Winded) return;
+            if (coming) { Dive = true; return; }
+            // Keeps its breath for the lunge.
+            if (beast.Hunting || motion.Breath < 0.6f) return;
             Closest(motion.Position, false, out float away);
             // The one who hides also dives early on with nothing near, because it is worth seeing.
             Dive = Lit(motion.Position) || story.Hunted || (away < 24f || !Hunts && dives < 2) && motion.Breath >= 1f;
