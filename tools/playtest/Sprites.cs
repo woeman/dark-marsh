@@ -433,6 +433,20 @@ static class Sprites
             toward = Gaze.Flat(beforeToll, toll.Story.Automatons[1].Position) - Gaze.Flat(now, toll.Story.Automatons[1].Position);
         }
         Check(rang && toward > 1f, "a warden's toll calls Blank sprites towards it", $"closed {toward:0.00} m, rang {rang}");
+
+        int crocSeed = SeedWhere(s => s.SoulOf(1) == SoulKind.Spiteful);
+        var croc = new Trial(crocSeed);
+        Vector3 crocPool = new Vector3(24f, 0f, -52f);
+        croc.Story.Crocodile.Position = crocPool;
+        croc.Story.Automatons[1].Position = crocPool + new Vector3(2f, 0f, 0f);
+        croc.Motion.PlaceAt(crocPool + new Vector3(6f, 0f, 0f));
+        croc.Break(1);
+        for (int i = 0; i < 60 * 3; i++)
+        {
+            croc.Story.Crocodile.Position = crocPool;
+            croc.Step(Vector3.zero);
+        }
+        Check(croc.Story.Crocodile.EyesLit > 50f && (croc.Story.Freed.Count == 0 || croc.Story.Freed[0].Phase == SpritePhase.Fading), "the crocodile takes a sprite that hangs low over its pool", $"eyes {croc.Story.Crocodile.EyesLit:0.0}s");
     }
 
     static void ShootSprite(Trial run)

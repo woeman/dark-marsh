@@ -39,6 +39,7 @@ namespace DarkMarsh
             {
                 Sprite sprite = live[i];
                 sprite.Tick(dt, hunter, story, this);
+                if (!sprite.Gone && sprite.Position.y < 1.4f && story.Crocodile.TakeSprite(sprite.Position)) sprite.Taken();
                 if (!sprite.Gone) continue;
                 Hits.Remove(sprite.Body);
                 live.RemoveAt(i);
@@ -167,6 +168,8 @@ namespace DarkMarsh
                 Health = 1f;
                 Reel();
             }
+
+            public void Taken() => Fade();
 
             public void HearToll(Vector3 at)
             {
