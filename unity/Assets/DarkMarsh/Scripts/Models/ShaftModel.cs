@@ -450,5 +450,125 @@ namespace DarkMarsh
                 BuildCathedralSpire(part, at, new Vector3(-Mathf.Cos(a), 0f, -Mathf.Sin(a)), rng.Range(2.4f, 3.8f), rng.Range(18f, 28f), true, rng);
             }
         }
+
+        // ---- PART 7.4: SMALLER FLOODED SHAFT MOUTH FOR THE HOLLOW (MODEL ONLY) ----
+
+        /// <summary>
+        /// Builds a standalone smaller (~6.8 m across) flooded shaft mouth model ready to be placed inside the Hollow later:
+        /// cracked mossy gothic coping stones, three ruined buttress piers, an inside-out ribbed stone throat descending 14 m
+        /// beneath the marsh surface, clutching wet roots, snapped iron chains, a translucent rim water collar and a faint
+        /// violet bioluminescent gleam far below. Model only; touches nothing in the Hollow.
+        /// </summary>
+        public static Rig FloodedMouth()
+        {
+            var rig = new Rig();
+            Part mouth = rig.Add("FloodedShaftMouth", null, Vector3.zero);
+            Part water = rig.Add("FloodedShaftWater", mouth, Vector3.zero);
+            var rng = new Rng(9704);
+            const float radius = 3.4f, depth = 14.5f;
+
+            // 1. Sunken dark carved gothic throat cylinder descending 14.5 m below the Hollow water line (y = 0).
+            mouth[Slot.Stone].Surface(32, 10, true, (u, v) =>
+            {
+                float a = u * Mathf.PI * 2f;
+                float y = Mathf.Lerp(0.15f, -depth, v);
+                float ripple = Mathf.Sin(a * 8f) * 0.14f + (Noise.Value(Mathf.Cos(a) * 2f + 4f, y * 0.25f, Mathf.Sin(a) * 2f + 4f) - 0.5f) * 0.28f;
+                float r = radius + ripple + v * v * 0.85f;
+                return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+            }, Vector3.zero, null, 8f, 5f);
+
+            // Dark abyssal cap & faint sunken violet bioluminescent ring at the bottom of the flooded well.
+            mouth[Slot.Shroud].Surface(20, 3, true, (u, v) =>
+            {
+                float a = u * Mathf.PI * 2f;
+                float r = Mathf.Lerp(0.1f, radius + 1.1f, v);
+                return new Vector3(Mathf.Cos(a) * r, -depth + 0.15f, Mathf.Sin(a) * r);
+            }, new Vector3(0f, -depth - 10f, 0f), null, 3f, 3f);
+            mouth[Slot.Sprite].Surface(24, 2, true, (u, v) =>
+            {
+                float a = u * Mathf.PI * 2f;
+                float r = Mathf.Lerp(1.65f, 2.35f, v);
+                return new Vector3(Mathf.Cos(a) * r, -depth + 0.35f, Mathf.Sin(a) * r);
+            }, new Vector3(0f, -depth - 5f, 0f), null, 6f, 1f);
+
+            // 2. Eight carved gothic inside-out wall ribs & blind pointed arches ringing the flooded throat!
+            for (int b = 0; b < 8; b++)
+            {
+                float deg = b * 45f;
+                float rad = deg * Mathf.Deg2Rad;
+                Vector3 inward = new Vector3(-Mathf.Cos(rad), 0f, -Mathf.Sin(rad));
+                Vector3 pierTop = new Vector3(Mathf.Cos(rad) * (radius - 0.12f), 0.35f, Mathf.Sin(rad) * (radius - 0.12f));
+                Vector3 pierBot = new Vector3(Mathf.Cos(rad) * (radius + 0.45f), -depth + 0.4f, Mathf.Sin(rad) * (radius + 0.45f));
+                mouth[Slot.Stone].Tube(new[] { pierTop, Vector3.Lerp(pierTop, pierBot, 0.5f), pierBot }, new[] { 0.24f, 0.28f, 0.36f }, 6, 0.08f, b + 3, true, true);
+
+                // Pointed blind gothic arch spanning between adjacent piers just beneath the water line.
+                float midRad = (deg + 22.5f) * Mathf.Deg2Rad;
+                var arch = new Vector3[13];
+                for (int i = 0; i <= 12; i++)
+                {
+                    Vector2 p = GothicCraft.ArchOutline(i / 12f, 1.15f, -5.8f, -2.6f, -0.45f);
+                    float a = midRad + p.x / radius;
+                    arch[i] = new Vector3(Mathf.Cos(a) * (radius - 0.16f), p.y, Mathf.Sin(a) * (radius - 0.16f));
+                }
+                mouth[b % 2 == 0 ? Slot.Stone : Slot.OldBone].Tube(arch, Curve.Taper(13, 0.16f, 0.16f), 5);
+
+                // Cracked tilted gothic coping slabs ringing the marsh surface lip.
+                for (int s = 0; s < 2; s++)
+                {
+                    float cRad = (deg + s * 22.5f + rng.Signed() * 3f) * Mathf.Deg2Rad;
+                    Vector3 at = new Vector3(Mathf.Cos(cRad) * (radius + 0.48f), rng.Range(-0.14f, 0.26f), Mathf.Sin(cRad) * (radius + 0.48f));
+                    Frame cf = Frame.Facing(at, new Vector3(-Mathf.Cos(cRad), 0f, -Mathf.Sin(cRad)), Vector3.up);
+                    mouth[Slot.Stone].Place(at, cf.Euler + new Vector3(rng.Range(-14f, 18f), rng.Signed() * 10f, rng.Signed() * 12f))
+                        .Box(Vector3.zero, new Vector3(rng.Range(1.05f, 1.45f), rng.Range(0.24f, 0.42f), rng.Range(0.68f, 0.96f)), 0.88f);
+                    mouth[Slot.Stone].ResetPlace();
+                }
+
+                // Three ruined mossy gothic buttress stubs rising asymmetrically above the Hollow water line.
+                if (b == 1 || b == 4 || b == 6)
+                {
+                    Vector3 bAt = new Vector3(Mathf.Cos(rad) * (radius + 0.65f), -0.35f, Mathf.Sin(rad) * (radius + 0.65f));
+                    GothicCraft.ButtressPier(mouth, bAt, inward, Vector3.up, 0.68f, 0.72f, rng.Range(2.1f, 3.6f), b == 4);
+                }
+            }
+
+            // 3. Six gnarled wet marsh roots clutching over the stone lip and plunging down into the flooded throat.
+            for (int r = 0; r < 6; r++)
+            {
+                float a = (r * 60f + rng.Range(-12f, 12f)) * Mathf.Deg2Rad;
+                Vector3 p0 = new Vector3(Mathf.Cos(a) * (radius + 3.2f), -0.32f, Mathf.Sin(a) * (radius + 3.2f));
+                Vector3 p1 = new Vector3(Mathf.Cos(a) * (radius + 0.75f), 0.45f + rng.Range(0f, 0.35f), Mathf.Sin(a) * (radius + 0.75f));
+                Vector3 p2 = new Vector3(Mathf.Cos(a + 0.12f) * (radius - 0.18f), -2.4f, Mathf.Sin(a + 0.12f) * (radius - 0.18f));
+                Vector3 p3 = new Vector3(Mathf.Cos(a + 0.28f) * (radius + 0.15f), -rng.Range(7.5f, 12.5f), Mathf.Sin(a + 0.28f) * (radius + 0.15f));
+                mouth[Slot.WetBark].Tube(Curve.Through(12, p0, p1, p2, p3), Curve.Taper(12, rng.Range(0.26f, 0.44f), 0.05f), 7, 0.28f, 970 + r, true, true);
+            }
+
+            // 4. Snapped wrought-iron grating bars & a heavy rusted chain dangling down into the flooded black water.
+            for (int g = 0; g < 4; g++)
+            {
+                float a = (20f + g * 18f) * Mathf.Deg2Rad;
+                Vector3 root = new Vector3(Mathf.Cos(a) * (radius + 0.25f), 0.08f, Mathf.Sin(a) * (radius + 0.25f));
+                Vector3 tip = new Vector3(Mathf.Cos(a) * (radius - rng.Range(0.85f, 1.55f)), -rng.Range(0.18f, 0.72f), Mathf.Sin(a) * (radius - rng.Range(0.85f, 1.55f)));
+                mouth[Slot.DarkMetal].Tube(new[] { root, Vector3.Lerp(root, tip, 0.5f) + Vector3.up * 0.08f, tip }, new[] { 0.055f, 0.048f, 0.028f }, 5);
+            }
+            GothicCraft.ChainLinks(mouth[Slot.DarkMetal], new[]
+            {
+                new Vector3(-radius - 0.35f, 0.25f, 0.2f),
+                new Vector3(-radius + 0.25f, -0.35f, 0.15f),
+                new Vector3(-radius + 0.55f, -4.8f, 0.05f),
+                new Vector3(-radius + 0.65f, -9.2f, -0.05f)
+            }, 0.22f);
+
+            // 5. Thin translucent water-spill collar curling over the flooded mouth lip.
+            water[Slot.Glass].Surface(32, 4, true, (u, v) =>
+            {
+                float a = u * Mathf.PI * 2f;
+                float r = Mathf.Lerp(radius + 0.15f, radius - 0.52f, Mathf.Pow(v, 0.7f));
+                float y = -0.02f - v * v * 1.45f;
+                return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+            }, Vector3.zero, null, 10f, 1f);
+
+            GothicCraft.ProjectPart(mouth, 0.42f);
+            return rig;
+        }
     }
 }

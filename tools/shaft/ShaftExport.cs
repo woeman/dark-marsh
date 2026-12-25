@@ -281,6 +281,16 @@ static class ShaftExport
         }
         Check(passedHunter && !reachedBottom, $"Weather rain falls past hunter and evaporates above Y={ShaftLife.RainVanishY:0} m (never reaches bottom)");
 
+        // Verify Part 7.4 standalone smaller flooded shaft mouth model for the Hollow (model only).
+        Rig mouth = ShaftModel.FloodedMouth();
+        int mouthTris = CountTriangles(mouth, false);
+        bool mouthValid = mouthTris > 4000 && mouthTris < 30000;
+        foreach (Part mp in mouth.Parts)
+            foreach (Shape ms in mp.Shapes.Values)
+                foreach (Vector3 mv in ms.Vertices)
+                    if (float.IsNaN(mv.x) || float.IsNaN(mv.y) || float.IsNaN(mv.z)) mouthValid = false;
+        Check(mouthValid, $"Standalone Hollow FloodedMouth model valid ({mouthTris:N0} tris, model-only)");
+
         Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED." : $"{failures} CHECK(S) FAILED.");
         return failures == 0 ? 0 : 1;
     }
