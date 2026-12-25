@@ -94,7 +94,7 @@ namespace DarkMarsh
 
             // There are always more arrows at the camp, so nobody gets stuck without any.
             restock = Flat(hunter, MarshMap.Camp) < 6.5f && Quiver < HunterModel.QuiverSize ? restock + dt : 0f;
-            if (restock > 0.5f) { restock = 0f; Quiver++; PickedUp = true; }
+            if (restock > 2f) { restock = 0f; Quiver++; PickedUp = true; }
         }
 
         static float Flat(Vector3 a, Vector3 b) => Mathf.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
