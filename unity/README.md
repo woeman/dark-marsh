@@ -26,7 +26,8 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 | N | Skip to the next beat |
 | R | Restart |
 | H | Hide or show the controls |
-| Esc | Free the mouse |
+| Esc or Start | Pause, and free the mouse |
+| P or Select | Watch the game play itself. Move or shoot to take over |
 
 ## What happens
 
@@ -36,6 +37,15 @@ After the first open, commit the files Unity adds under `Assets`, `Packages` and
 4. Its digging, its fall or your escape wakes the King, and the wooded hill to the north stands up as the sun rises.
 5. The King attacks the machine if it is still standing. Escape east while they fight. Once the machine is down, the King searches for you.
 6. The King walks away and the fog pulls back with it.
+
+## Watch it play itself
+
+Press **P** at any time, or in the pause menu. The hunter carries on alone from where they stand, with no text on the screen after the first few seconds.
+
+- I, J, K and L still turn the camera. It goes back to following the action about 2.5 seconds after you let go.
+- Move, shoot or press C, and the hunter is yours again.
+- The first run hunts the machines and brings the giant down with the bow. The next swims and sneaks past them all. It keeps swapping, starting again a few seconds after each ending.
+- It plays by the same rules as you: it can miss, be seen and be hurt.
 
 ## Sneaking
 
