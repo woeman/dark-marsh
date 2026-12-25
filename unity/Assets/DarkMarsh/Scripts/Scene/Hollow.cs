@@ -347,6 +347,7 @@ namespace DarkMarsh
             motion.Pose.AimPitch = Mathf.Asin(Mathf.Clamp(archery.Launch.y, -1f, 1f)) * Mathf.Rad2Deg;
             motion.Pose.HasArrow = archery.ArrowReady;
             motion.Pose.Spent = HunterModel.QuiverSize - archery.Quiver;
+            motion.Pose.LanternLean = Vector2.Lerp(motion.Pose.LanternLean, escapeViews.LanternLeanFor(motion.Position, motion.Yaw), 1f - Mathf.Exp(-dt * 6f));
             if (story.Beat != announced) { announced = story.Beat; OnBeat(); }
             React(dt);
             ReactToWater(dt);

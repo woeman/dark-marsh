@@ -216,6 +216,8 @@ namespace DarkMarsh
             public int Id;
             public SoulKind Kind;
             public SpritePhase LastPhase;
+            public Vector3 LastPosition;
+            public float LastHeat;
             public FreeSprite Model;
             public RigView View;
             public Material CoreMat, EdgeMat;
@@ -494,6 +496,33 @@ namespace DarkMarsh
             entry.Model.Body.ApplyFreed(fs, showCalm);
             entry.View.Sync();
             entry.LastPhase = fs.Phase;
+            entry.LastPosition = fs.Position;
+            entry.LastHeat = heat;
+        }
+
+        /// <summary>
+        /// Computes horizontal pull on the hunter's belt lantern in hunter local space (x right, y forward):
+        /// leans toward any freed sprite and recoils away from a Blank one.
+        /// </summary>
+        public Vector2 LanternLeanFor(Vector3 hunterPos, float hunterYaw, float maxRange = 28f)
+        {
+            Vector2 worldPull = Vector2.zero;
+            foreach (ActiveSprite s in active.Values)
+            {
+                if (s.LastHeat <= 0.02f) continue;
+                Vector2 delta = new Vector2(s.LastPosition.x - hunterPos.x, s.LastPosition.z - hunterPos.z);
+                float dist = delta.magnitude;
+                if (dist < 0.05f || dist > maxRange) continue;
+                float weight = SmoothRange(maxRange, 4f, dist) * Mathf.Clamp01(s.LastHeat * 1.4f);
+                bool blank = s.Kind == SoulKind.Blank && s.LastPhase != SpritePhase.Bursting;
+                worldPull += (delta / dist) * (blank ? -weight * 1.15f : weight);
+            }
+            if (worldPull.sqrMagnitude < 1e-5f) return Vector2.zero;
+            float rad = hunterYaw * Mathf.Deg2Rad;
+            float sin = Mathf.Sin(rad), cos = Mathf.Cos(rad);
+            // Hunter forward is (sin, cos), hunter right is (cos, -sin).
+            var local = new Vector2(worldPull.x * cos - worldPull.y * sin, worldPull.x * sin + worldPull.y * cos);
+            return local.sqrMagnitude > 1f ? local.normalized : local;
         }
 
         void UpdateBursting(ActiveSprite entry, in FreedSprite fs, float p, float dist, ref float quiet, ref float flashLevel, ref Vector3 flashAt)

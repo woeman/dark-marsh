@@ -55,5 +55,24 @@ namespace DarkMarsh
                 if (Random.value < dt * 9f) puffs.Steam(at, Vector3.up, flight.Size * 0.5f);
             }
         }
+
+        /// <summary>Fallback lantern lean toward any escaping sprite while EscapeViews is active.</summary>
+        public Vector2 LanternLeanFor(Vector3 hunterPos, float hunterYaw, float maxRange = 28f)
+        {
+            Vector2 worldPull = Vector2.zero;
+            for (int i = 0; i < flights.Count; i++)
+            {
+                Vector3 at = flights[i].View.Root.position;
+                Vector2 delta = new Vector2(at.x - hunterPos.x, at.z - hunterPos.z);
+                float dist = delta.magnitude;
+                if (dist < 0.05f || dist > maxRange) continue;
+                float t = Mathf.Clamp01(1f - (dist - 4f) / (maxRange - 4f));
+                worldPull += (delta / dist) * (t * t * (3f - 2f * t));
+            }
+            if (worldPull.sqrMagnitude < 1e-5f) return Vector2.zero;
+            float rad = hunterYaw * Mathf.Deg2Rad, sin = Mathf.Sin(rad), cos = Mathf.Cos(rad);
+            var local = new Vector2(worldPull.x * cos - worldPull.y * sin, worldPull.x * sin + worldPull.y * cos);
+            return local.sqrMagnitude > 1f ? local.normalized : local;
+        }
     }
 }

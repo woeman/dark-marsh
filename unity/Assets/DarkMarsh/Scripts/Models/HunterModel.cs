@@ -531,6 +531,8 @@ namespace DarkMarsh
             public bool HasArrow;
             /// <summary>Arrows used up, so an untouched pose shows a full quiver.</summary>
             public int Spent;
+            /// <summary>Horizontal pull on the belt lantern in hunter local space (x right, y forward): toward a freed sprite, away from a Blank one.</summary>
+            public Vector2 LanternLean;
         }
 
         public void Apply(in Pose pose)
@@ -587,7 +589,12 @@ namespace DarkMarsh
             CapeTop.Euler = new Vector3(trail * 0.6f + flutter * 0.5f + breath * 0.8f, 0f, Mathf.Sin(pose.Stride) * 2.5f * gait);
             CapeTail.Euler = new Vector3(trail + flutter + Mathf.Sin(pose.Time * 1.1f) * 1.4f, 0f, Mathf.Sin(pose.Stride - 0.7f) * 4f * gait);
             Mane.Euler = new Vector3(gait * 14f + Mathf.Sin(pose.Stride * 2f - 0.6f) * 5f * gait + breath, 0f, Mathf.Sin(pose.Stride - 0.5f) * 6f * gait);
-            LanternPart.Euler = new Vector3(-tilt - gait * 6f + Mathf.Sin(pose.Stride * 2f - 0.8f) * 9f * gait, 0f, Mathf.Sin(pose.Stride - 0.8f) * 8f * gait);
+            Vector2 pull = pose.LanternLean.sqrMagnitude > 1f ? pose.LanternLean.normalized : pose.LanternLean;
+            float shiver = pull.sqrMagnitude > 0.01f ? Mathf.Sin(pose.Time * 9.5f) * 2.2f * pull.magnitude : 0f;
+            LanternPart.Euler = new Vector3(
+                -tilt - gait * 6f + Mathf.Sin(pose.Stride * 2f - 0.8f) * 9f * gait - pull.y * 34f + shiver,
+                0f,
+                Mathf.Sin(pose.Stride - 0.8f) * 8f * gait - pull.x * 34f);
         }
 
         const float Brace = 0.165f, StringHalf = 0.655f, FullDraw = 0.455f;
