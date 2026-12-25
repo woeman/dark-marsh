@@ -275,13 +275,13 @@ The opening adds a fourth: **pre-sunrise blue-grey**, warming slowly to dawn whi
 
 ![Wood elf hunter with red braids, green face paint, a leaf cloak, a quiver and an antler-tipped bow](../../assets/art/hunter.jpg)
 
-**[MACHINE-GIANTS]:** walking furnaces built like fortresses. Horns, spiked shoulders, slabs of riveted bronze, a screaming death mask, a pile hammer for one hand and long talons for the other. In the chest is a barred cage, chained and padlocked, with a fire sprite throwing itself at the bars.
+**[MACHINE-GIANTS]:** walking gothic cathedrals with something alive and wrong growing inside the masonry. Dark carved stone buttresses, tarnished bronze bands, gilt filigree, glowing leaded stained-glass lancets and melted church candles sit over a hunched, heavy body. Under a pointed cathedral cowl sits a pale, calm weeping saint's mask; while hunting or screaming, the mask splits vertically like reliquary doors to reveal wet veined flesh, five staring slit-pupil eyes, curved ivory fangs and a burning furnace throat. One arm wields a cracked, toothed cathedral siege bell; the other ends in an ossuary scythe-claw with a chained censer. Twin stone belfry towers and a rank of bronze steam organ pipes rise from its back, and coiled suckered tentacles emerge beneath its parted liturgical robes. In the chest sits a deep pointed gothic archway holding a trapped fire sprite fighting behind widely spaced iron spear-bars and a low chained lock.
 
-**Sizes:** the same idea at every scale. A crawler is a caged sprite on six legs, about chest high. A warden is about three metres tall with a cleaver for a hand. The giant is about nine, not counting its horns.
+**Sizes:** the same gothic-eldritch language at every scale. A crawler is a domed stone-and-bronze reliquary apse on six bone-shod legs (about 1.4 m) with a single glaring eye behind a split cowl. A warden is a hooded cathedral executioner (about 3 m, or 3.4 m to its cowl and twin back organ pipes) with a greatshear cleaver and tentacles under its vestments. The giant is about 9 m to its shoulders and cowl, or 10.6 m to its dorsal organ pipes and spires.
 
-![The hunter, a crawler, the giant and a warden side by side, each machine with a glowing caged sprite in its chest](../../assets/art/machines-by-size.jpg)
+![The hunter, a crawler, the gothic cathedral giant and a warden side by side, each machine with a glowing fire sprite trapped in its pointed chest arch](../../assets/art/machines-by-size.jpg)
 
-These are the prototype's own models, rendered outside Unity. The two paintings below show an earlier, thinner giant and need redoing.
+This lineup uses the prototype's own procedural models, rendered outside Unity. The two paintings below show an earlier bronze-corpse giant and need redoing.
 
 ![Hunched bronze giant with a skull-like mask, burning mouth and belly, a hammer hand and a clawed hand](../../assets/art/machine-giant.jpg)
 
@@ -306,7 +306,7 @@ The reference images are not stored in this project, because their artists and u
 ### Risks
 
 - **Too close to the source:** new names are necessary but may not be enough. Matching the same peoples, gods and creatures one for one can still look derivative. Each slot also needs its own look, history and twist. Get legal advice before a commercial release.
-- **Machine design:** the giants now have their own look: horned, armoured furnaces with a fire sprite caged in the chest (see section 9). They still need a new name.
+- **Machine design:** the giants now have their own gothic-eldritch look: walking cathedral reliquaries occupied by wet flesh and eyes beneath a split weeping saint's mask, with a fire sprite caged in the chest arch (see section 9). They still need a new name.
 - **Cost of giant beasts:** climbing, part breaks and terrain damage are expensive for each creature. A smaller roster with deeper fights is the safer choice.
 - **Camera:** huge enemies at close range, in fog and under trees, are a known hard problem. Test this first.
 

@@ -50,13 +50,13 @@ Every creature has a light, and **the light is exactly what it can see**. Outsid
 
 ## The machines
 
-Each one is powered by a fire sprite locked in a cage in its chest. Break the machine and the sprite escapes.
+Each one is a walking gothic reliquary of dark carved stone, tarnished bronze, gilt, stained glass and shrouded cloth — with wet eldritch flesh, bone and glaring eyes growing inside, and a fire sprite locked behind a pointed archway in its chest. Break the machine and the sprite escapes.
 
 | Machine | Size | Light reaches | Full-draw arrows in the cage |
 |---|---|---|---|
-| Crawler | 1.3 m, on six legs | 10 m | 1 |
-| Warden | About 3 m | 14 m | 2 |
-| The giant | 9 m, or just over 10 m with its horns | 27 m | See below |
+| Crawler | 1.4 m, reliquary apse on six bone-shod legs | 10 m | 1 |
+| Warden | About 3 m (3.4 m to its pointed hood and organ pipes), with a greatshear cleaver | 14 m | 2 |
+| The giant | About 9 m, or 10.6 m to its dorsal organ pipes and belfry spires | 27 m | See below |
 
 ## The bow
 
@@ -64,9 +64,9 @@ A full draw takes a little under a second and lands on the crosshair. A shorter 
 
 | Weak point | Full-draw arrows | When it breaks |
 |---|---|---|
-| Throat | 2 | No more screaming. Any full-draw hit while the hammer is going up also stops the swing |
-| Cage, in the chest | 3 | Slower hammer blows, and a more frantic sprite |
-| Pipes, on its back | 2 | It walks at about half speed |
+| Throat, behind the split saint's mask | 2 | No more screaming. Any full-draw hit while the siege bell is rising also stops the swing |
+| Cage, in the pointed chest arch | 3 | Slower bell blows, and a more frantic sprite |
+| Organ pipes, on its back | 2 | It walks at about half speed |
 
 Break all three and it falls without the King. Arrows that miss or bounce off can be picked up, and the quiver refills at the camp. Arrows do nothing to the King.
 
@@ -77,9 +77,9 @@ Break all three and it falls without the King. Arrows that miss or bounce off ca
 
 ## Status
 
-Checked without Unity: every script compiles against the 6000.7.1f1 engine and HDRP 17.7, and scripted hunters play the story logic from start to finish, some sneaking, some with the bow and some with neither. The hunter and the machines were also rendered in a separate viewer with their generated textures, to check their shape and surfaces.
+Checked without Unity: every script compiles against the 6000.7.1f1 engine and HDRP 17.7 (with Core, World, Models and Actors verified HDRP-free), and scripted hunters play the story logic from start to finish — sneaking unseen, shooting all three weak points with the bow, and running through with neither. The giant, crawler, warden and hunter were exported in their poses and rendered in Blender Cycles with their generated 512/256 procedural textures (front lineup, back, side, mask closed, mask open, chest close-up, bell raised/down, broken, small machines, and the Hollow at dawn).
 
-Not checked in Unity by the people who wrote this code: the new models, the lights that show where creatures look, the escaping sprites, sneaking, the IJKL camera keys, the bow and its aiming view, the sounds, the lamps and the frame rate. The hunter has about 140,000 triangles, the giant 170,000, each warden 48,000 and each crawler 29,000.
+Not checked in Unity: live Editor Play mode frame rate, HDRP lamps, volumetric fog and stained-glass bloom, audio playback (including the cracked bell toll), and Unity Console output. The hunter has about 140,300 triangles, the giant 113,600 (44 parts), each warden 30,800 (22 parts) and each crawler 22,300 (28 parts).
 
 To repeat the compile check:
 
