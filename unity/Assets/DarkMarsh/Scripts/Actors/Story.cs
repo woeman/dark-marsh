@@ -113,6 +113,31 @@ namespace DarkMarsh
         /// <summary>What is locked in one of the five small machines.</summary>
         public SoulKind SoulOf(int small) => smallSouls[small];
 
+        /// <summary>What a hunter can read on one small machine. A sleeping crawler still shows its candles.</summary>
+        public SoulTells TellsOf(int small) => Vary(SoulTells.Of(SoulOf(small)), small + 1);
+
+        public SoulTells StatueTells => Vary(SoulTells.Of(StatueSoul), 11);
+        public SoulTells GiantTells => Vary(SoulTells.Of(GiantSoul), 17);
+
+        SoulTells Vary(SoulTells tells, int salt)
+        {
+            var rng = new Rng(Seed * 31 + salt * 17);
+            return new SoulTells
+            {
+                Flicker = Wobble(tells.Flicker, 1f, rng),
+                VentRate = Wobble(tells.VentRate, 1.4f, rng),
+                VentRagged = Wobble(tells.VentRagged, 1f, rng),
+                MaskTilt = Wobble(tells.MaskTilt, 11f, rng)
+            };
+        }
+
+        /// <summary>Up to 10 percent. A tell of zero still shifts by up to a tenth of its full range, so two machines never match.</summary>
+        static float Wobble(float value, float span, Rng rng)
+        {
+            float shift = rng.Signed() * 0.1f;
+            return value == 0f ? Mathf.Abs(shift) * span : Mathf.Max(0f, value * (1f + shift));
+        }
+
         void Deal(int seed)
         {
             GiantSoul = SoulKind.Rising;
@@ -670,8 +695,12 @@ namespace DarkMarsh
         void LetOut(int host, Vector3 from, float size, SoulKind kind)
         {
             Escapes.Add(new Escape { From = from, Size = size });
-            if (SoulsOn) sprites.Free(host, kind, from, size);
+            if (!SoulsOn) return;
+            sprites.Free(host, kind, from, size);
+            SpriteJournal.Session.Record(TellsOfHost(host), kind);
         }
+
+        SoulTells TellsOfHost(int host) => host == FreedSprites.StatueHost ? StatueTells : host == FreedSprites.GiantHost ? GiantTells : TellsOf(host);
 
         void FreeTick(float dt, in Presence hunter)
         {
