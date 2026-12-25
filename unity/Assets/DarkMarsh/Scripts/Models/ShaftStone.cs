@@ -50,6 +50,8 @@ namespace DarkMarsh
             {
                 if (p.x > 14.5f && GothicCraft.InArch(p.z, p.y - ShaftMap.ChapelY, 3.82f, -0.3f, 4.4f, 7.90f)) return false;
                 if (p.z < -15.5f && GothicCraft.InArch(p.x, p.y - ShaftMap.DoorY, 2.72f, -0.3f, 6.2f, 10.55f)) return false;
+                float campDegOff = Mathf.DeltaAngle(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg, ShaftMap.CampDeg);
+                if (Mathf.Abs(campDegOff) < 11.5f && GothicCraft.InArch(campDegOff * 0.295f, p.y - ShaftMap.CampY, 3.05f, -0.25f, 2.75f, 4.85f)) return false;
                 return true;
             }, 18f, 24f);
 
@@ -74,8 +76,8 @@ namespace DarkMarsh
                 for (int bay = 0; bay < ShaftMap.Bays; bay++)
                 {
                     float degA = bay * 30f - 15f, degB = degA + 30f, midDeg = bay * 30f;
-                    // Leave the Wax Chapel opening (East 0 deg) and Sealed Door portal (South 270/-90 deg) completely clear.
-                    if (IsChapelOpening(midDeg, yTop, yBot) || IsDoorOpening(midDeg, yTop, yBot)) continue;
+                    // Leave the Wax Chapel opening (East 0 deg), Sealed Door portal (South -90 deg), and hidden waterfall camp (-120 deg, Tier 0) clear.
+                    if (IsChapelOpening(midDeg, yTop, yBot) || IsDoorOpening(midDeg, yTop, yBot) || IsCampOpening(midDeg, tier)) continue;
 
                     int style = ShaftMap.BayStyle(bay, tier);
                     var rng = new Rng(1400 + tier * 97 + bay * 31);
@@ -98,6 +100,9 @@ namespace DarkMarsh
             float off = Mathf.Abs(Mathf.DeltaAngle(midDeg, -90f));
             return off < 18f && yBot < ShaftMap.DoorY + 10.5f && yTop > ShaftMap.DoorY - 1f;
         }
+
+        static bool IsCampOpening(float midDeg, int tier) =>
+            tier == 0 && Mathf.Abs(Mathf.DeltaAngle(midDeg, ShaftMap.CampDeg)) < 16f;
 
         /// <summary>Clustered gothic column pier descending the wall with bundled colonnettes, annulet rings and rib-knuckles.</summary>
         static void BuildClusteredPier(Part part, float deg, int index)
@@ -522,6 +527,127 @@ namespace DarkMarsh
 
             // 6. South three-storey Sealed Door made of closed sculpted hands.
             BuildSealedDoor(doorPart);
+
+            // 7. Hidden Fifth Ledge behind the falling Southwest water: damp gothic grotto & 100-year-old hunter camp.
+            BuildHiddenCamp(stairPart);
+        }
+
+        /// <summary>
+        /// Builds the hidden fifth ledge recessed behind the Southwest falling water curtain (-120 deg, Y = -4.2 m):
+        /// vaulted wet stone grotto, collapsed century-old hunter lean-to, cold ash fire-ring, bleached recurve bow,
+        /// rotted crates, bolted iron mooring cleat and grooved bronze roller frame.
+        /// </summary>
+        static void BuildHiddenCamp(Part part)
+        {
+            float y = ShaftMap.CampY;
+            Vector3 inward = Inward(ShaftMap.CampDeg);
+            Vector3 outward = -inward;
+            Vector3 mouth = ShaftMap.Polar(ShaftMap.CampDeg, 16.4f, y);
+            Frame f = Frame.Facing(mouth, outward, Vector3.up);
+            Vector3 At(float x, float dy, float depth) => f.Point(new Vector3(x, dy, depth));
+
+            // Pointed gothic grotto vault recessed 5.2 m into the shaft masonry behind the waterfall.
+            part[Slot.Stone].Surface(16, 8, false, (u, v) =>
+            {
+                float depth = Mathf.Lerp(-0.4f, 5.2f, v);
+                Vector2 arch = GothicCraft.ArchOutline(u, 3.05f, 0f, 2.75f, 4.85f);
+                return At(arch.x, arch.y, depth);
+            }, At(0f, 2.2f, 2.4f), null, 3f, 3f);
+
+            // Back stone alcove wall closing the grotto cleanly.
+            part[Slot.Stone].Surface(10, 8, false, (u, v) =>
+            {
+                float x = Mathf.Lerp(-3.1f, 3.1f, u);
+                float top = GothicCraft.ArchTop(x, 3.1f, 2.75f, 4.9f);
+                return At(x, Mathf.Lerp(-0.2f, top, v), 5.15f);
+            }, At(0f, 2f, -4f), null, 2f, 2f);
+
+            // Flat damp stone ledge floor extending slightly out to meet Flight 1 steps, plus vaulted stone keel below.
+            part[Slot.Stone].Surface(8, 6, false, (u, v) =>
+            {
+                float x = Mathf.Lerp(-3.1f, 3.1f, u);
+                float depth = Mathf.Lerp(-1.1f, 5.2f, v);
+                return At(x, 0f, depth);
+            }, At(0f, -4f, 2f), null, 2f, 3f);
+            part[Slot.Stone].Surface(8, 5, false, (u, v) =>
+            {
+                float x = Mathf.Lerp(-3.0f, 3.0f, u);
+                float depth = Mathf.Lerp(-1.1f, 0.9f, v);
+                float drop = Mathf.Lerp(-0.35f, -5.8f, v * v);
+                return At(x, drop, depth);
+            }, At(0f, 4f, 0f), null, 2f, 2f);
+
+            // Carved entry arch rib framing the grotto mouth behind the water curtain.
+            var entryArch = new Vector3[17];
+            for (int i = 0; i <= 16; i++)
+            {
+                Vector2 p = GothicCraft.ArchOutline(i / 16f, 3.02f, 0f, 2.75f, 4.85f);
+                entryArch[i] = At(p.x, p.y, -0.15f);
+            }
+            part[Slot.Stone].Tube(entryArch, Curve.Taper(17, 0.28f, 0.28f), 6);
+
+            // 100-YEAR-OLD ABANDONED HUNTER'S CAMP (slumped timber lean-to, tattered oilcloth, cold fire-ring, bleached bow & gear).
+            // 1. Collapsed mossy timber ridgepole & three leaning ribs draped with a slumped tattered hunter tarp.
+            Vector3 pBackL = At(-2.35f, 1.85f, 4.65f), pBackR = At(0.65f, 1.55f, 4.75f);
+            Vector3 pFrontL = At(-2.25f, 0.04f, 2.45f), pFrontR = At(0.45f, 0.04f, 2.70f);
+            part[Slot.Timber].Tube(new[] { pBackL, Vector3.Lerp(pBackL, pBackR, 0.5f) + Vector3.down * 0.14f, pBackR }, new[] { 0.065f, 0.058f, 0.06f }, 5);
+            part[Slot.Timber].Tube(new[] { pBackL, pFrontL }, new[] { 0.055f, 0.048f }, 5);
+            part[Slot.Timber].Tube(new[] { pBackR, pFrontR }, new[] { 0.055f, 0.048f }, 5);
+            part[Slot.Cloak].Surface(8, 6, false, (u, v) =>
+            {
+                Vector3 top = Vector3.Lerp(pBackL, pBackR, u);
+                Vector3 bot = Vector3.Lerp(pFrontL, pFrontR, u);
+                float sag = Mathf.Sin(u * Mathf.PI) * Mathf.Sin(v * Mathf.PI) * 0.24f;
+                float ripple = Mathf.Sin(u * 14f + v * 7f) * 0.03f;
+                return Vector3.Lerp(top, bot, v) + Vector3.down * (sag + ripple);
+            }, At(-0.9f, -3f, 3.6f), null, 2f, 2f);
+
+            // 2. Cold stone fire-ring filled with century-dead ash & bleached charred sticks (no fire).
+            var rng = new Rng(7301);
+            Vector3 hearth = At(1.25f, 0.04f, 3.25f);
+            for (int k = 0; k < 9; k++)
+            {
+                float a = k / 9f * Mathf.PI * 2f;
+                part[Slot.Stone].Blob(hearth + f.Direction(new Vector3(Mathf.Cos(a) * 0.52f, 0.06f, Mathf.Sin(a) * 0.52f)),
+                    new Vector3(0.16f, 0.10f, 0.14f), 0.28f, k + 1, 4, 5);
+            }
+            part[Slot.Pupil].Blob(hearth + Vector3.up * 0.02f, new Vector3(0.38f, 0.04f, 0.38f), 0.2f, 4, 4, 6);
+            part[Slot.Rot].Tube(new[] { hearth + f.Direction(new Vector3(-0.24f, 0.05f, -0.14f)), hearth + f.Direction(new Vector3(0.28f, 0.09f, 0.16f)) }, new[] { 0.045f, 0.035f }, 5);
+
+            // 3. Rotted supply crate, weathered leather pack & leaning century-old bleached hunter recurve bow + arrows.
+            part[Slot.Timber].Place(At(-1.65f, 0.28f, 3.95f), f.Euler + new Vector3(4f, 18f, -6f)).Box(Vector3.zero, new Vector3(0.72f, 0.52f, 0.54f), 0.88f);
+            part[Slot.Timber].ResetPlace();
+            part[Slot.Leather].Blob(At(-0.55f, 0.22f, 4.15f), new Vector3(0.32f, 0.24f, 0.22f), 0.24f, 9, 5, 6);
+            // Leaning ancient recurve bow against the right stone wall.
+            part[Slot.OldBone].Tube(Curve.Through(9,
+                At(2.58f, 0.04f, 3.75f), At(2.68f, 0.48f, 3.88f), At(2.62f, 0.85f, 3.96f), At(2.70f, 1.24f, 4.02f), At(2.52f, 1.56f, 4.08f)),
+                new[] { 0.018f, 0.022f, 0.025f, 0.028f, 0.032f, 0.028f, 0.025f, 0.022f, 0.018f }, 5);
+            for (int a = 0; a < 3; a++)
+                part[Slot.OldBone].Tube(new[] { At(2.25f + a * 0.14f, 0.03f, 3.62f + rng.Signed() * 0.12f), At(2.42f + a * 0.10f, 0.05f, 4.35f) }, new[] { 0.012f, 0.012f }, 4);
+
+            // 4. Heavy iron mooring cleat bolted into the ledge floor, slack coiled rope, and bronze pulley bracket at the lip!
+            Vector3 cleat = At(0.15f, 0.08f, 1.85f);
+            part[Slot.DarkMetal].Box(cleat, new Vector3(0.36f, 0.16f, 0.52f), 0.86f);
+            part[Slot.DarkMetal].Tube(new[] { cleat + f.Direction(new Vector3(0f, 0.20f, -0.44f)), cleat + f.Direction(new Vector3(0f, 0.22f, 0.44f)) }, new[] { 0.065f, 0.065f }, 6, 0f, 0, true, true);
+            // Coiled remaining hemp mooring rope resting around the cleat, slowly paying out over the edge!
+            var coil = new Vector3[21];
+            for (int i = 0; i <= 20; i++)
+            {
+                float t = i / 20f;
+                float ang = t * Mathf.PI * 5.2f;
+                float cr = Mathf.Lerp(0.24f, 0.58f, t);
+                coil[i] = cleat + f.Direction(new Vector3(Mathf.Cos(ang) * cr, 0.04f + (1f - t) * 0.18f, Mathf.Sin(ang) * cr));
+            }
+            part[Slot.Rope].Tube(coil, Curve.Taper(21, 0.045f, 0.042f), 6);
+            // Taut leader line from cleat to the bronze edge pulley + iron cheek brackets straddling the roller!
+            Vector3 pulley = ShaftMap.CampPulleyPos;
+            part[Slot.Rope].Tube(new[] { cleat + Vector3.up * 0.22f, Vector3.Lerp(cleat + Vector3.up * 0.22f, pulley + Vector3.up * 0.12f, 0.5f), pulley + Vector3.up * 0.12f }, new[] { 0.046f, 0.046f, 0.046f }, 6);
+            for (int side = -1; side <= 1; side += 2)
+                part[Slot.DarkMetal].Tube(new[]
+                {
+                    pulley + f.X * (side * 0.24f) + Vector3.down * 0.36f,
+                    pulley + f.X * (side * 0.24f) + Vector3.up * 0.18f
+                }, new[] { 0.055f, 0.048f }, 5);
         }
 
         static void BuildLedgePlatform(Part part, ShaftMap.LedgeZone zone, Rng rng)

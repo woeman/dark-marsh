@@ -57,6 +57,16 @@ namespace DarkMarsh
                 Vector3 bot = new Vector3(Mathf.Cos(rad) * (r - 0.65f), -0.35f - dropLen, Mathf.Sin(rad) * (r - 0.65f));
                 waterLip[Slot.Glass].Tube(new[] { top, Vector3.Lerp(top, bot, 0.5f), bot }, new[] { 0.026f, 0.014f, 0.005f }, 4);
             }
+            // Extra shimmering curtain of falling water threads directly across the mouth of the hidden Southwest camp (-120 deg).
+            for (int i = 0; i < 16; i++)
+            {
+                float deg = ShaftMap.CampDeg + Mathf.Lerp(-9.5f, 9.5f, i / 15f) + rng.Signed() * 0.35f;
+                float rad = deg * Mathf.Deg2Rad;
+                float r = ShaftMap.RimRadius(rad) - 0.85f;
+                Vector3 top = new Vector3(Mathf.Cos(rad) * r, -0.15f, Mathf.Sin(rad) * r);
+                Vector3 bot = new Vector3(Mathf.Cos(rad) * (r - 0.35f), -12.5f - rng.Range(0f, 8f), Mathf.Sin(rad) * (r - 0.35f));
+                waterLip[Slot.Glass].Tube(new[] { top, Vector3.Lerp(top, bot, 0.5f), bot }, new[] { 0.028f, 0.018f, 0.006f }, 4);
+            }
         }
 
         /// <summary>Builds a bank of elongated gleaming water droplets that fall slowly through the violet light.</summary>
@@ -341,6 +351,67 @@ namespace DarkMarsh
                 flock[i].LeftWings.Euler = new Vector3(0f, 0f, -f);
                 flock[i].RightWings.Euler = new Vector3(0f, 0f, f);
             }
+        }
+
+        /// <summary>Parts for the hidden fifth ledge's taut mooring rope slowly being wound down into the violet haze.</summary>
+        public readonly struct MooringRig
+        {
+            public readonly Part Line, Knots, Roller;
+            public MooringRig(Part line, Part knots, Part roller) { Line = line; Knots = knots; Roller = roller; }
+        }
+
+        public const float MooringKnotSpacing = 4.5f;
+
+        /// <summary>
+        /// Builds the heavy bronze mooring roller at the hidden fifth ledge lip and the 110 m taut braided rope
+        /// with depth-knots dropping straight down into the abyssal haze.
+        /// </summary>
+        public static MooringRig BuildMooringRope(Rig rig, Part root)
+        {
+            Vector3 pulley = ShaftMap.CampPulleyPos;
+            Vector3 inward = ShaftStone.Inward(ShaftMap.CampDeg);
+            Frame pf = Frame.Facing(pulley, inward, Vector3.up);
+
+            // Grooved tarnished-bronze pulley drum rotating around the tangential X axis as the rope creeps down.
+            Part roller = rig.Add("ShaftMooringRoller", root, pulley);
+            roller.Euler = pf.Euler;
+            roller[Slot.OldBrass].Place(Vector3.zero, new Vector3(0f, 0f, 90f))
+                .Lathe(12, false, new Vector2(0.22f, -0.18f), new Vector2(0.14f, -0.08f), new Vector2(0.14f, 0.08f), new Vector2(0.22f, 0.18f));
+            roller[Slot.OldBrass].ResetPlace();
+
+            // Taut vertical mooring rope dropping 110 m from the roller lip straight down into the violet mist.
+            Vector3 dropTop = pulley + inward * 0.24f;
+            Part line = rig.Add("ShaftMooringLine", root, Vector3.zero);
+            var segs = new Vector3[24];
+            for (int i = 0; i < segs.Length; i++)
+            {
+                float t = i / (segs.Length - 1f);
+                float sway = Mathf.Sin(t * Mathf.PI) * 0.35f;
+                segs[i] = dropTop + Vector3.down * (t * 112f) + inward * (0.18f * t + sway);
+            }
+            line[Slot.Rope].Tube(segs, Curve.Taper(segs.Length, 0.048f, 0.036f), 6);
+
+            // Repeating hemp tally-knots & bronze depth tags sliding slowly downward along the rope as something winds it in!
+            Part knots = rig.Add("ShaftMooringKnots", root, Vector3.zero);
+            for (int k = 0; k < 24; k++)
+            {
+                float dist = k * MooringKnotSpacing;
+                Vector3 at = dropTop + Vector3.down * dist + inward * (0.18f * (dist / 112f));
+                knots[Slot.Rope].Blob(at, new Vector3(0.085f, 0.11f, 0.085f), 0.22f, k + 7, 4, 5);
+                if (k % 2 == 0)
+                    knots[Slot.OldBrass].Blob(at + Vector3.down * 0.13f, new Vector3(0.065f, 0.045f, 0.065f), 0f, 0, 4, 5);
+            }
+            return new MooringRig(line, knots, roller);
+        }
+
+        /// <summary>Slides the mooring rope knots downward and turns the bronze edge roller as something far below reels it in.</summary>
+        public static void PoseMooringRope(MooringRig mooring, float paidOutMeters, float rollerSpinDeg)
+        {
+            if (mooring.Knots == null) return;
+            float slide = paidOutMeters % MooringKnotSpacing;
+            mooring.Knots.Position = Vector3.down * slide;
+            Frame pf = Frame.Facing(ShaftMap.CampPulleyPos, ShaftStone.Inward(ShaftMap.CampDeg), Vector3.up);
+            mooring.Roller.Euler = new Vector3(rollerSpinDeg % 360f, pf.Euler.y, 0f);
         }
     }
 }

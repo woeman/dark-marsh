@@ -84,9 +84,9 @@ static class ShaftExport
         Check(fell && woke && fallWalker.LastLedge == ShaftLedge.Bell && Mathf.Abs(fallWalker.Position.y - ShaftMap.BellY) < 0.8f,
             $"Fall into haze faded and woke hunter safely on Bell Ledge ({fallWalker.Position})");
 
-        // Test camera never clips inside solid walls around 360 deg at all 4 ledges.
+        // Test camera never clips inside solid walls around 360 deg at all 5 ledges.
         int camClips = 0;
-        foreach (ShaftLedge l in new[] { ShaftLedge.Bell, ShaftLedge.RootBridge, ShaftLedge.WaxChapel, ShaftLedge.SealedDoor })
+        foreach (ShaftLedge l in new[] { ShaftLedge.Bell, ShaftLedge.RootBridge, ShaftLedge.WaxChapel, ShaftLedge.SealedDoor, ShaftLedge.HiddenCamp })
         {
             var cw = new ShaftWalker();
             cw.PlaceOnLedge(l);
@@ -197,7 +197,19 @@ static class ShaftExport
         foreach (Vector3 wp in flockStory.WingedPositions) scatterMeanR += new Vector2(wp.x, wp.z).magnitude;
         scatterMeanR /= flockStory.WingedPositions.Length;
         Check(Mathf.Abs(calmMeanY - ShaftLife.WingedOrbitY) < 4f && flockStory.WingedScattered && scatterMeanR > calmMeanR + 3.5f,
-            $"Pale six-winged flock circles at {calmMeanY:0.0} m (r={calmMeanR:0.1} m) and scatters on bell toll (r={scatterMeanR:0.1} m)");
+            $"Pale six-winged flock circles at {calmMeanY:0.0} m (r={calmMeanR:0.0} m) and scatters on bell toll (r={scatterMeanR:0.0} m)");
+
+        // 3g. Hidden fifth ledge behind the falling water is walkable and its mooring rope slowly winds down into the haze.
+        bool campFloor = ShaftMap.TrySupport(ShaftMap.CampCentre + Vector3.up * 0.4f, out float campY, out ShaftLedge campLedge);
+        var ropeStory = new ShaftStory();
+        int creaks = 0;
+        for (int i = 0; i < 200; i++) // 10 seconds
+        {
+            ropeStory.Tick(0.05f, ShaftMap.CampCentre, 0f, false, Vector3.forward, 1.15f, false, false, false, ShaftMap.CampCentre);
+            if (ropeStory.RopeWinchCreakedThisFrame) creaks++;
+        }
+        Check(campFloor && campLedge == ShaftLedge.HiddenCamp && Mathf.Abs(campY - ShaftMap.CampY) < 0.05f && ropeStory.MooringRopePaidOut > 1.2f && creaks >= 2,
+            $"Hidden fifth ledge camp walkable (y={campY:0.0} m) and mooring rope wound in {ropeStory.MooringRopePaidOut:0.00} m ({creaks} winch tugs)");
 
         Console.WriteLine("=== 4. ShaftWave Audio Synthesis Audit ===");
         var clips = new (string name, bool loop, Func<float[]> gen)[]
@@ -215,7 +227,8 @@ static class ShaftExport
             ("door-reply", false, ShaftWave.DoorReplyKnock),
             ("step-stone", false, ShaftWave.StepStone),
             ("step-root", false, ShaftWave.StepRoot),
-            ("wing-scatter", false, ShaftWave.WingScatter)
+            ("wing-scatter", false, ShaftWave.WingScatter),
+            ("rope-creak", false, ShaftWave.RopeCreak)
         };
         int badAudio = 0;
         foreach (var (name, loop, gen) in clips)
@@ -301,6 +314,7 @@ static class ShaftExport
         ShaftLife.PoseRain(shaft.Rain, 2.4f);
         ShaftLife.PoseCityLights(shaft.CityLights, 12.5f);
         ShaftLife.PoseWingedFlock(shaft.WingedFlock, story.WingedPositions, story.WingedEulers, story.WingedFlaps);
+        ShaftLife.PoseMooringRope(shaft.MooringRope, story.MooringRopePaidOut, story.MooringRollerDeg);
         // Pose the Great Bell slightly canted so its crack and clapper catch rim light cleanly.
         shaft.GreatBell.Euler = new Vector3(0f, 0f, 5f);
 

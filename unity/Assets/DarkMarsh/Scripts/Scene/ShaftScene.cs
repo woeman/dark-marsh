@@ -442,6 +442,11 @@ namespace DarkMarsh
             if (walker.Landed) sounds.Footstep(walker.Position, true, false);
             if (story.BellTolledThisFrame) { sounds.Bell(); shake = Mathf.Max(shake, 0.55f); }
             if (story.WingedScatteredThisFrame) sounds.WingScatter();
+            if (story.RopeWinchCreakedThisFrame)
+            {
+                float dCamp = Vector3.Distance(walker.Position, ShaftMap.CampPulleyPos);
+                if (dCamp < 14f) sounds.RopeCreak(1f - dCamp / 14f);
+            }
             if (story.RootBeatThisFrame && Vector3.Distance(walker.Position, new Vector3(0f, ShaftMap.RootY, 0f)) < 22f)
                 sounds.RootBeat(story.RootSync);
             if (story.CandleSnuffedIndex >= 0)
@@ -474,6 +479,7 @@ namespace DarkMarsh
             }
             ShaftLife.PoseCityLights(shaft.CityLights, story.StreetClock);
             ShaftLife.PoseWingedFlock(shaft.WingedFlock, story.WingedPositions, story.WingedEulers, story.WingedFlaps);
+            ShaftLife.PoseMooringRope(shaft.MooringRope, story.MooringRopePaidOut, story.MooringRollerDeg);
 
             // Wax Chapel 240 still flames (never flicker; individual extinguished candles disappear permanently).
             for (int i = 0; i < shaft.ChapelFlames.Length && i < story.CandleLit.Length; i++)

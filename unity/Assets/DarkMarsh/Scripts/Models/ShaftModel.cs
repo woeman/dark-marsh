@@ -16,6 +16,7 @@ namespace DarkMarsh
         public readonly Part[] FallingDrops;
         public readonly Part[] Rain;
         public readonly ShaftLife.WingedThing[] WingedFlock;
+        public readonly ShaftLife.MooringRig MooringRope;
         public readonly Part[] ChapelFlames;
         public readonly Part[] CityLights;
 
@@ -56,6 +57,7 @@ namespace DarkMarsh
             FallingDrops = ShaftLife.BuildFallingDrops(this, Root);
             Rain = ShaftLife.BuildRain(this, Root);
             WingedFlock = ShaftLife.BuildWingedFlock(this, Root);
+            MooringRope = ShaftLife.BuildMooringRope(this, Root);
             ChapelFlames = ShaftLife.BuildChapelFlames(this, WaxChapel);
             CityLights = ShaftLife.BuildCityLights(this, CityLayer2);
 

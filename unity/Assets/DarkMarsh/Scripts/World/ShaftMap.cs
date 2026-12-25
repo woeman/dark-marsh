@@ -10,7 +10,8 @@ namespace DarkMarsh
         Bell = 1,
         RootBridge = 2,
         WaxChapel = 3,
-        SealedDoor = 4
+        SealedDoor = 4,
+        HiddenCamp = 5
     }
 
     /// <summary>
@@ -35,6 +36,8 @@ namespace DarkMarsh
         public const float RootY = -20.5f;
         public const float ChapelY = -30.5f;
         public const float DoorY = -40.5f;
+        public const float CampY = -4.2f;
+        public const float CampDeg = -120f;
 
         /// <summary>Depth bands for the three parallax layers of the city far below.</summary>
         public const float CityLayer1Y = -106f;
@@ -54,6 +57,10 @@ namespace DarkMarsh
         /// <summary>Face of the three-storey Sealed Door of closed hands.</summary>
         public static readonly Vector3 SealedDoorPos = new Vector3(0f, DoorY + 4.8f, -17.35f);
         public static readonly Vector3 DoorKnockSpot = new Vector3(0f, DoorY, -16.1f);
+
+        /// <summary>Hidden fifth ledge behind the Southwest falling water curtain (100-year-old hunter camp & mooring pulley).</summary>
+        public static readonly Vector3 CampCentre = Polar(CampDeg, 19.1f, CampY);
+        public static readonly Vector3 CampPulleyPos = Polar(CampDeg, 16.35f, CampY + 0.36f);
 
         /// <summary>One flight of the broken spiral stair, measured in degrees descending clockwise from South (-90).</summary>
         public readonly struct Flight
@@ -170,6 +177,15 @@ namespace DarkMarsh
                 float inPortal = Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((southOff - 7f) / 5.5f));
                 baseR += inPortal * 1.1f;
             }
+            // Hidden Fifth Ledge alcove behind the Southwest falling water curtain (deg ~ -120, y in [-4.8, +0.9]).
+            float campOff = Mathf.Abs(Mathf.DeltaAngle(deg, CampDeg));
+            if (campOff < 12f && y > CampY - 0.8f && y < CampY + 5.1f)
+            {
+                float hNorm = Mathf.Clamp01((y - CampY) / 4.8f);
+                float archHalf = Mathf.Lerp(10.5f, 2.5f, hNorm * hNorm);
+                float inCamp = Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((campOff - archHalf * 0.55f) / (archHalf * 0.55f)));
+                baseR += inCamp * 5.0f;
+            }
             return baseR;
         }
 
@@ -280,6 +296,10 @@ namespace DarkMarsh
                 float step = pos.x > 20.6f ? 0.36f : pos.x > 19.4f ? 0.18f : 0f;
                 Consider(ChapelY + step, ShaftLedge.WaxChapel);
             }
+
+            // 5b. Hidden Fifth Ledge damp grotto behind the Southwest falling water (accessible off Flight 1 at -120 deg).
+            if (Mathf.Abs(Mathf.DeltaAngle(deg0, CampDeg)) < 10.5f && r >= 15.4f && r <= 21.4f && Mathf.Abs(pos.y - CampY) < 2.4f)
+                Consider(CampY, ShaftLedge.HiddenCamp);
 
             // 6. Cross-shaft living Root Bridge.
             if (pos.z <= 16.9f && pos.z >= -16.9f && Mathf.Abs(pos.y - RootY) < 3.2f)
@@ -415,6 +435,7 @@ namespace DarkMarsh
         public static Vector3 WakePoint(ShaftLedge ledge, out float yaw)
         {
             if (ledge == ShaftLedge.Rim) { yaw = 0f; return Start; }
+            if (ledge == ShaftLedge.HiddenCamp) { yaw = 30f; return CampCentre; }
             foreach (LedgeZone z in Ledges)
                 if (z.Ledge == ledge) { yaw = z.SafeYaw; return z.SafePos; }
             yaw = 0f;

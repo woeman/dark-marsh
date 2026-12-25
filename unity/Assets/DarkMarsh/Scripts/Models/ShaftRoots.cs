@@ -114,13 +114,15 @@ namespace DarkMarsh
                     float weave = Mathf.Sin(t * Mathf.PI * 2.5f + i * 1.1f) * 0.5f + 0.5f;
                     float lift = Mathf.Lerp(-2.6f, Mathf.Lerp(-0.7f, 1.55f, weave), Mathf.Pow(endBury, 0.55f));
 
-                    // Keep the Wax Chapel, Sealed Door, and Bell Ledge cleanly unobstructed!
+                    // Keep the Wax Chapel, Sealed Door, Bell Ledge and Hidden Camp cleanly unobstructed!
                     float chapelOff = Mathf.Abs(Mathf.DeltaAngle(deg, 0f));
                     float doorOff = Mathf.Abs(Mathf.DeltaAngle(deg, -90f));
                     float bellOff = Mathf.Abs(Mathf.DeltaAngle(deg, 180f));
+                    float campOff = Mathf.Abs(Mathf.DeltaAngle(deg, ShaftMap.CampDeg));
                     if (chapelOff < 28f && y > ShaftMap.ChapelY - 4f && y < ShaftMap.ChapelY + 12f) lift = -3.2f;
                     if (doorOff < 26f && y > ShaftMap.DoorY - 3f && y < ShaftMap.DoorY + 14f) lift = -3.0f;
                     if (bellOff < 24f && y > ShaftMap.BellY - 4f && y < ShaftMap.BellY + 9f) lift = -2.4f;
+                    if (campOff < 18f && y > ShaftMap.CampY - 3f) lift = -3.4f;
                     if (y > -42f && lift > 0.35f) lift = Mathf.Min(lift, 0.45f);
 
                     path[k] = ShaftStone.WallPoint(deg, y, lift);

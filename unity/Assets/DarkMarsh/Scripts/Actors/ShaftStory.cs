@@ -92,6 +92,14 @@ namespace DarkMarsh
         readonly float[] wingedAngles = new float[ShaftLife.WingedCount];
         readonly float[] wingedScatterSeed = new float[ShaftLife.WingedCount];
 
+        // ---- Hidden Fifth Ledge Mooring Rope Slowly Being Wound In From Far Below ----
+        /// <summary>Total metres of taut mooring rope pulled down into the haze since entering the Shaft.</summary>
+        public float MooringRopePaidOut { get; private set; }
+        /// <summary>Cumulative bronze pulley rotation in degrees matching the descending rope.</summary>
+        public float MooringRollerDeg { get; private set; }
+        public bool RopeWinchCreakedThisFrame { get; private set; }
+        float winchPhase;
+
         // ---- Shaft Archery (Bell & Crawler) ----
         public readonly List<ShaftArrow> Arrows = new List<ShaftArrow>();
         public float BowDraw { get; private set; }
@@ -142,7 +150,7 @@ namespace DarkMarsh
             Time += dt;
             BellTolledThisFrame = RootBeatThisFrame = PlayerKnockedThisFrame = DoorReplyKnockedThisFrame = false;
             CrawlerChitteredThisFrame = BowLoosedThisFrame = BowDrawBeganThisFrame = ArrowHitStoneThisFrame = false;
-            WingedScatteredThisFrame = false;
+            WingedScatteredThisFrame = RopeWinchCreakedThisFrame = false;
             CandleSnuffedIndex = -1;
             bellShoulderCooldown = Mathf.Max(0f, bellShoulderCooldown - dt);
             DoorShake = Mathf.MoveTowards(DoorShake, 0f, dt * 1.4f);
@@ -153,6 +161,7 @@ namespace DarkMarsh
             TickSealedDoor(dt, hunterPos, knockPressed);
             TickCrawler(dt, hunterPos);
             TickWingedFlock(dt);
+            TickMooringRope(dt);
             TickPipes();
             TickArchery(dt, hunterPos, aimHeld, aimCancel, eyePos, lookDir);
         }
@@ -403,6 +412,23 @@ namespace DarkMarsh
                 float flapHz = Mathf.Lerp(1.6f, 5.4f, scatterBurst);
                 WingedFlaps[i] = Mathf.Sin(Time * flapHz * Mathf.PI * 2f + seed) * Mathf.Lerp(22f, 44f, scatterBurst);
             }
+        }
+
+        /// <summary>
+        /// Slowly winds the fifth ledge's mooring rope down into the haze in heavy, patient winch tugs (~0.18 m/s).
+        /// Halts for the same 11 seconds as the city lights when the Great Bell tolls!
+        /// </summary>
+        void TickMooringRope(float dt)
+        {
+            if (CityLightsPaused) return;
+            float prev = winchPhase;
+            winchPhase = (winchPhase + dt / 3.4f) % 1f;
+            if (prev > 0.75f && winchPhase < 0.25f) RopeWinchCreakedThisFrame = true;
+            // Heavy rhythmic tug-and-hold cadence as a distant capstan far below slowly reels the line in.
+            float pull = 0.08f + 0.24f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(winchPhase * Mathf.PI)), 2f);
+            float delta = pull * dt;
+            MooringRopePaidOut += delta;
+            MooringRollerDeg += delta / 0.16f * Mathf.Rad2Deg;
         }
 
         /// <summary>Organ pipes breathe slowly in turn down the four vertical tiers of the Shaft wall.</summary>
