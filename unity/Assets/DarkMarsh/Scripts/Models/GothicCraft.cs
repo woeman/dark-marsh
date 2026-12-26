@@ -42,7 +42,7 @@ namespace DarkMarsh
 
         /// <summary>Sweeps a pointed gothic arch molding onto a surface whose forward depth is given by face(x, y).</summary>
         public static void PointedArch(Shape shape, Vector3 middle, float halfW, float bottomY, float springY, float apexY,
-            Func<float, float, float> face, float lift, Vector2 section, int steps = 26, int sides = 8)
+            Func<float, float, float> face, float lift, Vector2 section, int steps = 22, int sides = 6)
         {
             var path = new Vector3[steps + 1];
             var radii = new Vector2[steps + 1];
@@ -184,13 +184,13 @@ namespace DarkMarsh
                 Vector3 along = (path[i + 1] - path[i]).normalized;
                 Vector3 side = Vector3.Cross(along, Mathf.Abs(along.y) > 0.9f ? Vector3.forward : Vector3.up).normalized;
                 if (i % 2 == 1) side = Vector3.Cross(along, side);
-                var ring = new Vector3[9];
-                for (int k = 0; k <= 8; k++)
+                var ring = new Vector3[7];
+                for (int k = 0; k <= 6; k++)
                 {
-                    float a = k % 8 * (Mathf.PI * 2f / 8f);
+                    float a = k % 6 * (Mathf.PI * 2f / 6f);
                     ring[k] = (path[i] + path[i + 1]) * 0.5f + along * (Mathf.Cos(a) * link) + side * (Mathf.Sin(a) * link * 0.54f);
                 }
-                shape.Tube(ring, Curve.Taper(9, link * 0.2f, link * 0.2f), 5, 0f, 0, false, false);
+                shape.Tube(ring, Curve.Taper(7, link * 0.2f, link * 0.2f), 4, 0f, 0, false, false);
             }
         }
 
@@ -234,7 +234,7 @@ namespace DarkMarsh
         }
 
         /// <summary>A cluster of melted church candles with pooled wax and warm glowing flame wicks.</summary>
-        public static void CandleCluster(Part part, Vector3 basePos, float scale, int count, Rng rng)
+        public static void CandleCluster(Part part, Vector3 basePos, float scale, int count, Rng rng, Action<Vector3, float> onFlame = null)
         {
             part[Slot.Wax].Blob(basePos + Vector3.up * (0.04f * scale), new Vector3(0.32f, 0.11f, 0.28f) * scale, 0.35f, (int)(basePos.x * 13f + 7f), 6, 10);
             for (int i = 0; i < count; i++)
@@ -249,9 +249,12 @@ namespace DarkMarsh
                 part[Slot.Wax].Tube(new[] { root, Vector3.Lerp(root, tip, 0.55f), tip }, new[] { r * 1.15f, r, r * 0.92f }, 7, 0.14f, i + 3);
                 // Melted wax drip bead on the side.
                 part[Slot.Wax].Blob(Vector3.Lerp(root, tip, 0.72f) + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (r * 0.92f), new Vector3(r * 0.45f, h * 0.22f, r * 0.45f), 0.15f, i + 9, 5, 6);
-                // Flame teardrop.
+                // Flame teardrop or animated flame callback.
                 if (i < 4)
-                    part[Slot.Lantern].Blob(tip + Vector3.up * (0.085f * scale), new Vector3(0.036f, 0.088f, 0.036f) * scale, 0f, 0, 5, 6);
+                {
+                    if (onFlame != null) onFlame(tip + Vector3.up * (0.015f * scale), scale * rng.Range(0.85f, 1.15f));
+                    else part[Slot.Lantern].Blob(tip + Vector3.up * (0.085f * scale), new Vector3(0.036f, 0.088f, 0.036f) * scale, 0f, 0, 5, 6);
+                }
             }
         }
 

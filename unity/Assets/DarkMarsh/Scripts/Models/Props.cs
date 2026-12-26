@@ -13,31 +13,31 @@ namespace DarkMarsh
             var rig = new Rig();
             Part tree = rig.Add("Drowned tree " + (kind + 1), null, Vector3.zero);
             float height = rng.Range(11f, 19f), lean = rng.Range(0.5f, 3f);
-            var path = new Vector3[8];
-            var radii = new float[8];
-            for (int i = 0; i < 8; i++)
+            var path = new Vector3[6];
+            var radii = new float[6];
+            for (int i = 0; i < 6; i++)
             {
-                float t = i / 7f;
+                float t = i / 5f;
                 path[i] = new Vector3(lean * t * t + Mathf.Sin(t * 5f + kind) * 0.35f, height * t, Mathf.Sin(t * 4f + kind * 2f) * 0.5f);
                 radii[i] = Mathf.Lerp(0.62f, 0.07f, Mathf.Pow(t, 0.7f)) + Mathf.Max(0f, 0.3f - t) * 1.7f;
             }
-            tree[Slot.Bark].Tube(path, radii, 14, 0.42f, kind, false, true, 0.3f);
-            for (int i = 0; i < 9; i++)
+            tree[Slot.Bark].Tube(path, radii, 10, 0.42f, kind, false, true, 0.3f);
+            for (int i = 0; i < 7; i++)
             {
-                float turn = i / 9f * 6.28f + rng.Signed() * 0.3f, reach = rng.Range(1.2f, 2.8f);
+                float turn = i / 7f * 6.28f + rng.Signed() * 0.3f, reach = rng.Range(1.2f, 2.8f);
                 var out_ = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn));
-                tree[Slot.WetBark].Tube(new[] { out_ * 0.3f + Vector3.up * 2f, out_ * reach * 0.55f + Vector3.up * 1.15f, out_ * reach + Vector3.down * 0.7f }, new[] { 0.24f, 0.2f, 0.08f }, 7, 0.25f, i);
+                tree[Slot.WetBark].Tube(new[] { out_ * 0.3f + Vector3.up * 2f, out_ * reach * 0.55f + Vector3.up * 1.15f, out_ * reach + Vector3.down * 0.7f }, new[] { 0.24f, 0.2f, 0.08f }, 5, 0.25f, i);
             }
             bool living = kind % 2 == 0;
-            for (int i = 0; i < 11; i++)
+            for (int i = 0; i < 9; i++)
             {
                 float t = rng.Range(0.42f, 0.98f), turn = i * 2.4f, reach = Mathf.Lerp(5f, 1.4f, t) * rng.Range(0.7f, 1.2f);
-                Vector3 from = path[Mathf.Min(7, (int)(t * 7f))];
+                Vector3 from = path[Mathf.Min(5, (int)(t * 5f))];
                 Vector3 to = from + new Vector3(Mathf.Cos(turn) * reach, rng.Range(0.2f, 1.8f), Mathf.Sin(turn) * reach);
                 Vector3 middle = Vector3.Lerp(from, to, 0.5f) + Vector3.up * rng.Range(-0.3f, 0.6f);
-                tree[Slot.Bark].Tube(new[] { from, middle, to }, new[] { 0.15f, 0.09f, 0.02f }, 6, 0.15f, i);
+                tree[Slot.Bark].Tube(new[] { from, middle, to }, new[] { 0.15f, 0.09f, 0.02f }, 5, 0.15f, i);
                 Vector3 twig = middle + new Vector3(rng.Signed(), rng.Range(0.2f, 1f), rng.Signed()) * 1.3f;
-                tree[Slot.Bark].Tube(new[] { middle, twig }, new[] { 0.06f, 0.01f }, 5);
+                tree[Slot.Bark].Tube(new[] { middle, twig }, new[] { 0.06f, 0.01f }, 4);
                 if (i % 2 == 0) tree[Slot.HangingMoss].Card(Vector3.Lerp(middle, to, 0.4f) + Vector3.down * 1.1f, new Vector3(Mathf.Cos(turn) * 0.45f, 0f, Mathf.Sin(turn) * 0.45f), Vector3.up * rng.Range(0.8f, 1.5f));
                 if (!living) continue;
                 for (int c = 0; c < 4; c++)
@@ -201,7 +201,7 @@ namespace DarkMarsh
                             path[i] = At(along + run * t, s * (0.72f + rng.Signed() * 0.05f), -0.05f);
                             radii[i] = new Vector2(wide * (0.35f + 0.65f * swell), 0.03f + 0.12f * swell);
                         }
-                        marks[Slot.Mud].Sweep(path, radii, side, 8, 0.6f);
+                        marks[Slot.Mud].Sweep(path, radii, side, 6, 0.6f);
                         for (int i = 0; i < 7; i++)
                         {
                             Vector3 root = At(along + rng.Next() * run, s * rng.Range(0.95f, 1.5f), -0.15f);

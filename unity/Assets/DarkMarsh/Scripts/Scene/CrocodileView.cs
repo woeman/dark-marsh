@@ -114,6 +114,8 @@ namespace DarkMarsh
             if (now == Crocodile.Mood.Hold || now == Crocodile.Mood.Aground && Random.value < 0.35f) puffs.Spray(jaws, now == Crocodile.Mood.Hold ? 1f : 0.6f, 2);
         }
 
+        public void SetDistance(float distance, float hideBeyond, float shadowBeyond) => view.SetDistance(distance, hideBeyond, shadowBeyond);
+
         static Vector3 Flat(Vector3 point) => new Vector3(point.x, 0f, point.z);
     }
 }

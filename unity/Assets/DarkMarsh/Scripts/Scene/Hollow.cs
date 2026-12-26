@@ -43,14 +43,24 @@ namespace DarkMarsh
         Puffs puffs;
         Sounds sounds;
         Camera view;
-        Light furnaceLamp, throatLamp, lantern;
+        Light furnaceLamp, throatLamp, lantern, kingLamp;
+        readonly List<Light> worldLamps = new List<Light>();
+        readonly List<(Vector3 center, MeshRenderer cast, MeshRenderer noCast)> treeChunks = new List<(Vector3, MeshRenderer, MeshRenderer)>();
+        readonly List<(Vector3 center, MeshRenderer renderer)> reedChunks = new List<(Vector3, MeshRenderer)>();
         Vector2 keyLook;
-        float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, bubbleTimer, restartHeld, hurtFlash, noteTimer = 9f, zoom, aim, hitTimer;
+        float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, bubbleTimer, restartHeld, hurtFlash, noteTimer = 9f, zoom, aim, hitTimer, statueReverence;
         string note;
         Beat announced;
         bool showHelp = true, mouseReady, sneaking, hunted, toldLights, toldSprites, toldMourner, toldSwim;
         GUIStyle style;
         Texture2D edges;
+
+        /// <summary>Live state read by editor capture tools.</summary>
+        public Story ActiveStory => story;
+        public Camera ActiveCamera => view;
+        public HunterMotion ActiveMotion => motion;
+        public bool IsWatching => watching;
+        public void EnterWatchMode() { if (!watching) SetWatching(true); }
 
         void Awake()
         {
@@ -70,7 +80,7 @@ namespace DarkMarsh
             lantern = AddLamp(hunterView[hunter.LanternPart], new Vector3(-0.05f, -0.12f, 0.05f), LanternCandela, 15f, new Color(1f, 0.68f, 0.36f));
             furnaceLamp = AddLamp(machineView[machine.Chest], MachineModel.CageMiddle + new Vector3(0f, 0.06f, 1.18f), FurnaceCandela, 20f, new Color(1f, 0.42f, 0.14f));
             throatLamp = AddLamp(machineView[machine.Head], new Vector3(0f, 0.36f, 0.88f), 0f, 9f, new Color(1f, 0.45f, 0.16f));
-            AddLamp(kingView[king.Head], KingModel.EyeOffset + new Vector3(0f, 0f, 4f), 500f, 40f, new Color(1f, 0.55f, 0.16f));
+            kingLamp = AddLamp(kingView[king.Head], KingModel.EyeOffset + new Vector3(0f, 0f, 4f), 500f, 40f, new Color(1f, 0.55f, 0.16f));
 
             view = Camera.main;
             if (view == null) view = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
@@ -106,9 +116,12 @@ namespace DarkMarsh
             archery.Include(crocodile.Follow(story.Crocodile));
             gazeViews.Clear();
             escapeViews.Clear();
+            machine.ResetCage();
+            mourner.ResetCage();
+            foreach (AutomatonModel m in smallModels) m.ResetCage();
             sneaking = hunted = toldLights = toldSprites = toldMourner = toldSwim = false;
             announced = Beat.SettingOut;
-            aim = hitTimer = hurtFlash = 0f;
+            aim = hitTimer = hurtFlash = statueReverence = 0f;
             motion.PlaceAt(MarshMap.Start);
             yaw = -36f;
             pitch = 8f;
@@ -151,10 +164,14 @@ namespace DarkMarsh
             smallBodies = new AutomatonBody[all.Length];
             smallViews = new RigView[all.Length];
             smallLamps = new Light[all.Length];
+            RigView crawlerShared = null, wardenShared = null;
             for (int i = 0; i < all.Length; i++)
             {
                 AutomatonModel model = smallModels[i] = new AutomatonModel(all[i].Kind);
-                smallViews[i] = new RigView(model, world);
+                RigView source = all[i].Kind == AutomatonKind.Crawler ? crawlerShared : wardenShared;
+                smallViews[i] = new RigView(model, world, source);
+                if (all[i].Kind == AutomatonKind.Crawler && crawlerShared == null) crawlerShared = smallViews[i];
+                if (all[i].Kind == AutomatonKind.Warden && wardenShared == null) wardenShared = smallViews[i];
                 smallLamps[i] = AddLamp(smallViews[i][model.Body], model.CageMiddle + new Vector3(0f, 0f, model.CageRadius * 0.9f), 0f, model.CageRadius * 26f, new Color(1f, 0.45f, 0.15f));
             }
         }
@@ -173,80 +190,135 @@ namespace DarkMarsh
                 smallBodies[i].Place(small.Root, small.Yaw, true);
                 smallViews[i].Root.SetPositionAndRotation(small.Root, Quaternion.Euler(0f, small.Yaw, 0f));
                 smallViews[i].Sync();
-                // Folded up, only a glint of its candles shows on the water.
-                smallLamps[i].intensity = small.Broken ? 0f : Mathf.Lerp(1f, 0.12f, small.Pose.Folded) * (small.Kind == AutomatonKind.Crawler ? 5f : 11f) * Mathf.Lerp(0.7f, 1.2f, Mathf.PerlinNoise(Time.time * 8f, i * 5f)) * (1f + small.Pose.Anger);
+                model.TickCooling(dt, small.Broken);
+                if (model.DrainCoolingTick()) sounds.CoolingTick(Vector3.Distance(small.Root, motion.Position), model.StoneWarmth);
+                // Folded up, only a glint of its candles shows on the water. Broken machines keep warm stone glowing and cooling.
+                if (small.Broken)
+                {
+                    float w = model.StoneWarmth;
+                    smallLamps[i].color = Color.Lerp(new Color(0.75f, 0.14f, 0.03f), new Color(1f, 0.36f, 0.08f), w);
+                    smallLamps[i].intensity = w * w * (small.Kind == AutomatonKind.Crawler ? 3.2f : 6.2f);
+                }
+                else
+                {
+                    smallLamps[i].color = new Color(1f, 0.45f, 0.15f);
+                    smallLamps[i].intensity = Mathf.Lerp(1f, 0.12f, small.Pose.Folded) * (small.Kind == AutomatonKind.Crawler ? 5f : 11f) * Mathf.Lerp(0.7f, 1.2f, Mathf.PerlinNoise(Time.time * 8f, i * 5f)) * (1f + small.Pose.Anger);
+                }
                 gazeViews.Show(small.Gaze, smallBodies[i].FrameOf(model.Head).Point(small.Kind == AutomatonKind.Crawler ? new Vector3(0f, 0.15f, 0.28f) : new Vector3(0f, 0.34f, 0.36f)), dt, Time.time);
             }
             Mourner statue = story.Mourner;
-            mourner.Apply(statue.Pose);
+            statueReverence = Mathf.MoveTowards(statueReverence, escapeViews.RisingNear(statue.Root), dt * 0.9f);
+            MournerModel.Pose statuePose = statue.Pose;
+            statuePose.Reverence = statueReverence;
+            mourner.Apply(statuePose);
             mournerBody.Shooter = motion.Position;
             mournerBody.Place(statue.Root, statue.Yaw, true);
             mournerView.Root.SetPositionAndRotation(statue.Root, Quaternion.Euler(0f, statue.Yaw, 0f));
             mournerView.Sync();
-            // Its fire is low until it starts to breathe.
-            mournerLamp.intensity = statue.Broken ? 0f : Mathf.Lerp(1.2f, 9f, Mathf.Max(statue.Pose.Reach * 0.4f, statue.Breath)) * Mathf.Lerp(0.6f, 1.2f, Mathf.PerlinNoise(Time.time * 9f, 77f));
+            mourner.TickCooling(dt, statue.Broken);
+            if (mourner.DrainCoolingTick()) sounds.CoolingTick(Vector3.Distance(statue.Root, motion.Position), mourner.StoneWarmth);
+            // Its fire is low until it starts to breathe; once broken, its stone stays warm and cools.
+            if (statue.Broken)
+            {
+                float w = mourner.StoneWarmth;
+                mournerLamp.color = Color.Lerp(new Color(0.75f, 0.14f, 0.03f), new Color(1f, 0.36f, 0.08f), w);
+                mournerLamp.intensity = w * w * 5.2f;
+            }
+            else
+            {
+                mournerLamp.color = new Color(1f, 0.45f, 0.15f);
+                mournerLamp.intensity = Mathf.Lerp(1.2f, 9f, Mathf.Max(statue.Pose.Reach * 0.4f, statue.Breath)) * Mathf.Lerp(0.6f, 1.2f, Mathf.PerlinNoise(Time.time * 9f, 77f));
+            }
             gazeViews.Show(story.MachineGaze, machineBody.FrameOf(machine.Head).Point(new Vector3(0f, 0.96f, 0.76f) * MachineModel.Size), dt, Time.time);
         }
 
-        static void BuildMarsh(Transform world)
+        void BuildMarsh(Transform world)
         {
             RigView.Renderer("Marsh floor", RigView.ToMesh(MarshMap.Ground()), Slot.Mud, world);
 
-            var trees = new List<(Slot slot, Mesh mesh)>[Props.TreeKinds];
-            for (int kind = 0; kind < trees.Length; kind++)
+            // Precompute tree templates and their smooth-group normals, then merge trees into spatial chunks for culling.
+            var treeTemplates = new List<(Slot slot, Shape shape, Vector3[] normals)>[Props.TreeKinds];
+            for (int kind = 0; kind < treeTemplates.Length; kind++)
             {
-                trees[kind] = new List<(Slot, Mesh)>();
-                foreach (KeyValuePair<Slot, Shape> piece in Props.Tree(kind).Parts[0].Shapes) trees[kind].Add((piece.Key, RigView.ToMesh(piece.Value)));
+                treeTemplates[kind] = new List<(Slot, Shape, Vector3[])>();
+                foreach (KeyValuePair<Slot, Shape> piece in Props.Tree(kind).Parts[0].Shapes)
+                    if (piece.Value.Triangles.Count > 0) treeTemplates[kind].Add((piece.Key, piece.Value, piece.Value.Normals()));
             }
             var forest = new GameObject("Drowned trees").transform;
             forest.SetParent(world, false);
+            var chunks = new Dictionary<(int, int), (SortedDictionary<Slot, RigView.Bucket> cast, SortedDictionary<Slot, RigView.Bucket> noCast)>();
             foreach (MarshMap.Spot spot in MarshMap.Trees())
             {
-                var tree = new GameObject("Tree").transform;
-                tree.SetParent(forest, false);
-                tree.localPosition = spot.Position;
-                tree.localEulerAngles = new Vector3(0f, spot.Turn, 0f);
-                tree.localScale = Vector3.one * spot.Size;
-                foreach ((Slot slot, Mesh mesh) in trees[spot.Kind % trees.Length]) RigView.Renderer(slot.ToString(), mesh, slot, tree);
+                var key = (Mathf.FloorToInt(spot.Position.x / 45f), Mathf.FloorToInt(spot.Position.z / 45f));
+                if (!chunks.TryGetValue(key, out var group))
+                    chunks[key] = group = (new SortedDictionary<Slot, RigView.Bucket>(), new SortedDictionary<Slot, RigView.Bucket>());
+                Frame at = Frame.At(spot.Position, new Vector3(0f, spot.Turn, 0f));
+                foreach ((Slot slot, Shape shape, Vector3[] norms) in treeTemplates[spot.Kind % treeTemplates.Length])
+                {
+                    SortedDictionary<Slot, RigView.Bucket> map = RigView.NoShadow(slot) ? group.noCast : group.cast;
+                    if (!map.TryGetValue(slot, out RigView.Bucket bucket)) map[slot] = bucket = new RigView.Bucket();
+                    RigView.AppendShape(shape, bucket, at, spot.Size, norms);
+                }
+            }
+            foreach (var kv in chunks)
+            {
+                MeshRenderer cast = RigView.AttachGroup(forest, $"Trees {kv.Key.Item1},{kv.Key.Item2}", kv.Value.cast, true);
+                MeshRenderer noCast = RigView.AttachGroup(forest, $"Moss {kv.Key.Item1},{kv.Key.Item2}", kv.Value.noCast, false);
+                var center = new Vector3((kv.Key.Item1 + 0.5f) * 45f, 4f, (kv.Key.Item2 + 0.5f) * 45f);
+                treeChunks.Add((center, cast, noCast));
             }
 
-            // Reeds are merged into patches so the ones out of view cost nothing.
-            var patches = new Dictionary<(int, int, Slot), Shape>();
+            // Reeds are merged per tile (both live and dead submeshes together) so out-of-fog tiles cost nothing.
+            var patches = new Dictionary<(int, int), SortedDictionary<Slot, Shape>>();
             var rng = new Rng(5);
             foreach (MarshMap.Spot spot in MarshMap.Reeds())
             {
-                var key = (Mathf.FloorToInt(spot.Position.x / 30f), Mathf.FloorToInt(spot.Position.z / 30f), spot.Kind == 1 ? Slot.DeadReed : Slot.Reed);
-                if (!patches.TryGetValue(key, out Shape patch)) patches[key] = patch = new Shape();
+                var key = (Mathf.FloorToInt(spot.Position.x / 30f), Mathf.FloorToInt(spot.Position.z / 30f));
+                if (!patches.TryGetValue(key, out SortedDictionary<Slot, Shape> tile)) patches[key] = tile = new SortedDictionary<Slot, Shape>();
+                Slot slot = spot.Kind == 1 ? Slot.DeadReed : Slot.Reed;
+                if (!tile.TryGetValue(slot, out Shape patch)) tile[slot] = patch = new Shape();
                 Props.ReedClump(patch, spot, rng);
             }
             var reeds = new GameObject("Reeds").transform;
             reeds.SetParent(world, false);
-            foreach (KeyValuePair<(int, int, Slot), Shape> patch in patches) RigView.Renderer("Reeds", RigView.ToMesh(patch.Value), patch.Key.Item3, reeds);
+            foreach (var kv in patches)
+            {
+                var pieces = new List<(Slot, Shape)>(kv.Value.Count);
+                foreach (KeyValuePair<Slot, Shape> s in kv.Value) pieces.Add((s.Key, s.Value));
+                Mesh mesh = RigView.ToMultiMesh(pieces, out Slot[] slots);
+                var go = new GameObject($"Reeds {kv.Key.Item1},{kv.Key.Item2}");
+                go.transform.SetParent(reeds, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                var mats = new Material[slots.Length];
+                for (int i = 0; i < slots.Length; i++) mats[i] = Materials.Get(slots[i]);
+                mr.sharedMaterials = mats;
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                reedChunks.Add((new Vector3((kv.Key.Item1 + 0.5f) * 30f, 0.5f, (kv.Key.Item2 + 0.5f) * 30f), mr));
+            }
 
-            Place(Props.Camp(), world, MarshMap.Camp, 0f);
-            Place(Props.Boat(false), world, MarshMap.Start + new Vector3(3.6f, -0.35f, -5.5f), 24f);
-            Place(Props.Boat(true), world, MarshMap.Camp + new Vector3(-11f, 0.02f, 5f), 105f, 28f);
+            RigView.StaticMerged(Props.Camp(), world, MarshMap.Camp, 0f);
+            RigView.StaticMerged(Props.Boat(false), world, MarshMap.Start + new Vector3(3.6f, -0.35f, -5.5f), 24f);
+            RigView.StaticMerged(Props.Boat(true), world, MarshMap.Camp + new Vector3(-11f, 0.02f, 5f), 105f, 28f);
             Vector3 tracks = MarshMap.TracksEnd * 0.9f;
             tracks.y = MarshMap.Height(tracks.x, tracks.z);
-            Place(Props.Tracks(), world, tracks, 40f);
-            Place(Props.DragMarks(), world, Vector3.zero, 0f);
+            RigView.StaticMerged(Props.Tracks(), world, tracks, 40f);
+            RigView.StaticMerged(Props.DragMarks(), world, Vector3.zero, 0f, 0f, false);
+
+            var poleCast = new SortedDictionary<Slot, RigView.Bucket>();
+            var poleGlow = new SortedDictionary<Slot, RigView.Bucket>();
             for (int i = 0; i < MarshMap.Lamps.Length; i++)
             {
                 Vector3 foot = MarshMap.Lamps[i];
                 foot.y = MarshMap.Height(foot.x, foot.z);
-                Place(Props.LampPole(i), world, foot, i * 137f);
+                RigView.AppendRig(Props.LampPole(i), Frame.At(foot, new Vector3(0f, i * 137f, 0f)), 1f, poleCast, poleGlow);
                 // The two at the way out burn brighter, to be seen from the camp.
                 bool exit = i >= MarshMap.Lamps.Length - 2;
-                AddLamp(world, foot + Quaternion.Euler(0f, i * 137f, 0f) * Props.LampSpot, exit ? 20f : 7f, exit ? 20f : 11f, new Color(1f, 0.66f, 0.34f));
+                worldLamps.Add(AddLamp(world, foot + Quaternion.Euler(0f, i * 137f, 0f) * Props.LampSpot, exit ? 20f : 7f, exit ? 20f : 11f, new Color(1f, 0.66f, 0.34f)));
             }
-            AddLamp(world, MarshMap.Camp + Props.LanternSpot + new Vector3(0f, -0.35f, 0f), 22f, 24f, new Color(1f, 0.66f, 0.34f));
-        }
-
-        static void Place(Rig rig, Transform world, Vector3 position, float turn, float roll = 0f)
-        {
-            Transform root = new RigView(rig, world).Root;
-            root.localPosition = position;
-            root.localEulerAngles = new Vector3(0f, turn, roll);
+            RigView.AttachGroup(world, "Lantern poles", poleCast, true);
+            RigView.AttachGroup(world, "Lantern glow", poleGlow, false);
+            worldLamps.Add(AddLamp(world, MarshMap.Camp + Props.LanternSpot + new Vector3(0f, -0.35f, 0f), 22f, 24f, new Color(1f, 0.66f, 0.34f)));
         }
 
         void Update()
@@ -305,6 +377,7 @@ namespace DarkMarsh
             motion.Pose.AimPitch = Mathf.Asin(Mathf.Clamp(archery.Launch.y, -1f, 1f)) * Mathf.Rad2Deg;
             motion.Pose.HasArrow = archery.ArrowReady;
             motion.Pose.Spent = HunterModel.QuiverSize - archery.Quiver;
+            motion.Pose.LanternLean = Vector2.Lerp(motion.Pose.LanternLean, escapeViews.LanternLeanFor(motion.Position, motion.Yaw), 1f - Mathf.Exp(-dt * 6f));
             if (story.Beat != announced) { announced = story.Beat; OnBeat(); }
             React(dt);
             ReactToWater(dt);
@@ -315,10 +388,21 @@ namespace DarkMarsh
             hunterView.Sync();
             machineView.Root.SetPositionAndRotation(story.MachineRoot, Quaternion.Euler(0f, story.MachineYaw, 0f));
             machineView.Sync();
-            machineView.Root.gameObject.SetActive(story.Machine.Rise > 0f);
-            // The fire flickers, flares when it screams and dies when it is broken.
+            machine.TickCooling(dt, story.MachineBroken);
+            if (machine.DrainCoolingTick()) sounds.CoolingTick(Vector3.Distance(story.MachineRoot, motion.Position), machine.StoneWarmth);
+            // The fire flickers, flares when it screams and cools in the broken cage stone.
             float flicker = Mathf.Lerp(0.72f, 1.15f, Mathf.PerlinNoise(Time.time * 7f, 0.3f)) * (1f - story.Machine.Choked * 0.5f) * (1f - story.Machine.Broken * 0.9f);
-            furnaceLamp.intensity = FurnaceCandela * flicker * (story.Machine.CageCracked ? 1.7f : 1f) * (story.Machine.Empty ? 0f : 1f) * (1f + story.Machine.Scream);
+            if (story.MachineBroken)
+            {
+                float w = machine.StoneWarmth;
+                furnaceLamp.color = Color.Lerp(new Color(0.75f, 0.14f, 0.03f), new Color(1f, 0.36f, 0.08f), w);
+                furnaceLamp.intensity = w * w * FurnaceCandela * 0.42f;
+            }
+            else
+            {
+                furnaceLamp.color = new Color(1f, 0.42f, 0.14f);
+                furnaceLamp.intensity = FurnaceCandela * flicker * (story.Machine.CageCracked ? 1.7f : 1f) * (story.Machine.Empty ? 0f : 1f) * (1f + story.Machine.Scream);
+            }
             throatLamp.intensity = 9f * flicker * (story.Machine.ThroatOut ? 0f : 1f) * (1f + story.Machine.Scream * 4f);
             king.Apply(story.King);
             kingView.Root.SetPositionAndRotation(new Vector3(story.KingPosition.x, -1f, story.KingPosition.z), Quaternion.Euler(0f, story.KingYaw, 0f));
@@ -326,9 +410,10 @@ namespace DarkMarsh
             gazeViews.Show(story.KingGaze, kingView[king.Head].TransformPoint(KingModel.EyeOffset + new Vector3(0f, 0f, 3f)), dt, Time.time);
             escapeViews.Tick(dt, puffs);
 
-            atmosphere.Tick(story.Dawn, story.Ring, story.Dread);
             MoveCamera(dt);
+            atmosphere.Tick(story.Dawn, story.Ring, story.Dread, view.transform.position);
             DimLights();
+            CullScene(view.transform.position);
             haunting.Tick(dt, story, motion.Position, story.Ring.Inside(motion.Position));
             puffs.Tick(dt, view.transform.rotation, atmosphere.Now.Steam);
             float digging = Mathf.Max(story.Machine.Rise > 0f && story.Machine.Rise < 1f ? 0.7f : 0f, story.King.Rise > 0f && story.King.Rise < 1f ? 1f : 0f);
@@ -344,6 +429,67 @@ namespace DarkMarsh
             if (!dark) return;
             furnaceLamp.intensity = throatLamp.intensity = mournerLamp.intensity = 0f;
             foreach (Light lamp in smallLamps) lamp.intensity = 0f;
+        }
+
+        /// <summary>Skips rendering, shadows and point lights that are buried deep in the marsh fog.</summary>
+        void CullScene(Vector3 camPos)
+        {
+            float fog = Mathf.Clamp(atmosphere.Now.FogDistance, 22f, 150f);
+            float actorHide = fog * 1.65f + 18f, shadowCut = Mathf.Min(58f, fog * 1.25f + 8f);
+            for (int i = 0; i < smallViews.Length; i++)
+            {
+                float d = Vector3.Distance(camPos, story.Automatons[i].Root);
+                smallViews[i].SetDistance(d, actorHide, shadowCut);
+                smallLamps[i].enabled = smallLamps[i].intensity > 0.001f && d < smallLamps[i].range + fog * 1.2f;
+            }
+            float mDist = Vector3.Distance(camPos, story.Mourner.Root);
+            mournerView.SetDistance(mDist, actorHide, shadowCut);
+            mournerLamp.enabled = mournerLamp.intensity > 0.001f && mDist < mournerLamp.range + fog * 1.2f;
+            if (story.Machine.Rise > 0f)
+            {
+                float gDist = Vector3.Distance(camPos, story.MachineRoot);
+                machineView.SetDistance(gDist, actorHide + 40f, shadowCut + 24f);
+                furnaceLamp.enabled = furnaceLamp.intensity > 0.001f && gDist < furnaceLamp.range + fog * 1.4f;
+                throatLamp.enabled = throatLamp.intensity > 0.001f && gDist < throatLamp.range + fog * 1.4f;
+            }
+            else
+            {
+                machineView.SetDistance(float.PositiveInfinity, actorHide + 40f, shadowCut + 24f);
+                furnaceLamp.enabled = throatLamp.enabled = false;
+            }
+            float cDist = Vector3.Distance(camPos, story.Crocodile.Root);
+            crocodile.SetDistance(cDist, actorHide, shadowCut * 0.65f);
+            float kDist = Vector3.Distance(camPos, story.KingPosition);
+            kingView.SetDistance(kDist, 420f, 140f);
+            kingLamp.enabled = story.King.EyeOpen > 0.01f && kDist < 240f;
+            lantern.enabled = lantern.intensity > 0.001f;
+
+            float treeHide = fog * 1.45f + 30f, treeShadow = shadowCut + 20f;
+            for (int i = 0; i < treeChunks.Count; i++)
+            {
+                var c = treeChunks[i];
+                float d = Vector3.Distance(camPos, c.center);
+                bool show = d <= treeHide;
+                if (c.cast != null)
+                {
+                    if (c.cast.enabled != show) c.cast.enabled = show;
+                    if (show) c.cast.shadowCastingMode = d <= treeShadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                }
+                if (c.noCast != null && c.noCast.enabled != show) c.noCast.enabled = show;
+            }
+            float reedHide = fog * 1.15f + 22f;
+            for (int i = 0; i < reedChunks.Count; i++)
+            {
+                var r = reedChunks[i];
+                bool show = Vector3.Distance(camPos, r.center) <= reedHide;
+                if (r.renderer.enabled != show) r.renderer.enabled = show;
+            }
+            for (int i = 0; i < worldLamps.Count; i++)
+            {
+                Light lamp = worldLamps[i];
+                float d = Vector3.Distance(camPos, lamp.transform.position);
+                lamp.enabled = d < lamp.range + fog * 1.15f;
+            }
         }
 
         void ReadInput(float dt, out Vector3 wish, out bool run)

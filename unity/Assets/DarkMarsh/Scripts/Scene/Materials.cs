@@ -67,7 +67,25 @@ namespace DarkMarsh
             material.SetFloat("_TransparentSortPriority", order);
             material.SetFloat("_EnableFogOnTransparent", 0f);
             if (twoSided) material.SetFloat("_DoubleSidedEnable", 1f);
+            material.enableInstancing = true;
             HDMaterial.SetSurfaceType(material, true);
+            HDMaterial.ValidateMaterial(material);
+            return material;
+        }
+
+        /// <summary>Shared emissive HDRP/Lit material for flames, columns and freed-sprite variations.</summary>
+        public static Material GlowLit(string name, Color baseColour, Color emission, float smooth = 0.1f, bool twoSided = true)
+        {
+            Material material = New("HollowLit", "HDRP/Lit");
+            material.name = name;
+            material.SetColor("_BaseColor", baseColour);
+            material.SetFloat("_Smoothness", smooth);
+            material.SetFloat("_Metallic", 0f);
+            if (twoSided) material.SetFloat("_DoubleSidedEnable", 1f);
+            material.SetColor("_EmissiveColor", emission);
+            material.SetFloat("_EmissiveExposureWeight", 0f);
+            material.enableInstancing = true;
+            HDMaterial.ValidateMaterial(material);
             return material;
         }
 
