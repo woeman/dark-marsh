@@ -88,6 +88,32 @@ for slot, (kind, v) in looks.items():
     nodes, links = m.node_tree.nodes, m.node_tree.links
     shader = nodes["Principled BSDF"]
 
+    if slot == "ShaftWingMembrane":
+        # Thin gossamer translucent wing membrane: transparent core with delicate pale silver-violet Fresnel sheen!
+        nodes.clear()
+        out = nodes.new("ShaderNodeOutputMaterial")
+        mix = nodes.new("ShaderNodeMixShader")
+        transp = nodes.new("ShaderNodeBsdfTransparent")
+        pale = nodes.new("ShaderNodeBsdfPrincipled")
+        pale.inputs["Base Color"].default_value = (0.76, 0.78, 0.92, 1.0)
+        pale.inputs["Roughness"].default_value = 0.28
+        pale.inputs["Emission Color"].default_value = (0.24, 0.22, 0.42, 1.0)
+        pale.inputs["Emission Strength"].default_value = 0.32
+        fres = nodes.new("ShaderNodeLayerWeight")
+        fres.inputs["Blend"].default_value = 0.36
+        add_fac = nodes.new("ShaderNodeMath")
+        add_fac.operation = "ADD"
+        add_fac.inputs[1].default_value = 0.18
+        clamp_fac = nodes.new("ShaderNodeClamp")
+        clamp_fac.inputs["Max"].default_value = 0.58
+        links.new(fres.outputs["Facing"], add_fac.inputs[0])
+        links.new(add_fac.outputs[0], clamp_fac.inputs["Value"])
+        links.new(clamp_fac.outputs[0], mix.inputs["Fac"])
+        links.new(transp.outputs[0], mix.inputs[1])
+        links.new(pale.outputs[0], mix.inputs[2])
+        links.new(mix.outputs[0], out.inputs["Surface"])
+        continue
+
     if slot == "ShaftWater":
         # Gossamer falling water: transparent with cool specular edge sheen, never an opaque white wall!
         nodes.clear()
@@ -365,8 +391,9 @@ SHOTS = [
     ("shaft-12-looking-up-throat.jpg",   (2.5, -38.4, -11.4),   (-1.5, 2.0, 3.5),     62, 0.25),
 ]
 
+only_list = [s.strip() for s in ONLY_SHOT.split(",")] if ONLY_SHOT else None
 for fname, eye_u, look_u, fov, exp in SHOTS:
-    if ONLY_SHOT and ONLY_SHOT not in fname:
+    if only_list and not any(tok in fname for tok in only_list):
         continue
     eye_b = u2b(*eye_u)
     look_b = u2b(*look_u)

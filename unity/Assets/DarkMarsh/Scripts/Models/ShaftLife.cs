@@ -266,8 +266,8 @@ namespace DarkMarsh
         }
 
         /// <summary>
-        /// Builds 11 pale slender creatures with six swept wings apiece (too many wings) that circle calmly
-        /// 80 m down in the violet haze and scatter frantically when the Great Bell tolls.
+        /// Builds 11 delicate smaller pale creatures with gaunt sculpted moth-seraph bodies, dim bioluminescent chest organs,
+        /// and six thin veined translucent wings (broad arched fore-wings, curved mid-wings, long swallowtail hind-wings).
         /// </summary>
         public static WingedThing[] BuildWingedFlock(Rig rig, Part root)
         {
@@ -275,31 +275,70 @@ namespace DarkMarsh
             var rng = new Rng(8600);
             for (int i = 0; i < WingedCount; i++)
             {
-                float scale = rng.Range(0.86f, 1.24f);
+                // Small and delicate against the 34 m abyssal city (~1.2 to 1.7 m wingspan).
+                float scale = rng.Range(0.32f, 0.46f);
                 Part body = rig.Add("ShaftWinged " + i, root, Vector3.zero);
                 Part left = rig.Add("ShaftWingedLeft " + i, body, Vector3.zero);
                 Part right = rig.Add("ShaftWingedRight " + i, body, Vector3.zero);
 
-                // Slender pale bone-ivory spine with elongated trailing filaments.
+                // Pronounced gaunt eldritch body: sculpted head, arched thorax ribcage, long slender segmented abdomen & trailing tails!
                 Vector3[] spine =
                 {
-                    new Vector3(0f, 0.04f, 0.72f) * scale,
-                    new Vector3(0f, 0.07f, 0.28f) * scale,
-                    new Vector3(0f, 0.02f, -0.35f) * scale,
-                    new Vector3(0f, -0.08f, -1.15f) * scale,
-                    new Vector3(0f, -0.18f, -2.15f) * scale
+                    new Vector3(0f, 0.06f, 0.98f) * scale,
+                    new Vector3(0f, 0.14f, 0.58f) * scale,
+                    new Vector3(0f, 0.16f, 0.14f) * scale,
+                    new Vector3(0f, 0.06f, -0.34f) * scale,
+                    new Vector3(0f, -0.04f, -0.96f) * scale,
+                    new Vector3(0f, -0.14f, -1.72f) * scale,
+                    new Vector3(0f, -0.24f, -2.55f) * scale
                 };
-                body[Slot.OldBone].Tube(spine, new[] { 0.08f * scale, 0.14f * scale, 0.11f * scale, 0.05f * scale, 0.014f * scale }, 5, 0f, 0, true, true);
-                // Faint pale head crest & two trailing rib-tendrils.
+                body[Slot.OldBone].Sweep(spine, new[]
+                {
+                    new Vector2(0.072f, 0.066f) * scale,
+                    new Vector2(0.145f, 0.118f) * scale,
+                    new Vector2(0.175f, 0.138f) * scale,
+                    new Vector2(0.110f, 0.095f) * scale,
+                    new Vector2(0.082f, 0.070f) * scale,
+                    new Vector2(0.046f, 0.040f) * scale,
+                    new Vector2(0.014f, 0.014f) * scale
+                }, Vector3.right, 8, 1.4f);
+
+                // Distinct crested pale head with dark eye hollows and long sweeping moth antennae.
+                body[Slot.OldBone].Blob(new Vector3(0f, 0.07f, 1.04f) * scale, new Vector3(0.105f, 0.085f, 0.155f) * scale, 0.08f, i + 1, 6, 8);
                 for (int s = -1; s <= 1; s += 2)
+                {
+                    body[Slot.Pupil].Blob(new Vector3(s * 0.062f, 0.085f, 1.10f) * scale, new Vector3(0.028f, 0.026f, 0.032f) * scale, 0f, 0, 4, 6);
                     body[Slot.OldBone].Tube(new[]
                     {
-                        new Vector3(s * 0.07f, -0.02f, -0.55f) * scale,
-                        new Vector3(s * 0.22f, -0.12f, -1.35f) * scale,
-                        new Vector3(s * 0.14f, -0.24f, -2.35f) * scale
-                    }, new[] { 0.026f * scale, 0.018f * scale, 0.008f * scale }, 4);
+                        new Vector3(s * 0.042f, 0.11f, 1.12f) * scale,
+                        new Vector3(s * 0.18f, 0.22f, 1.36f) * scale,
+                        new Vector3(s * 0.34f, 0.16f, 1.56f) * scale
+                    }, new[] { 0.022f * scale, 0.014f * scale, 0.005f * scale }, 4);
+                    // External curved ribs cradling the dim glowing chest organ.
+                    for (int r = 0; r < 4; r++)
+                    {
+                        float rz = (0.46f - r * 0.22f) * scale;
+                        body[Slot.OldBone].Tube(new[]
+                        {
+                            new Vector3(s * 0.05f * scale, 0.16f * scale, rz),
+                            new Vector3(s * 0.20f * scale, 0.05f * scale, rz - 0.05f * scale),
+                            new Vector3(s * 0.07f * scale, -0.07f * scale, rz - 0.08f * scale)
+                        }, new[] { 0.020f * scale, 0.016f * scale, 0.012f * scale }, 4);
+                    }
+                    // Long twin trailing moth-tail filaments.
+                    body[Slot.OldBone].Tube(new[]
+                    {
+                        new Vector3(s * 0.06f, -0.06f, -0.96f) * scale,
+                        new Vector3(s * 0.22f, -0.16f, -1.85f) * scale,
+                        new Vector3(s * 0.14f, -0.28f, -2.85f) * scale
+                    }, new[] { 0.022f * scale, 0.013f * scale, 0.005f * scale }, 4);
+                }
 
-                // THREE PAIRS OF LONG SWEPT WINGS (6 wings total: fore, mid, hind — unmistakably too many wings!).
+                // Dim soft pale-lavender bioluminescent glow nestled inside the dark thorax ribcage & subtle abdomen lantern!
+                body[Slot.Sprite].Blob(new Vector3(0f, 0.01f, 0.18f) * scale, new Vector3(0.118f, 0.098f, 0.30f) * scale, 0.06f, i + 7, 6, 8);
+                body[Slot.Sprite].Blob(new Vector3(0f, -0.02f, -0.34f) * scale, new Vector3(0.062f, 0.055f, 0.16f) * scale, 0.06f, i + 19, 5, 7);
+
+                // THREE TIERED PAIRS OF ORGANIC, ROUNDED, VEINED MOTH-SERAPH WINGS (NEVER pointy star/palm leaves!).
                 BuildTripleWings(left, -1f, scale);
                 BuildTripleWings(right, 1f, scale);
                 flock[i] = new WingedThing(body, left, right);
@@ -309,33 +348,66 @@ namespace DarkMarsh
 
         static void BuildTripleWings(Part bank, float side, float scale)
         {
-            // Fore wing (long), mid wing (widest scythe), hind wing (swept rear vane) splayed in fan angles.
-            float[] rootZ = { 0.34f, -0.02f, -0.42f };
-            float[] spanX = { 1.85f, 2.25f, 1.55f };
-            float[] sweepZ = { 0.18f, -0.45f, -1.18f };
-            float[] dihedralY = { 0.26f, 0.04f, -0.22f };
-            float[] chord = { 0.38f, 0.44f, 0.32f };
+            // Distinctly tiered wing silhouette: broad rounded lunar fore-wings, softer mid-wings, slender sweeping swallowtail hind-wings!
+            float[] rootZ = { 0.50f, 0.06f, -0.38f };
+            float[] spanX = { 1.72f, 1.24f, 0.76f };
+            float[] sweepZ = { 0.34f, -0.28f, -1.22f };
+            float[] dihedralY = { 0.24f, 0.05f, -0.14f };
+            float[] chord = { 0.78f, 0.50f, 0.42f };
 
             for (int w = 0; w < 3; w++)
             {
                 float rz = rootZ[w] * scale, sx = spanX[w] * scale, sz = sweepZ[w] * scale, dy = dihedralY[w] * scale, ch = chord[w] * scale;
-                // Bone leading spar.
+
+                Vector3 WingPoint(float u, float v)
+                {
+                    // Rounded organic wingtip: slight x curve near u=1 so wings have gentle curved moth apexes instead of sharp needles!
+                    float tipCurve = 1f - 0.12f * v * u * u;
+                    float x = side * Mathf.Lerp(0.11f * scale, sx * tipCurve, u);
+                    float bowLead = Mathf.Sin(Mathf.Pow(u, 0.78f) * Mathf.PI) * 0.24f * scale * (w == 0 ? 1.15f : 0.75f);
+                    float leadZ = rz + sz * Mathf.Pow(u, 1.12f) + bowLead;
+                    // Full broad rounded moth lobe (wide through mid-outer wing, smoothly rounded tip at u=1).
+                    float lobe = Mathf.Pow(Mathf.Sin(Mathf.Clamp01(u) * Mathf.PI), 0.58f);
+                    float outerFull = 0.62f + 0.58f * Mathf.Sin(u * Mathf.PI * 0.85f);
+                    float scallop = 1f - 0.08f * Mathf.Pow(Mathf.Abs(Mathf.Sin(u * Mathf.PI * 4f)), 2f);
+                    float trail = ch * lobe * outerFull * scallop;
+                    float z = leadZ - v * trail;
+                    float archY = Mathf.Sin(u * Mathf.PI) * 0.12f * scale - v * v * 0.07f * scale;
+                    float y = dy * u + archY;
+                    return new Vector3(x, y, z);
+                }
+
+                // 1. Curved dark-bone leading costa vein & trailing margin frame.
+                var leadPath = new Vector3[8];
+                for (int k = 0; k <= 7; k++) leadPath[k] = WingPoint(k / 7f, 0f);
+                bank[Slot.OldBone].Tube(leadPath, Curve.Taper(8, 0.028f * scale, 0.007f * scale), 4);
+
+                // 2. Five crisp branching radial wing-veins sweeping from the thorax & costa across the translucent wing!
+                float[] veinStartU = { 0.04f, 0.16f, 0.32f, 0.50f, 0.68f };
+                float[] veinEndU = { 0.24f, 0.44f, 0.64f, 0.82f, 0.94f };
+                for (int vn = 0; vn < 5; vn++)
+                {
+                    float u0 = veinStartU[vn], u1 = veinEndU[vn];
+                    bank[Slot.OldBone].Tube(new[]
+                    {
+                        WingPoint(u0, 0.02f),
+                        WingPoint(Mathf.Lerp(u0, u1, 0.42f), 0.36f),
+                        WingPoint(Mathf.Lerp(u0, u1, 0.78f), 0.72f),
+                        WingPoint(u1, 0.98f)
+                    }, new[] { 0.015f * scale, 0.011f * scale, 0.0075f * scale, 0.0045f * scale }, 3);
+                }
+                // Two curved cross-vein arcs linking the wing cells so insect/seraph venation reads crisply!
                 bank[Slot.OldBone].Tube(new[]
                 {
-                    new Vector3(side * 0.08f * scale, 0.02f * scale, rz),
-                    new Vector3(side * sx * 0.55f, dy * 0.7f + 0.08f * scale, rz + sz * 0.42f),
-                    new Vector3(side * sx, dy, rz + sz)
-                }, new[] { 0.036f * scale, 0.024f * scale, 0.010f * scale }, 4);
-                // Translucent-pale swept wing vane.
-                bank[Slot.Wax].Surface(4, 2, false, (u, v) =>
+                    WingPoint(0.18f, 0.42f), WingPoint(0.40f, 0.48f), WingPoint(0.62f, 0.46f), WingPoint(0.80f, 0.38f)
+                }, new[] { 0.008f * scale, 0.0075f * scale, 0.0065f * scale, 0.005f * scale }, 3);
+                bank[Slot.OldBone].Tube(new[]
                 {
-                    float x = side * Mathf.Lerp(0.08f * scale, sx, u);
-                    float leadZ = rz + sz * Mathf.Pow(u, 1.15f);
-                    float trail = ch * Mathf.Sin(Mathf.Pow(u, 0.65f) * Mathf.PI) * (1f - u * 0.28f);
-                    float z = leadZ - v * trail;
-                    float y = dy * u + Mathf.Sin(u * Mathf.PI) * 0.08f * scale - v * 0.04f * scale;
-                    return new Vector3(x, y, z);
-                }, new Vector3(0f, -5f, 0f), null, 1f, 1f);
+                    WingPoint(0.26f, 0.74f), WingPoint(0.50f, 0.78f), WingPoint(0.74f, 0.72f)
+                }, new[] { 0.0065f * scale, 0.006f * scale, 0.005f * scale }, 3);
+
+                // 3. Ultra-thin gossamer translucent membrane framed by the dark-ivory vein network!
+                bank[Slot.Wax].Surface(10, 5, false, (u, v) => WingPoint(u, v) + Vector3.down * (0.003f * scale), new Vector3(0f, -5f, 0f), null, 1f, 1f);
             }
         }
 

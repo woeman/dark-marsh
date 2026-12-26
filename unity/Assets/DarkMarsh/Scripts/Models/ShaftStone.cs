@@ -950,40 +950,42 @@ namespace DarkMarsh
             foreach (float barY in new[] { 1.4f, 3.8f, 6.2f })
                 part[Slot.DarkMetal].Box(new Vector3(0f, y + barY, zDoor + 0.10f), new Vector3(halfW * 1.94f, 0.24f, 0.16f));
 
-            // DENSE BAS-RELIEF OF 88 CLOSED SCULPTED HANDS covering all three storeys of the unopenable door edge to edge!
-            // 1. Nine monumental pairs of giant closed fists reaching RIGHT OVER the central iron seam so knuckles lock across it!
+            // DENSE BAS-RELIEF OF 94 CLENCHED SCULPTED FISTS covering all three storeys of the unopenable door edge to edge!
+            // 1. Eleven monumental pairs of clenched fists reaching RIGHT OVER the central iron seam so knuckles lock tight across it!
             var rng = new Rng(4242);
-            for (int row = 0; row < 9; row++)
+            for (int row = 0; row < 11; row++)
             {
-                float hy = y + 0.62f + row * 1.05f;
-                float size = Mathf.Lerp(1.62f, 1.05f, row / 8f);
+                float hy = y + 0.56f + row * 0.90f;
+                float size = Mathf.Lerp(1.52f, 0.94f, row / 10f);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Vector3 wrist = new Vector3(side * (0.98f + rng.Signed() * 0.08f), hy + (side > 0 ? 0.14f : -0.10f), zDoor + 0.24f);
-                    Vector3 reach = new Vector3(-side * 0.98f, rng.Signed() * 0.10f, 0.08f).normalized;
+                    // Wrists sink cleanly into the stone leaves so the blunt knuckle walls meet tightly right across the central seam!
+                    Vector3 wrist = new Vector3(side * (0.56f + rng.Signed() * 0.05f), hy + (side > 0 ? 0.14f : -0.10f), zDoor + 0.18f);
+                    Vector3 reach = new Vector3(-side * 0.98f, rng.Signed() * 0.14f, 0.08f).normalized;
                     Frame hf = Frame.Facing(wrist, reach, Vector3.forward);
-                    Slot mat = row % 3 == 1 ? Slot.OldBrass : (row + (side > 0 ? 1 : 0)) % 2 == 0 ? Slot.OldBone : Slot.Stone;
+                    // Carved stone & tarnished bronze predominate so the door feels hewn from ancient tomb masonry (rare weathered bone accents).
+                    Slot mat = row % 3 == 1 ? Slot.OldBrass : (row % 5 == 0 && side > 0) ? Slot.OldBone : Slot.Stone;
                     ClosedHandRelief(part[mat], hf, size, side, row * 19 + side + 10);
                 }
             }
 
-            // 2. Seventy tightly overlapping closed hands filling both leaves completely from sill to pointed gothic apex!
-            for (int row = 0; row < 12; row++)
+            // 2. Seventy-two densely packed clenched fists emerging across both stone leaves from sill to pointed gothic apex!
+            for (int row = 0; row < 13; row++)
             {
-                float hy = y + 0.45f + row * 0.82f;
+                float hy = y + 0.44f + row * 0.77f;
                 int cols = row < 7 ? 7 : row < 10 ? 5 : 3;
                 for (int c = 0; c < cols; c++)
                 {
                     float u = cols == 1 ? 0f : (c + 0.5f) / cols * 2f - 1f;
-                    float x = u * (halfW * 0.88f) + rng.Signed() * 0.10f;
-                    if (Mathf.Abs(x) < 0.48f && row < 9) continue;
-                    float maxY = GothicCraft.ArchTop(x, halfW * 0.95f, springY, apexY - 0.22f);
+                    float x = u * (halfW * 0.88f) + rng.Signed() * 0.09f;
+                    if (Mathf.Abs(x) < 0.54f && row < 11) continue;
+                    float maxY = GothicCraft.ArchTop(x, halfW * 0.94f, springY, apexY - 0.20f);
                     if (hy > y + maxY - 0.28f) continue;
-                    float size = rng.Range(0.78f, 1.12f);
+                    float size = rng.Range(0.84f, 1.16f);
                     float s = x < 0f ? -1f : 1f;
-                    Vector3 dir = new Vector3(-s * rng.Range(0.55f, 0.96f), rng.Range(-0.28f, 0.52f), 0.10f).normalized;
-                    Frame hf = Frame.Facing(new Vector3(x, hy, zDoor + 0.14f + rng.Range(0f, 0.12f)), dir, Vector3.forward);
-                    Slot mat = (row + c) % 4 == 0 ? Slot.OldBrass : (row + c) % 3 == 1 ? Slot.OldBone : Slot.Stone;
+                    Vector3 dir = new Vector3(-s * rng.Range(0.62f, 0.98f), rng.Range(-0.28f, 0.46f), 0.10f).normalized;
+                    Frame hf = Frame.Facing(new Vector3(x, hy, zDoor + 0.12f + rng.Range(0f, 0.08f)), dir, Vector3.forward);
+                    Slot mat = (row + c) % 3 == 0 ? Slot.OldBrass : (row * 3 + c) % 7 == 0 ? Slot.OldBone : Slot.Stone;
                     ClosedHandRelief(part[mat], hf, size, s, 200 + row * 17 + c);
                 }
             }
@@ -1003,35 +1005,64 @@ namespace DarkMarsh
         }
 
         /// <summary>
-        /// One sculpted closed/clenched hand pressed in bas-relief against the Sealed Door: broad dorsal palm,
-        /// pronounced knuckles, and five tightly curled fingers clenched shut (never open splayed fingers).
+        /// One unmistakable sculpted CLENCHED FIST in bas-relief: slender wrist emerging directly out of the door stone,
+        /// compact cupped palm, four bold knuckle domes with tightly curled fingers pressed back into the palm (zero straight
+        /// protruding toes), and a thick thumb folded diagonally right across the front of the curled fingers.
         /// </summary>
         static void ClosedHandRelief(Shape shape, Frame frame, float size, float side, int seed)
         {
             var rng = new Rng(4900 + seed);
-            Vector3 At(float x, float y, float z) => frame.Point(new Vector3(x, y, z) * size);
-            // Forearm cuff emerging out of the door stone into a thick cupped dorsal palm.
+            float rollRad = (rng.Signed() * 14f) * Mathf.Deg2Rad;
+            float cr = Mathf.Cos(rollRad), sr = Mathf.Sin(rollRad);
+            Vector3 At(float x, float y, float z)
+            {
+                float rx = x * cr - y * sr;
+                float ry = x * sr + y * cr;
+                return frame.Point(new Vector3(rx, ry, z) * size);
+            }
+
+            // 1. Slender carved wrist & forearm sinking cleanly back into the stone door leaf (-Y sinks into stone).
             shape.Sweep(
-                new[] { At(0f, -0.05f, -0.42f), At(0f, 0.02f, -0.08f), At(0f, 0.08f, 0.22f), At(0f, 0.05f, 0.46f) },
-                new[] { V(0.11f, 0.08f) * size, V(0.11f, 0.075f) * size, V(0.21f, 0.085f) * size, V(0.19f, 0.055f) * size },
-                frame.X, 6);
-            // Four clenched fingers curling tightly inward and downward back into the palm (closed fist/clasp!).
+                new[] { At(0f, -0.12f, -0.44f), At(0f, -0.02f, -0.18f), At(0f, 0.03f, -0.01f), At(0f, 0.055f, 0.14f), At(0f, 0.06f, 0.26f) },
+                new[] { V(0.105f, 0.075f) * size, V(0.088f, 0.068f) * size, V(0.082f, 0.064f) * size, V(0.148f, 0.082f) * size, V(0.168f, 0.086f) * size },
+                frame.X, 8);
+            // Two taut carpal tendons along the emerging wrist so the transition from stone to wrist reads organically.
+            for (int t = -1; t <= 1; t += 2)
+                shape.Tube(new[] { At(t * 0.028f, -0.05f, -0.32f), At(t * 0.024f, 0.062f, -0.04f), At(t * 0.034f, 0.085f, 0.08f) },
+                    new[] { 0.018f * size, 0.017f * size, 0.014f * size }, 5);
+
+            // 2. Fleshy thenar thumb-base mound cupping the inner heel of the fist.
+            shape.Blob(At(-0.105f * side, 0.095f, 0.10f), new Vector3(0.078f, 0.068f, 0.098f) * size, 0.08f, seed, 6, 8);
+
+            // 3. Four prominent MCP knuckle domes + tightly curled fingers folded 180 deg back into the palm (BLUNT fist wall!).
+            float[] fx = { -0.126f, -0.042f, 0.042f, 0.126f };
+            float[] fTop = { 0.315f, 0.335f, 0.325f, 0.292f };
+            float[] fRad = { 0.043f, 0.044f, 0.042f, 0.038f };
             for (int f = 0; f < 4; f++)
             {
-                float x = (-0.15f + f * 0.10f) * side;
-                float reach = (f == 1 || f == 2 ? 0.25f : 0.21f) * rng.Range(0.95f, 1.06f);
-                Vector3 k0 = At(x, 0.09f, 0.40f);
-                Vector3 k1 = At(x * 1.04f, 0.11f, 0.40f + reach * 0.68f);
-                Vector3 k2 = At(x * 1.01f, 0.02f, 0.40f + reach * 1.05f);
-                Vector3 k3 = At(x * 0.94f, -0.07f, 0.40f + reach * 0.56f);
-                shape.Tube(new[] { k0, k1, k2, k3 }, new[] { 0.056f * size, 0.052f * size, 0.048f * size, 0.038f * size }, 5, 0f, 0, true, true);
+                float x = fx[f] * side;
+                float top = fTop[f];
+                float r = fRad[f] * size;
+                // Distinct round MCP knuckle dome protruding along the blunt distal edge of the fist!
+                shape.Blob(At(x, 0.072f, top + 0.018f), new Vector3(r * 1.12f, r * 1.05f, r * 1.10f), 0.06f, seed + f, 6, 8);
+                // Tightly folded finger: rises from knuckle dome into a proud curled phalanx roll (y=+0.155), bends sharply back into the palm crease!
+                Vector3 k0 = At(x, 0.055f, top);
+                Vector3 k1 = At(x, 0.146f, top - 0.018f);
+                Vector3 k2 = At(x, 0.158f, top - 0.118f);
+                Vector3 k3 = At(x, 0.082f, top - 0.178f);
+                shape.Tube(new[] { k0, k1, k2, k3 }, new[] { r * 1.02f, r * 1.04f, r * 0.98f, r * 0.82f }, 6, 0f, 0, true, true);
             }
-            // Heavy thumb folded tightly across the clenched knuckles, sealing the fist shut.
-            Vector3 t0 = At(-0.18f * side, 0.02f, 0.16f);
-            Vector3 t1 = At(-0.22f * side, 0.07f, 0.38f);
-            Vector3 t2 = At(-0.04f * side, 0.09f, 0.49f);
-            Vector3 t3 = At(0.11f * side, 0.04f, 0.46f);
-            shape.Tube(new[] { t0, t1, t2, t3 }, new[] { 0.058f * size, 0.054f * size, 0.048f * size, 0.038f * size }, 5, 0f, 0, true, true);
+
+            // 4. Bold unmistakable THUMB clamped diagonally right ACROSS the front face of the clenched fingers (y=+0.205 proud!).
+            Vector3 th0 = At(-0.145f * side, 0.068f, 0.055f);
+            Vector3 th1 = At(-0.188f * side, 0.142f, 0.175f);
+            Vector3 th2 = At(-0.048f * side, 0.204f, 0.212f);
+            Vector3 th3 = At( 0.088f * side, 0.188f, 0.205f);
+            Vector3 th4 = At( 0.122f * side, 0.154f, 0.186f);
+            shape.Tube(new[] { th0, th1, th2, th3, th4 },
+                new[] { 0.054f * size, 0.052f * size, 0.048f * size, 0.044f * size, 0.036f * size }, 7, 0f, 0, true, true);
+            // Pronounced thumb-knuckle joint catching grazing light as the thumb wraps over the index finger.
+            shape.Blob(th1, new Vector3(0.054f, 0.052f, 0.054f) * size, 0.05f, seed + 41, 6, 8);
         }
     }
 }

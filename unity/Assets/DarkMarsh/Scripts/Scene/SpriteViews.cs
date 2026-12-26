@@ -284,20 +284,26 @@ namespace DarkMarsh
         static readonly Color BurstEdgeBase = new Color(1f, 0.28f, 0.06f);
         static readonly Color BurstEdgeGlow = new Color(6.5f, 1.8f, 0.3f);
 
-        static readonly Color RisingBase = new Color(1f, 0.90f, 0.56f);
-        static readonly Color RisingGlow = new Color(4.0f, 3.05f, 1.38f);
-        static readonly Color RisingEdgeBase = new Color(0.98f, 0.74f, 0.30f);
-        static readonly Color RisingEdgeGlow = new Color(2.5f, 1.70f, 0.56f);
+        static readonly Color RisingBase = new Color(0.98f, 0.86f, 0.54f);
+        static readonly Color RisingGlow = new Color(1.65f, 1.18f, 0.42f);
+        static readonly Color RisingEdgeBase = new Color(1.0f, 0.84f, 0.36f);
+        static readonly Color RisingEdgeGlow = new Color(4.6f, 3.35f, 1.18f);
 
         static readonly Color SpitefulBase = new Color(1f, 0.99f, 0.96f);
         static readonly Color SpitefulGlow = new Color(9.6f, 9.4f, 9.0f);
         static readonly Color SpitefulEdgeBase = new Color(0.74f, 0.006f, 0.002f);
         static readonly Color SpitefulEdgeGlow = new Color(3.8f, 0.018f, 0.004f);
 
-        static readonly Color BlankBase = new Color(0.16f, 0.02f, 0.48f);
-        static readonly Color BlankGlow = new Color(0.42f, 0.08f, 1.95f);
-        static readonly Color BlankEdgeBase = new Color(0.08f, 0.01f, 0.30f);
-        static readonly Color BlankEdgeGlow = new Color(0.22f, 0.03f, 1.15f);
+        static readonly Color HandCoreBase = new Color(1.0f, 0.36f, 0.03f);
+        static readonly Color HandCoreGlow = new Color(9.2f, 1.95f, 0.08f);
+        static readonly Color HandEmberBase = new Color(0.85f, 0.05f, 0.005f);
+        static readonly Color HandEmberGlow = new Color(5.8f, 0.26f, 0.01f);
+
+        // Darker midnight-violet sculpted outer folds (near-zero ambient washout so deep pleats cast true indigo shadows!) + deep royal-violet inner frozen fire.
+        static readonly Color BlankBase = new Color(0.042f, 0.009f, 0.135f);
+        static readonly Color BlankGlow = new Color(0.022f, 0.004f, 0.095f);
+        static readonly Color BlankEdgeBase = new Color(0.22f, 0.04f, 0.65f);
+        static readonly Color BlankEdgeGlow = new Color(0.55f, 0.10f, 2.65f);
 
         static float SmoothRange(float edge0, float edge1, float x)
         {
@@ -669,11 +675,13 @@ namespace DarkMarsh
             if (entry.Voice != null && entry.Voice.isPlaying)
                 entry.Voice.volume = fs.Phase == SpritePhase.Fading ? Mathf.Clamp01(1f - p) * 0.6f : 0.88f;
 
-            // White-hot core and fierce red edges.
-            float intensity = fs.Phase == SpritePhase.Fading ? Mathf.Lerp(1f, 0.2f, p) : Mathf.Lerp(0.35f, 1.15f, heat);
+            // White-hot core and fierce red edges; at burnout the charred FinalHand glows molten orange-amber from inside.
+            bool handOnly = fs.Phase == SpritePhase.Fading && p > 0.35f || heat < 0.24f;
+            float intensity = fs.Phase == SpritePhase.Fading ? Mathf.Lerp(1f, 0.28f, p) : Mathf.Lerp(0.35f, 1.15f, heat);
             if (fs.Phase == SpritePhase.WindingUp) intensity *= 1.25f;
             else if (fs.Phase == SpritePhase.Striking) intensity *= 1.45f;
-            SetMaterials(entry, SpitefulBase, SpitefulGlow, SpitefulEdgeBase, SpitefulEdgeGlow, intensity);
+            if (handOnly) SetMaterials(entry, HandCoreBase, HandCoreGlow, HandEmberBase, HandEmberGlow, Mathf.Max(0.42f, intensity));
+            else SetMaterials(entry, SpitefulBase, SpitefulGlow, SpitefulEdgeBase, SpitefulEdgeGlow, intensity);
 
             float twitch = 0.72f + 0.56f * Mathf.PerlinNoise(fs.Age * 17f, entry.Id * 3.1f);
             entry.Lamp.color = fs.Phase == SpritePhase.Striking ? new Color(1f, 0.92f, 0.86f) : new Color(1f, 0.24f, 0.12f);

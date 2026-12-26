@@ -24,7 +24,7 @@ namespace DarkMarsh
         {
             public Part Host;
             public Vector3 LocalPoint, LocalDirection;
-            public float Age, Life, Size;
+            public float Age, Life, Size, Ragged, RiseBias;
         }
 
         struct FlameEntry
@@ -200,19 +200,21 @@ namespace DarkMarsh
         protected Part AddFlame(Part host, Vector3 tip, float height, float radius)
         {
             int idx = flames.Count;
+            // Full, legible flame silhouettes readable at 12 m in the dark marsh.
+            float h = height * 1.68f, r = radius * 1.52f;
             Part part = Add("Candle flame " + (idx + 1), host, tip);
             // Organic pointed teardrop profile, anchored at wick base (y = 0) so pitch/roll pivots naturally.
-            part[Slot.Lantern].Lathe(8, false,
-                V(radius * 0.25f, 0f),
-                V(radius * 0.85f, height * 0.14f),
-                V(radius * 1.0f, height * 0.30f),
-                V(radius * 0.72f, height * 0.56f),
-                V(radius * 0.34f, height * 0.80f),
-                V(radius * 0.05f, height));
+            part[Slot.Lantern].Lathe(10, false,
+                V(r * 0.28f, 0f),
+                V(r * 0.92f, h * 0.14f),
+                V(r * 1.08f, h * 0.30f),
+                V(r * 0.76f, h * 0.58f),
+                V(r * 0.36f, h * 0.82f),
+                V(r * 0.05f, h));
             flames.Add(new FlameEntry
             {
                 Part = part,
-                Height = height,
+                Height = h,
                 Phase = idx * 2.39996f + rng.Range(0f, 6.28f),
                 Rate = 3.2f + (idx % 5) * 0.73f + rng.Range(0f, 0.6f),
                 Seed = idx * 17 + 5
@@ -250,40 +252,52 @@ namespace DarkMarsh
                     entry.Part.Hidden = true;
                     continue;
                 }
-                if (f <= 0.01f)
+                if (f <= 0.04f)
                 {
-                    // Zero flicker: dead still, perfectly upright, razor-even — immediately feels wrong.
+                    // Blank (0 flicker): unnaturally tall, needle-thin, razor-vertical, dead-still — immediately feels wrong!
                     entry.Part.Hidden = false;
                     entry.Part.Position = entry.Part.RestPosition;
                     entry.Part.Euler = Vector3.zero;
-                    partScales[entry.Part] = Vector3.one;
+                    partScales[entry.Part] = new Vector3(0.72f, 1.62f, 0.72f);
                     continue;
                 }
-                float t = clock * Mathf.Lerp(0.85f, 2.35f, f) * entry.Rate + entry.Phase;
+                float t = clock * Mathf.Lerp(0.82f, 2.65f, f) * entry.Rate + entry.Phase;
                 float n1 = Mathf.Sin(t) + 0.55f * Mathf.Sin(t * 2.31f + entry.Seed);
                 float n2 = Mathf.Cos(t * 1.47f + entry.Seed * 0.7f) + 0.5f * Mathf.Sin(t * 3.17f);
-                float gust = Noise.Value(clock * Mathf.Lerp(1.8f, 9.5f, f) + entry.Seed, entry.Seed * 1.3f) * 2f - 1f;
-                float wild = Mathf.Clamp01((f - 0.35f) / 0.65f);
+                float gust = Noise.Value(clock * Mathf.Lerp(1.8f, 10.5f, f) + entry.Seed, entry.Seed * 1.3f) * 2f - 1f;
+                float wild = Mathf.Clamp01((f - 0.38f) / 0.62f);
 
-                // Whip lean: calm 10-14 deg sway for Rising, violent 45-58 deg whipping gusts for Spiteful.
-                float leanAmp = Mathf.Lerp(11f, 52f, f * f);
-                float pitch = (n1 * 0.55f + gust * 0.75f * wild) * leanAmp;
-                float roll = (n2 * 0.55f - gust * 0.65f * wild) * leanAmp;
+                if (wild <= 0.08f)
+                {
+                    // Rising: lush, warm, full teardrop flames swaying gently and peacefully upward together.
+                    float swayX = Mathf.Sin(clock * 1.55f + entry.Phase * 0.35f) * 8f + n1 * 4f;
+                    float swayZ = Mathf.Cos(clock * 1.32f + entry.Phase * 0.4f) * 9f + n2 * 4f;
+                    float breathe = 1.24f + 0.14f * Mathf.Sin(clock * 2.1f + entry.Phase);
+                    entry.Part.Hidden = false;
+                    entry.Part.Position = entry.Part.RestPosition;
+                    entry.Part.Euler = new Vector3(swayX, 0f, swayZ);
+                    partScales[entry.Part] = new Vector3(1.22f, breathe, 1.22f);
+                    continue;
+                }
 
-                // Guttering: at high flicker each flame violently stretches, plunges down toward its wick, and nearly snuffs out.
-                float dipWave = Mathf.Sin(t * 1.15f + entry.Seed * 0.4f) * 0.5f + gust * 0.65f;
-                bool almostOut = wild > 0.55f && dipWave < -0.62f;
-                bool winkOut = wild > 0.78f && dipWave < -0.92f;
+                // Spiteful: violent horizontal whipping (48..72 deg), wild height swings, roughly a third guttered or snuffed!
+                float leanAmp = Mathf.Lerp(26f, 68f, wild);
+                float pitch = (n1 * 0.6f + gust * 0.95f) * leanAmp;
+                float roll = (n2 * 0.65f - gust * 0.85f + (i % 2 == 0 ? 0.45f : -0.45f)) * leanAmp;
+
+                float dipWave = Mathf.Sin(t * 1.25f + entry.Seed * 0.6f) * 0.55f + gust * 0.75f;
+                bool winkOut = wild > 0.65f && (dipWave < -0.58f || ((i + Mathf.FloorToInt(clock * 3.2f)) % 4 == 0 && dipWave < 0.05f));
+                bool almostOut = !winkOut && dipWave < -0.18f;
                 float stretchY = almostOut
-                    ? Mathf.Lerp(0.24f, 0.42f, Mathf.Clamp01((dipWave + 0.95f) * 3f))
-                    : 1f + f * (0.28f * Mathf.Sin(t * 1.9f) + 0.35f * Mathf.Max(0f, gust) * wild);
-                float wideXZ = almostOut ? 0.55f : Mathf.Lerp(1f, 0.76f, Mathf.Clamp01((stretchY - 1f) * 1.2f));
-                float sink = almostOut ? -entry.Height * 0.32f : 0f;
+                    ? Mathf.Lerp(0.22f, 0.48f, Mathf.Clamp01((dipWave + 0.65f) * 2.2f))
+                    : 1.05f + wild * (0.45f * Mathf.Sin(t * 2.1f) + 0.65f * Mathf.Max(0f, gust));
+                float wideXZ = almostOut ? 0.58f : Mathf.Lerp(0.95f, 0.58f, Mathf.Clamp01((stretchY - 0.9f) * 0.9f));
+                float sink = almostOut ? -entry.Height * 0.28f : 0f;
 
                 entry.Part.Hidden = winkOut;
                 entry.Part.Position = entry.Part.RestPosition + new Vector3(0f, sink, 0f);
                 entry.Part.Euler = new Vector3(pitch, 0f, roll);
-                partScales[entry.Part] = new Vector3(wideXZ, Mathf.Clamp(stretchY, 0.20f, 1.65f), wideXZ);
+                partScales[entry.Part] = new Vector3(wideXZ, Mathf.Clamp(stretchY, 0.20f, 1.95f), wideXZ);
             }
         }
 
@@ -307,48 +321,59 @@ namespace DarkMarsh
                 ventStep++;
                 if (ragged <= 0.05f)
                 {
-                    // Steady clock: exact metronome interval, uniform crisp puffs from all vents together.
-                    for (int i = 0; i < vents.Count; i++) EmitVent(vents[i], 0.92f, 1.35f);
+                    // Blank (steady clock): crisp, identical twin/symmetric metronome beads straight up from ALL vents in lockstep!
+                    for (int i = 0; i < vents.Count; i++)
+                    {
+                        VentEntry v = vents[i];
+                        Vector3 dir = new Vector3(v.LocalDirection.x * 0.22f, 1.15f, v.LocalDirection.z * 0.22f).normalized;
+                        EmitVent(v, dir, 0.72f, 1.75f, 0f, 1.15f);
+                    }
                     ventTimer += baseInterval;
                 }
                 else if (ragged < 0.6f)
                 {
-                    // Slow sleeper: gentle unhurried breaths from one or two vents with calm drift.
-                    VentEntry v = vents[ventCursor++ % vents.Count];
-                    EmitVent(v, 0.85f, 2.2f);
-                    float jitter = (Noise.Value(ventStep * 2.3f, 7f) - 0.5f) * 0.45f * ragged;
+                    // Rising (slow sleeper): one single long, lazy, soft plume drifting slowly straight skyward like a sleeping sigh.
+                    VentEntry v = vents[0];
+                    Vector3 upDir = new Vector3(0.04f * Mathf.Sin(ventStep * 1.1f), 1.0f, -0.06f).normalized;
+                    EmitVent(v, upDir, 1.18f, 3.6f, 0.25f, 1.45f);
+                    EmitVent(v, upDir * 0.78f, 0.92f, 3.0f, 0.25f, 1.25f);
+                    float jitter = (Noise.Value(ventStep * 2.3f, 7f) - 0.5f) * 0.35f * ragged;
                     ventTimer += baseInterval * (1f + jitter);
                 }
                 else
                 {
-                    // Panicked animal: ragged double-gasps, uneven burst sizes, rapid erratic panting.
-                    int count = ventStep % 3 == 0 ? Mathf.Min(2, vents.Count) : 1;
+                    // Spiteful (panicked animal): violent, jagged asymmetric side-blasts erupting wide past both shoulders!
+                    int count = ventStep % 2 == 0 ? Mathf.Min(3, vents.Count) : Mathf.Min(2, vents.Count);
                     for (int c = 0; c < count; c++)
                     {
-                        VentEntry v = vents[(ventCursor + c * 2) % vents.Count];
-                        float strength = 0.75f + Noise.Value(ventStep * 3.7f + c, 11f) * 0.95f;
-                        EmitVent(v, strength, 1.15f);
+                        VentEntry v = vents[(ventCursor + c) % vents.Count];
+                        float sideSign = (v.LocalPoint.x >= 0f ? 1f : -1f) * (c == 0 ? 1f : -1f);
+                        float spray = (Noise.Value(ventStep * 4.1f + c, 17f) - 0.5f) * 0.9f;
+                        Vector3 jet = new Vector3(sideSign * (1.25f + Mathf.Abs(spray) * 0.65f), 0.42f + spray * 0.45f, -0.35f + spray * 0.5f).normalized;
+                        float strength = 1.25f + Noise.Value(ventStep * 3.7f + c, 11f) * 0.95f;
+                        EmitVent(v, jet, strength, 1.45f, 1f, 0.28f);
                     }
                     ventCursor += 1 + ventStep % 2;
-                    // Alternating short gasp (0.32x) and hitch (1.65x) so the rhythm feels panicked.
-                    float rhythm = ventStep % 3 == 1 ? 0.34f : ventStep % 3 == 2 ? 0.62f : 1.72f;
-                    ventTimer += Mathf.Max(0.16f, baseInterval * rhythm);
+                    float rhythm = ventStep % 3 == 1 ? 0.32f : ventStep % 3 == 2 ? 0.58f : 1.55f;
+                    ventTimer += Mathf.Max(0.14f, baseInterval * rhythm);
                 }
             }
         }
 
-        void EmitVent(VentEntry v, float strength, float life)
+        void EmitVent(VentEntry v, Vector3 dir, float strength, float life, float ragged, float riseBias)
         {
-            pendingBreaths.Add(new SteamBreath(v.Host, v.LocalPoint, v.LocalDirection * (0.9f + strength * 0.65f), v.Size * strength));
-            if (activeVentPuffs.Count >= 18) activeVentPuffs.RemoveAt(0);
+            pendingBreaths.Add(new SteamBreath(v.Host, v.LocalPoint, dir * (0.95f + strength * 0.75f), v.Size * strength));
+            if (activeVentPuffs.Count >= 26) activeVentPuffs.RemoveAt(0);
             activeVentPuffs.Add(new VentPuff
             {
                 Host = v.Host,
                 LocalPoint = v.LocalPoint,
-                LocalDirection = v.LocalDirection,
+                LocalDirection = dir,
                 Age = 0f,
                 Life = life,
-                Size = v.Size * strength
+                Size = v.Size * strength,
+                Ragged = ragged,
+                RiseBias = riseBias
             });
         }
 

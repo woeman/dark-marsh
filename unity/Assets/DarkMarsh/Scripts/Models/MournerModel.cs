@@ -19,6 +19,7 @@ namespace DarkMarsh
         Part barsLeft, barsRight;
         readonly Part[] shards = new Part[3], halves = new Part[2], hoodHalves = new Part[2];
         readonly Part[] fingers = new Part[2], tips = new Part[2];
+        Vector3 baseHeadEuler;
 
         public struct Pose
         {
@@ -1132,7 +1133,7 @@ namespace DarkMarsh
             Waist.Euler = now.Waist + new Vector3(lunge * 12f + fold * 41f, 0f, 0f);
             Body.Euler = now.Body + new Vector3(lunge * 8f + fold * 44f, b * 4f * loose, a * 1.5f * loose + crack * 5f);
             neck.Euler = now.Neck + new Vector3(fold * 24f - lunge * 12f + rev * 8f, 0f, a * 5f * loose * (1f - rev));
-            Head.Euler = now.Head + new Vector3(b * 3f * loose + fold * 18f - lunge * 8f + rev * 14f, c * 7f * loose * (1f - rev), (b * 5f * loose - fold * 14f) * (1f - rev));
+            baseHeadEuler = Head.Euler = now.Head + new Vector3(b * 3f * loose + fold * 18f - lunge * 8f + rev * 14f, c * 7f * loose * (1f - rev), (b * 5f * loose - fold * 14f) * (1f - rev));
             Head.Position = Head.RestPosition + new Vector3(0f, 0.05f * Smooth(0.35f, 0.6f, reach), 0f);
 
             float open = Mathf.Max(Smooth(0.7f, 0.86f, reach) * (0.78f + 0.22f * lunge), fold * 0.4f) * (1f - rev);
@@ -1199,11 +1200,15 @@ namespace DarkMarsh
 
         protected override void ApplyMaskTilt(float tiltDegrees, float clock)
         {
-            float sway = Mathf.Abs(tiltDegrees) > 0.2f ? Mathf.Sin(clock * 2.8f) * 2.1f + Mathf.Sin(clock * 6.9f) * 0.8f : 0f;
-            float tilt = tiltDegrees + sway;
+            bool crooked = Mathf.Abs(tiltDegrees) > 1f;
+            bool rising = !crooked && currentTells.Flicker > 0.1f;
+            float sway = crooked ? Mathf.Sin(clock * 3.2f) * 3.5f + Mathf.Sin(clock * 7.5f) * 1.6f : 0f;
+            float tilt = crooked ? tiltDegrees * 2.55f + sway : 0f;
             float rad = tilt * Mathf.Deg2Rad;
-            maskMount.Euler = new Vector3(Mathf.Abs(tilt) * 0.2f, tilt * 0.3f, tilt);
-            maskMount.Position = maskMount.RestPosition + new Vector3(Mathf.Sin(rad) * 0.025f, -Mathf.Abs(Mathf.Sin(rad)) * 0.02f, 0f);
+            float skyLift = rising ? -16f : 0f;
+            maskMount.Euler = new Vector3(skyLift + Mathf.Abs(tilt) * 0.26f, tilt * 0.36f, tilt);
+            maskMount.Position = maskMount.RestPosition + new Vector3(Mathf.Sin(rad) * 0.068f, -Mathf.Abs(Mathf.Sin(rad)) * 0.052f, crooked ? 0.024f : 0f);
+            Head.Euler = new Vector3(baseHeadEuler.x + (rising ? -18f : crooked ? 10f : 0f), baseHeadEuler.y, crooked ? tilt * 0.45f : 0f);
         }
 
         protected override void ApplySpriteTell(SoulTells tells, float clock)

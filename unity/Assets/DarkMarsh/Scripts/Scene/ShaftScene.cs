@@ -30,7 +30,7 @@ namespace DarkMarsh
 
         Light crawlerSpot, chapelFill, rootPulseLight, skySun;
         Exposure exposure;
-        Material coldGlassMat, violetGlowMat, cityLightMat, waterCurtainMat, coldStoneMat, candleFlameMat, paleWingMat;
+        Material coldGlassMat, violetGlowMat, cityLightMat, waterCurtainMat, coldStoneMat, candleFlameMat, paleWingMat, wingBodyMat, wingLightMat;
         Renderer rootVeinRenderer;
         readonly MaterialPropertyBlock veinBlock = new MaterialPropertyBlock();
         readonly List<Transform> arrowRoots = new List<Transform>();
@@ -123,11 +123,21 @@ namespace DarkMarsh
 
             waterCurtainMat = Materials.SeeThrough("ShaftWaterCurtain", Texture2D.whiteTexture, new Color(0.68f, 0.74f, 0.92f, 0.18f), 8, true);
 
-            paleWingMat = new Material(Materials.Get(Slot.Wax)) { name = "ShaftPaleWing" };
-            paleWingMat.SetColor("_BaseColor", new Color(0.86f, 0.85f, 0.94f));
-            paleWingMat.SetColor(EmissiveId, new Color(0.32f, 0.28f, 0.52f));
-            paleWingMat.SetFloat("_EmissiveExposureWeight", 0f);
-            HDMaterial.ValidateMaterial(paleWingMat);
+            // Delicate gossamer translucent wing membrane, dark-ivory bone body/veins, and dim soft chest heart-light.
+            paleWingMat = Materials.SeeThrough("ShaftWingMembrane", Texture2D.whiteTexture, new Color(0.84f, 0.84f, 0.96f, 0.28f), 10, true);
+
+            wingBodyMat = new Material(Materials.Get(Slot.OldBone)) { name = "ShaftWingBody" };
+            wingBodyMat.SetColor("_BaseColor", new Color(0.26f, 0.24f, 0.32f));
+            wingBodyMat.SetFloat("_Smoothness", 0.38f);
+            wingBodyMat.SetColor(EmissiveId, new Color(0.02f, 0.015f, 0.05f));
+            wingBodyMat.SetFloat("_EmissiveExposureWeight", 0f);
+            HDMaterial.ValidateMaterial(wingBodyMat);
+
+            wingLightMat = new Material(Materials.Get(Slot.Lantern)) { name = "ShaftWingLight" };
+            wingLightMat.SetColor("_BaseColor", new Color(0.98f, 0.93f, 0.86f));
+            wingLightMat.SetColor(EmissiveId, new Color(1.65f, 1.45f, 1.25f));
+            wingLightMat.SetFloat("_EmissiveExposureWeight", 0f);
+            HDMaterial.ValidateMaterial(wingLightMat);
         }
 
         RigView BuildShaftView(ShaftModel model, Transform parent)
@@ -144,7 +154,14 @@ namespace DarkMarsh
                 foreach (MeshRenderer mr in tr.GetComponentsInChildren<MeshRenderer>())
                 {
                     if (isWater) { mr.sharedMaterial = waterCurtainMat; mr.shadowCastingMode = ShadowCastingMode.Off; continue; }
-                    if (isWinged) { mr.sharedMaterial = paleWingMat; mr.shadowCastingMode = ShadowCastingMode.Off; continue; }
+                    if (isWinged)
+                    {
+                        mr.shadowCastingMode = ShadowCastingMode.Off;
+                        if (mr.gameObject.name.EndsWith(" Wax")) mr.sharedMaterial = paleWingMat;
+                        else if (mr.gameObject.name.EndsWith(" Sprite")) mr.sharedMaterial = wingLightMat;
+                        else if (mr.gameObject.name.EndsWith(" OldBone")) mr.sharedMaterial = wingBodyMat;
+                        continue;
+                    }
                     if (isCityLight) { mr.sharedMaterial = cityLightMat; mr.shadowCastingMode = ShadowCastingMode.Off; continue; }
                     if (isCandle) { mr.sharedMaterial = candleFlameMat; mr.shadowCastingMode = ShadowCastingMode.Off; continue; }
                     if (mr.gameObject.name.EndsWith(" Glass")) mr.sharedMaterial = coldGlassMat;

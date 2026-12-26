@@ -4,15 +4,16 @@ namespace DarkMarsh
 {
     /// <summary>
     /// The fire sprite locked inside every machine or freed into the marsh: a thin burning figure with black eyes and a mouth,
-    /// about 1 unit tall. Freed sprites also carry sculpted variants for the calm human face, blank oval face, unmoving fire
-    /// pillar, and final burning hand.
+    /// about 1 unit tall. Freed sprites also carry sculpted variants for Rising's half-flame tired human face and sculpted arms,
+    /// Blank's still faceless figure in deep folds of frozen violet fire, and Spiteful's thin charred ember-breaking final hand.
     /// </summary>
     public sealed class SpriteBody
     {
         public readonly Part Root, Chest, Head, Jaw;
         public readonly Part[] Arms = new Part[2], Forearms = new Part[2], Flames = new Part[3];
         /// <summary>Optional parts built only for freed sprites (null inside caged machines).</summary>
-        public readonly Part Tail, Ribs, SkullFace, CalmFace, BlankFace, StillPillar, FinalHand, RisingVeil, SpiteAura, BlankCrown;
+        public readonly Part CoreChest, Tail, Ribs, SkullFace, CalmFace, BlankFace, StillPillar, FinalHand, RisingVeil, RisingTorso, SpiteAura, BlankCrown, BlankTorso;
+        public readonly Part[] RisingArms = new Part[2], RisingForearms = new Part[2], BlankArms = new Part[2];
         readonly Vector3 home;
         readonly float size;
 
@@ -20,6 +21,12 @@ namespace DarkMarsh
         {
             float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
             return t * t * (3f - 2f * t);
+        }
+
+        static float Bump(float x, float y, float cx, float cy, float sx, float sy)
+        {
+            float dx = (x - cx) / sx, dy = (y - cy) / sy;
+            return Mathf.Exp(-(dx * dx + dy * dy) * 0.5f);
         }
 
         public struct Pose
@@ -44,7 +51,7 @@ namespace DarkMarsh
             Jaw = Add("Sprite jaw", Head, new Vector3(0f, 0.055f, 0.01f));
             Shape S(Part part, Slot slot) => part[slot].Place(Vector3.zero, Vector3.zero, size);
 
-            // Lower body: flickering tongues of fire (on its own Tail part when freed so Blank can swap to an unmoving pillar).
+            // Lower body: flickering tongues of fire (on its own Tail part when freed so Blank can swap to frozen fire folds).
             Part tailHost = freed ? (Tail = Add("Sprite tail", Root, Vector3.zero)) : Root;
             S(tailHost, Slot.Sprite).Sweep(Curve.Through(12, new Vector3(0f, 0.17f, 0f), new Vector3(0f, 0.04f, 0.01f), new Vector3(0.02f, -0.14f, -0.02f), new Vector3(-0.04f, -0.32f, 0.03f), new Vector3(0.05f, -0.52f, -0.02f)),
                 Curve.Radii(12, V(0.068f, 0.054f), V(0.086f, 0.066f), V(0.10f, 0.082f), V(0.058f, 0.056f), V(0.005f, 0.005f)), Vector3.right, 12, 3f);
@@ -56,11 +63,11 @@ namespace DarkMarsh
                 S(tailHost, tongueSlot).Tube(Curve.Through(8, out_ * 0.055f, out_ * (wide + 0.07f) + Vector3.down * 0.16f, out_ * wide + Vector3.down * (0.32f + i % 4 * 0.055f)), Curve.Taper(8, 0.036f, 0.004f), 7);
             }
 
-            // Torso & inner ribs.
-            S(Chest, Slot.Sprite).Sweep(Curve.Through(9, new Vector3(0f, 0f, 0f), new Vector3(0f, 0.1f, 0.015f), new Vector3(0f, 0.19f, 0f), new Vector3(0f, 0.28f, 0.006f)), Curve.Radii(9, V(0.068f, 0.052f), V(0.112f, 0.076f), V(0.122f, 0.062f), V(0.034f, 0.034f)), Vector3.right, 14, 3f);
-            // Organic burning deltoid flares bridging chest into shoulders so raised arms never detach with hard caps.
+            // Default torso & inner ribs (isolated onto CoreChest when freed so Rising & Blank can wear sculpted human forms cleanly).
+            Part chestHost = freed ? (CoreChest = Add("Sprite core chest", Chest, Vector3.zero)) : Chest;
+            S(chestHost, Slot.Sprite).Sweep(Curve.Through(9, new Vector3(0f, 0f, 0f), new Vector3(0f, 0.1f, 0.015f), new Vector3(0f, 0.19f, 0f), new Vector3(0f, 0.28f, 0.006f)), Curve.Radii(9, V(0.068f, 0.052f), V(0.112f, 0.076f), V(0.122f, 0.062f), V(0.034f, 0.034f)), Vector3.right, 14, 3f);
             for (int s = -1; s <= 1; s += 2)
-                S(Chest, Slot.Sprite).Blob(new Vector3(s * 0.105f, 0.205f, 0f), new Vector3(0.048f, 0.044f, 0.044f), 0.12f, s + 3, 7, 10);
+                S(chestHost, Slot.Sprite).Blob(new Vector3(s * 0.105f, 0.205f, 0f), new Vector3(0.048f, 0.044f, 0.044f), 0.12f, s + 3, 7, 10);
             Part ribHost = freed ? (Ribs = Add("Sprite ribs", Chest, Vector3.zero)) : Chest;
             for (int s = -1; s <= 1; s += 2)
                 for (int k = 0; k < 4; k++)
@@ -81,7 +88,7 @@ namespace DarkMarsh
             if (freed)
                 S(Jaw, Slot.Furnace).Sweep(Curve.Through(9, new Vector3(-0.058f, -0.012f, 0.008f), new Vector3(-0.048f, -0.072f, 0.052f), new Vector3(0f, -0.102f, 0.082f), new Vector3(0.048f, -0.072f, 0.052f), new Vector3(0.058f, -0.012f, 0.008f)), Curve.Radii(9, V(0.012f, 0.012f), V(0.018f, 0.014f), V(0.012f, 0.012f)), Vector3.up, 7, 3f);
 
-            // Crown flames.
+            // Crown flames (for caged, bursting and Spiteful sprites).
             for (int f = 0; f < 3; f++)
             {
                 Part flame = Flames[f] = Add("Sprite flame " + (f + 1), Head, new Vector3(0f, 0.16f, -0.01f));
@@ -94,7 +101,7 @@ namespace DarkMarsh
                 }
             }
 
-            // Arms & long gaunt fingers (overlapped smoothly into shoulder and elbow so raised/bent poses show zero gaps).
+            // Default gaunt limbs (for caged, bursting and Spiteful sprites).
             for (int i = 0; i < 2; i++)
             {
                 float s = i == 0 ? 1f : -1f;
@@ -111,46 +118,45 @@ namespace DarkMarsh
 
             if (!freed) return;
 
-            // --- Rising's 1-second calm human face: pure 3D gothic sculptural relief (brow, nose bridge, recessed orbital hollows, closed eyelids, serene lips — zero cartoon lines!) ---
-            CalmFace = Add("Sprite calm face", Head, new Vector3(0f, -0.025f, 0.008f));
+            // =========================================================================
+            // 1. RISING: Tired, kind, particular human face HALF MADE OF FLAME + real sculpted human torso, arms & hands
+            // =========================================================================
+            CalmFace = Add("Sprite calm face", Head, new Vector3(0f, -0.015f, 0.006f));
             CalmFace.Hidden = true;
-            CalmFace[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size * 1.22f).Surface(42, 34, true, (u, v) =>
-            {
-                Vector3 d = Face.Direction(u, v);
-                Vector3 p = Face.Point(d, 0.18f);
-                float wide = Mathf.Abs(p.x), front = SmoothRange(0.10f, 0.58f, d.z);
-                // Deepen classical sculptural planes so directional golden light models brow, cheekbones, closed lids and lips naturally.
-                float browRidge = Mathf.Exp(-Mathf.Pow((p.y - 0.136f) / 0.011f, 2f)) * SmoothRange(0.062f, 0.015f, wide);
-                float socket = Mathf.Exp(-(Mathf.Pow((wide - Face.EyeSpread) / 0.017f, 2f) + Mathf.Pow((p.y - 0.114f) / 0.011f, 2f)));
-                float lid = Mathf.Exp(-(Mathf.Pow((wide - Face.EyeSpread) / 0.011f, 2f) + Mathf.Pow((p.y - 0.113f) / 0.0055f, 2f)));
-                float bow = (wide - Face.EyeSpread) / 0.014f, lash = 0.107f + 0.0032f * bow * bow;
-                float lashCrease = Mathf.Exp(-Mathf.Pow((p.y - lash) / 0.0018f, 2f)) * SmoothRange(1.15f, 0.55f, Mathf.Abs(bow));
-                float noseBridge = Mathf.Exp(-(Mathf.Pow(p.x / 0.009f, 2f) + Mathf.Pow((p.y - 0.095f) / 0.028f, 2f)));
-                float lipFull = Mathf.Exp(-(Mathf.Pow(p.x / 0.020f, 2f) + Mathf.Pow((p.y - 0.044f) / 0.007f, 2f)));
-                float lipPart = Mathf.Exp(-(Mathf.Pow(p.x / 0.017f, 2f) + Mathf.Pow((p.y - 0.043f) / 0.0018f, 2f)));
-                float chin = Mathf.Exp(-(Mathf.Pow(p.x / 0.016f, 2f) + Mathf.Pow((p.y - 0.016f) / 0.011f, 2f)));
-                p.z += front * (0.0085f * browRidge - 0.0135f * socket + 0.0110f * lid - 0.0045f * lashCrease
-                    + 0.0095f * noseBridge + 0.0065f * lipFull - 0.0042f * lipPart + 0.0055f * chin);
-                return p;
-            }, new Vector3(0f, 0.118f, 0f), null, 2f, 2f);
-            CalmFace[Slot.Sprite].ResetPlace();
+            BuildRisingCalmFace(CalmFace, size);
 
-            // --- Rising's delicate silky fire wisps trailing gracefully downward-back from shoulders and waist ---
+            RisingTorso = Add("Sprite rising torso", Chest, Vector3.zero);
+            RisingTorso.Hidden = true;
+            BuildRisingTorso(RisingTorso, size);
+
+            for (int i = 0; i < 2; i++)
+            {
+                float s = i == 0 ? 1f : -1f;
+                RisingArms[i] = Add("Sprite rising arm " + i, Chest, new Vector3(s * 0.116f, 0.202f, 0f));
+                RisingForearms[i] = Add("Sprite rising forearm " + i, RisingArms[i], new Vector3(s * 0.008f, -0.210f, 0f));
+                RisingArms[i].Hidden = true;
+                RisingForearms[i].Hidden = true;
+                BuildRisingArm(RisingArms[i], RisingForearms[i], s, size);
+            }
+
+            // Delicate silky pale-gold fire wisps trailing gracefully from the flame-side shoulder and lower robe.
             RisingVeil = Add("Sprite rising veil", Chest, Vector3.zero);
             RisingVeil.Hidden = true;
             for (int s = -1; s <= 1; s += 2)
-                for (int r = 0; r < 2; r++)
+                for (int r = 0; r < 3; r++)
                 {
-                    float lift = 0.17f - r * 0.09f, outX = 0.11f + r * 0.04f;
-                    S(RisingVeil, Slot.Furnace).Tube(Curve.Through(9,
-                        new Vector3(s * 0.07f, lift, -0.04f),
-                        new Vector3(s * (outX + 0.04f), lift - 0.16f, -0.10f),
-                        new Vector3(s * (outX + 0.09f), lift - 0.38f, -0.14f),
-                        new Vector3(s * (outX + 0.05f), lift - 0.62f, -0.16f)),
-                        Curve.Taper(9, 0.014f - r * 0.003f, 0.0018f), 6);
+                    float lift = 0.20f - r * 0.085f, outX = 0.095f + r * 0.036f;
+                    S(RisingVeil, Slot.Furnace).Tube(Curve.Through(11,
+                        new Vector3(s * 0.068f, lift, -0.035f),
+                        new Vector3(s * (outX + 0.035f), lift - 0.15f, -0.085f),
+                        new Vector3(s * (outX + 0.075f), lift - 0.36f, -0.115f),
+                        new Vector3(s * (outX + 0.032f), lift - 0.62f, -0.145f)),
+                        Curve.Taper(11, 0.011f - r * 0.002f, 0.0014f), 7);
                 }
 
-            // --- Spiteful's ragged, asymmetric predatory crimson dorsal crest and wild swept-back spine tongues (never symmetrical wings) ---
+            // =========================================================================
+            // 2. SPITEFUL: Predatory asymmetric dorsal spine tongues + thin charred ember-breaking FinalHand
+            // =========================================================================
             SpiteAura = Add("Sprite spite aura", Chest, Vector3.zero);
             SpiteAura.Hidden = true;
             for (int i = 0; i < 11; i++)
@@ -176,108 +182,579 @@ namespace DarkMarsh
                     Curve.Taper(7, 0.026f, 0.0025f), 6);
             }
 
-            // --- Blank's smooth featureless face (no eyes, no nose, no mouth) ---
-            BlankFace = Add("Sprite blank face", Head, new Vector3(0f, 0.115f, 0.006f));
-            BlankFace.Hidden = true;
-            S(BlankFace, Slot.Sprite).Lathe(20, false,
-                V(0.018f, -0.105f),
-                V(0.056f, -0.080f),
-                V(0.078f, -0.020f),
-                V(0.084f, 0.042f),
-                V(0.072f, 0.095f),
-                V(0.036f, 0.125f),
-                V(0.006f, 0.135f));
+            FinalHand = Add("Sprite final hand", Root, new Vector3(0f, 0.06f, 0f));
+            FinalHand.Hidden = true;
+            BuildCharredFinalHand(FinalHand, size);
 
-            // --- Blank's smooth fluted motionless gothic flame crest (fire frozen vertically like cold violet glass — zero gaps or spiky pins) ---
-            BlankCrown = Add("Sprite blank crown", Head, new Vector3(0f, 0.175f, 0f));
+            // =========================================================================
+            // 3. BLANK: Still, faceless human outline in darker violet with deep sculpted folds of frozen fire
+            // =========================================================================
+            BlankFace = Add("Sprite blank face", Head, new Vector3(0f, 0.105f, 0.004f));
+            BlankFace.Hidden = true;
+            BuildBlankFace(BlankFace, size);
+
+            BlankCrown = Add("Sprite blank crown", Head, new Vector3(0f, 0.165f, -0.012f));
             BlankCrown.Hidden = true;
-            S(BlankCrown, Slot.Sprite).Lathe(18, false,
-                V(0.072f, 0f),
-                V(0.074f, 0.055f),
-                V(0.066f, 0.125f),
-                V(0.048f, 0.195f),
-                V(0.024f, 0.245f),
-                V(0.004f, 0.270f));
-            for (int i = 0; i < 6; i++)
+            BuildBlankCrown(BlankCrown, size);
+
+            BlankTorso = Add("Sprite blank torso", Chest, Vector3.zero);
+            BlankTorso.Hidden = true;
+            BuildBlankTorso(BlankTorso, size);
+
+            for (int i = 0; i < 2; i++)
             {
-                float a = i * (Mathf.PI * 2f / 6f);
-                Vector3 d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                S(BlankCrown, Slot.Furnace).Tube(
-                    new[] { d * 0.068f + Vector3.up * 0.01f, d * 0.062f + Vector3.up * 0.13f, d * 0.018f + Vector3.up * 0.255f },
-                    new[] { 0.012f, 0.010f, 0.003f }, 5);
+                float s = i == 0 ? 1f : -1f;
+                BlankArms[i] = Add("Sprite blank arm " + i, Chest, new Vector3(s * 0.118f, 0.194f, 0f));
+                BlankArms[i].Hidden = true;
+                BuildBlankArm(BlankArms[i], s, size);
             }
 
-            // --- Blank's continuous unmoving upright fire pillar merging seamlessly up into the torso (zero waist seam) ---
             StillPillar = Add("Sprite still pillar", Root, Vector3.zero);
             StillPillar.Hidden = true;
-            S(StillPillar, Slot.Sprite).Lathe(20, false,
-                V(0.070f, 0.24f),
-                V(0.084f, 0.12f),
-                V(0.098f, -0.04f),
-                V(0.112f, -0.26f),
-                V(0.122f, -0.58f),
-                V(0.128f, -0.86f),
-                V(0.096f, -0.96f),
-                V(0.024f, -1.00f));
-            for (int i = 0; i < 8; i++)
-            {
-                float a = i * (Mathf.PI * 2f / 8f);
-                Vector3 out_ = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                S(StillPillar, Slot.Furnace).Tube(
-                    new[] { out_ * 0.076f + Vector3.up * 0.20f, out_ * 0.106f + Vector3.down * 0.34f, out_ * 0.122f + Vector3.down * 0.92f },
-                    new[] { 0.012f, 0.018f, 0.008f }, 6);
-            }
+            BuildBlankStillPillar(StillPillar, size);
+        }
 
-            // --- Spiteful's gaunt skeletal-fire hand left behind at burnout (incandescent bony core with organic curling crimson fire licks) ---
-            FinalHand = Add("Sprite final hand", Root, new Vector3(0f, 0.08f, 0f));
-            FinalHand.Hidden = true;
-            // Slender hollowed wrist and gaunt bony metacarpal palm
-            S(FinalHand, Slot.Sprite).Sweep(
-                Curve.Through(9, new Vector3(0f, -0.26f, -0.02f), new Vector3(0f, -0.10f, 0f), new Vector3(0f, 0.03f, 0.01f), new Vector3(0f, 0.12f, 0.015f)),
-                Curve.Radii(9, V(0.014f, 0.012f), V(0.034f, 0.024f), V(0.074f, 0.025f), V(0.070f, 0.021f)),
-                Vector3.right, 14, 2f);
-            // Soft organic curling crimson flame wisps dissolving off the wrist and curling gently around the palm silhouette
-            for (int w = 0; w < 6; w++)
+        // ---- Sculpted Rising Face, Torso & Human Arms ----
+
+        static void BuildRisingCalmFace(Part part, float size)
+        {
+            // High-resolution tired, kind, particular human face: both quiet eyes, brows, nose & compassionate lips 100% intact,
+            // while the outer left temple, cheek edge, hairline & crown seamlessly dissolve into rising pale-gold flame!
+            part[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size * 1.18f).Surface(58, 48, true, (u, v) =>
             {
-                float a = w * 1.047f;
-                Vector3 wp = new Vector3(Mathf.Cos(a) * 0.032f, -0.13f, Mathf.Sin(a) * 0.022f);
-                S(FinalHand, Slot.Furnace).Tube(Curve.Through(8,
-                    wp + Vector3.up * 0.06f,
-                    wp + new Vector3(Mathf.Cos(a + 0.5f) * 0.048f, -0.06f, Mathf.Sin(a + 0.5f) * 0.028f),
-                    wp + new Vector3(Mathf.Cos(a - 0.4f) * 0.032f, -0.16f, -0.02f),
-                    wp + new Vector3(Mathf.Cos(a + 0.8f) * 0.012f, -0.24f, -0.04f)),
-                    Curve.Taper(8, 0.015f, 0.002f), 6);
+                if (v <= 0f || v >= 1f) u = 0.5f;
+                Vector3 d = Face.Direction(u, v);
+                Vector3 p = Face.Point(d, 0.46f);
+                float wide = Mathf.Abs(p.x), front = SmoothRange(0.05f, 0.52f, d.z);
+                float y = p.y;
+
+                // Subtle human asymmetry so this reads as one particular tired soul, never a symmetric dummy.
+                float asymBrow = p.x > 0f ? 0.0022f : -0.0014f;
+                float asymSmile = p.x > 0f ? 0.0036f : 0.0016f;
+
+                // Gentle inner-lifted weary brow arch drooping softly toward the temples.
+                float browY = 0.1365f + asymBrow + 0.0058f * Bump(wide, 0f, 0.015f, 0f, 0.011f, 1f) - 0.0048f * SmoothRange(0.025f, 0.055f, wide);
+                float browRidge = Bump(wide, y, 0.028f, browY, 0.019f, 0.0062f);
+
+                // Deep restful orbital sockets + heavy tired closed eyelids + crisp lash parting shadow + weary tear-troughs.
+                float socket = Bump(wide, y, Face.EyeSpread, 0.114f, 0.0170f, 0.0120f);
+                float upperLid = Bump(wide, y, Face.EyeSpread, 0.1155f, 0.0122f, 0.0054f);
+                float lidFold = Bump(wide, y, Face.EyeSpread, 0.1235f, 0.0128f, 0.0022f);
+                float dxEye = (wide - Face.EyeSpread) / 0.0145f;
+                float lashY = 0.1072f - 0.0024f * SmoothRange(0.15f, 1.1f, dxEye) + 0.0018f * dxEye * dxEye;
+                float lashCrease = Mathf.Exp(-Mathf.Pow((y - lashY) / 0.0015f, 2f)) * SmoothRange(1.22f, 0.45f, Mathf.Abs(dxEye));
+                float lowerLid = Bump(wide, y, Face.EyeSpread, 0.1020f, 0.0112f, 0.0034f);
+                float tearTrough = Bump(wide, y, Face.EyeSpread - 0.002f, 0.0945f, 0.0160f, 0.0044f);
+
+                // Particular slender slightly-aquiline nose bridge, sculpted tip, alar wings, dark under-nose shadow & philtrum.
+                float noseBridge = Bump(p.x, y, 0f, 0.100f, 0.0064f, 0.022f) + 0.65f * Bump(p.x, y, 0f, 0.076f, 0.0080f, 0.0072f);
+                float nostrilWing = Bump(wide, y, 0.0122f, 0.072f, 0.0046f, 0.0046f);
+                float underNose = Bump(p.x, y, 0f, 0.0640f, 0.0145f, 0.0036f);
+                float philtrum = Bump(p.x, y, 0f, 0.0565f, 0.0032f, 0.0055f);
+
+                // Compassionate, tired lips with gentle forgiving half-smile and quiet shadow between lips.
+                float lipX = wide / 0.0235f;
+                float mouthLineY = 0.0445f + (0.0042f + asymSmile * 0.5f) * SmoothRange(0.25f, 1.0f, lipX);
+                float upperLip = Bump(p.x, y, 0f, mouthLineY + 0.0046f, 0.0165f, 0.0036f) * (1f - 0.25f * Bump(p.x, y, 0f, mouthLineY + 0.0068f, 0.0036f, 0.0028f));
+                float lowerLip = Bump(p.x, y, 0f, mouthLineY - 0.0050f, 0.0150f, 0.0044f);
+                float lipPart = Mathf.Exp(-Mathf.Pow((y - mouthLineY) / 0.0015f, 2f)) * SmoothRange(1.08f, 0.45f, lipX);
+                float cornerDimple = Bump(wide, y, 0.024f, mouthLineY + 0.0018f, 0.0042f, 0.0044f);
+                float nasolabial = Bump(wide, y, 0.028f + (0.072f - y) * 0.22f, 0.060f, 0.0065f, 0.015f) * SmoothRange(0.040f, 0.075f, y);
+                float cheekBone = Bump(wide, y, 0.044f, 0.088f, 0.016f, 0.010f);
+                float cheekHollow = Bump(wide, y, 0.041f, 0.056f, 0.013f, 0.014f);
+                float chinHollow = Bump(p.x, y, 0f, 0.0285f, 0.015f, 0.0045f);
+                float chin = Bump(p.x, y, 0f, 0.0140f, 0.0145f, 0.010f);
+
+                // Keep BOTH eyes, brows, nose & mouth 100% clear; dissolve ONLY the outer left temple, cheek edge & crown into flame!
+                float flameSide = SmoothRange(0.036f, 0.078f, -p.x + (y - 0.168f) * 0.56f) * SmoothRange(0.065f, 0.145f, y);
+                float crownZone = SmoothRange(0.172f, 0.228f, y);
+                float flameZone = Mathf.Clamp01(Mathf.Max(flameSide, crownZone));
+
+                p.z += front * (1f - flameZone * 0.55f) * (
+                    0.0115f * browRidge - 0.0180f * socket + 0.0138f * upperLid - 0.0054f * lidFold
+                    - 0.0085f * lashCrease + 0.0060f * lowerLid - 0.0054f * tearTrough
+                    + 0.0148f * noseBridge + 0.0056f * nostrilWing - 0.0088f * underNose - 0.0042f * philtrum
+                    + 0.0086f * upperLip + 0.0098f * lowerLip - 0.0086f * lipPart - 0.0050f * cornerDimple
+                    + 0.0030f * nasolabial + 0.0074f * cheekBone - 0.0055f * cheekHollow - 0.0060f * chinHollow + 0.0076f * chin);
+
+                // Subtle receding ripple on the outer flame-edge & crown (sweeps backward & upward smoothly — never blobs over the eyes!).
+                if (flameZone > 0.001f)
+                {
+                    float ang = Mathf.Atan2(p.x, p.z);
+                    float wave = Mathf.Sin(ang * 8f + y * 30f) * 0.5f + 0.5f;
+                    p.y += flameZone * (0.018f + 0.020f * wave);
+                    p.z -= flameZone * (0.012f + 0.008f * (1f - wave));
+                    p.x -= flameSide * 0.008f;
+                }
+                return p;
+            }, new Vector3(0f, 0.118f, 0f), null, 2f, 2f);
+            part[Slot.Sprite].ResetPlace();
+
+            // Delicate silky living pale-gold flame ribbons peeling organically off the left temple, left cheek edge, hairline & crown!
+            Shape flame = part[Slot.Furnace].Place(Vector3.zero, Vector3.zero, size * 1.18f);
+            Vector3[] origins =
+            {
+                new Vector3(-0.056f, 0.148f, 0.036f),
+                new Vector3(-0.062f, 0.112f, 0.026f),
+                new Vector3(-0.052f, 0.076f, 0.018f),
+                new Vector3(-0.048f, 0.174f, 0.042f),
+                new Vector3(-0.028f, 0.194f, 0.044f),
+                new Vector3(-0.006f, 0.208f, 0.036f),
+                new Vector3( 0.020f, 0.210f, 0.022f),
+                new Vector3( 0.048f, 0.190f, 0.004f),
+                new Vector3(-0.068f, 0.136f, -0.002f),
+                new Vector3(-0.060f, 0.168f, -0.024f),
+                new Vector3(-0.036f, 0.202f, -0.030f),
+                new Vector3(-0.008f, 0.216f, -0.032f),
+                new Vector3( 0.024f, 0.206f, -0.036f),
+                new Vector3( 0.054f, 0.168f, -0.026f),
+                new Vector3(-0.064f, 0.095f, -0.022f),
+                new Vector3(-0.044f, 0.188f, 0.014f),
+                new Vector3( 0.004f, 0.220f, 0.002f),
+                new Vector3(-0.058f, 0.128f, 0.018f),
+                new Vector3(-0.032f, 0.198f, 0.022f),
+                new Vector3( 0.038f, 0.192f, -0.014f),
+            };
+            for (int i = 0; i < origins.Length; i++)
+            {
+                Vector3 o = origins[i];
+                float tall = 0.088f + (i % 5) * 0.032f + (o.x < -0.01f ? 0.046f : 0f);
+                float curl = (i % 2 == 0 ? 1f : -1f) * 0.018f;
+                float driftX = o.x * 0.36f - 0.018f;
+                Vector3 p1 = o + new Vector3(driftX * 0.34f + curl * 0.5f, tall * 0.34f, -0.016f);
+                Vector3 p2 = o + new Vector3(driftX * 0.70f - curl * 0.5f, tall * 0.70f, -0.038f);
+                Vector3 p3 = o + new Vector3(driftX + curl * 0.3f, tall, -0.054f);
+                float baseR = 0.0125f + (i % 3) * 0.0032f;
+                flame.Tube(Curve.Through(12, o, p1, p2, p3), Curve.Taper(12, baseR, 0.0012f), 8);
             }
-            // Four slender gaunt grasping fingers (curling naturally inward) with sinuous curling crimson flame tongues licking smoothly off the knuckles
-            float[] fx = { -0.058f, -0.020f, 0.020f, 0.058f };
-            float[] fl = { 0.21f, 0.26f, 0.24f, 0.18f };
-            float[] fan = { -0.042f, -0.012f, 0.016f, 0.046f };
+            part[Slot.Furnace].ResetPlace();
+        }
+
+        static void BuildRisingTorso(Part part, float size)
+        {
+            Shape body = part[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size);
+            // Graceful sculpted human torso: slender waist, ribcage, sculpted collarbones, rounded shoulder sockets & slender neck!
+            body.Surface(34, 24, true, (u, v) =>
+            {
+                float a = u * Mathf.PI * 2f;
+                float y = Mathf.Lerp(-0.03f, 0.305f, v);
+                float ca = Mathf.Cos(a), sa = Mathf.Sin(a);
+                float rx, rz;
+                if (y < 0.165f)
+                {
+                    float t = (y + 0.03f) / 0.195f;
+                    rx = Mathf.Lerp(0.068f, 0.122f, SmoothRange(0f, 1f, t));
+                    rz = Mathf.Lerp(0.050f, 0.072f, SmoothRange(0f, 1f, t));
+                }
+                else if (y < 0.238f)
+                {
+                    float t = (y - 0.165f) / 0.073f;
+                    rx = Mathf.Lerp(0.126f, 0.052f, SmoothRange(0.20f, 1f, t));
+                    rz = Mathf.Lerp(0.072f, 0.050f, t);
+                }
+                else
+                {
+                    float t = (y - 0.238f) / 0.067f;
+                    rx = Mathf.Lerp(0.052f, 0.045f, t);
+                    rz = Mathf.Lerp(0.050f, 0.047f, t);
+                }
+                float front = SmoothRange(0.1f, 0.8f, sa);
+                float collar = Bump(Mathf.Abs(ca * rx), y, 0.052f, 0.214f, 0.036f, 0.0080f);
+                float throatDip = Bump(ca * rx, y, 0f, 0.216f, 0.015f, 0.011f);
+                float sternum = Bump(ca * rx, y, 0f, 0.155f, 0.012f, 0.044f);
+                float chestPlane = Bump(Mathf.Abs(ca * rx), y, 0.055f, 0.150f, 0.038f, 0.032f);
+                float zOff = front * (0.0072f * collar - 0.0075f * throatDip - 0.0038f * sternum + 0.0085f * chestPlane);
+                return new Vector3(ca * rx, y, sa * rz + zOff);
+            }, new Vector3(0f, 0.14f, 0f), null, 2f, 2f);
+            // Smooth rounded deltoid-socket transition globes on both shoulders so raised arms NEVER leave an armpit seam!
+            for (int s = -1; s <= 1; s += 2)
+                body.Blob(new Vector3(s * 0.114f, 0.200f, 0f), new Vector3(0.044f, 0.042f, 0.042f), 0f, 0, 10, 14);
+            part[Slot.Sprite].ResetPlace();
+
+            // Delicate living flame ribbons rising smoothly along the left collar and torso edge.
+            Shape wisps = part[Slot.Furnace].Place(Vector3.zero, Vector3.zero, size);
+            for (int i = 0; i < 6; i++)
+            {
+                float x0 = -0.102f + i * 0.020f;
+                float y0 = 0.02f + (i % 3) * 0.045f;
+                wisps.Tube(Curve.Through(10,
+                    new Vector3(x0, y0, 0.042f - i * 0.005f),
+                    new Vector3(x0 - 0.024f, y0 + 0.095f, 0.032f),
+                    new Vector3(x0 - 0.016f, y0 + 0.185f, 0.010f)),
+                    Curve.Taper(10, 0.0085f, 0.0012f), 6);
+            }
+            part[Slot.Furnace].ResetPlace();
+        }
+
+        static void BuildRisingArm(Part upper, Part forearm, float s, float size)
+        {
+            // Seamless human upper arm: deltoid sphere tucked smoothly inside shoulder + continuous rounded elbow dome!
+            Shape uShape = upper[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size);
+            uShape.Blob(new Vector3(-s * 0.006f, 0.002f, 0f), new Vector3(0.042f, 0.041f, 0.040f), 0f, 0, 12, 16);
+            uShape.Sweep(
+                Curve.Through(12,
+                    new Vector3(-s * 0.006f, 0.004f, 0f),
+                    new Vector3(s * 0.003f, -0.045f, 0.003f),
+                    new Vector3(s * 0.006f, -0.108f, 0.005f),
+                    new Vector3(s * 0.008f, -0.172f, 0.002f),
+                    new Vector3(s * 0.008f, -0.214f, 0f)),
+                Curve.Radii(12,
+                    V(0.041f, 0.040f),
+                    V(0.037f, 0.036f),
+                    V(0.033f, 0.032f),
+                    V(0.028f, 0.027f),
+                    V(0.026f, 0.026f)),
+                Vector3.forward, 14, 2f);
+            uShape.Blob(new Vector3(s * 0.008f, -0.210f, 0f), new Vector3(0.027f, 0.027f, 0.027f), 0f, 0, 10, 14);
+            upper[Slot.Furnace].Place(Vector3.zero, Vector3.zero, size).Tube(
+                Curve.Through(9,
+                    new Vector3(s * 0.020f, -0.03f, -0.024f),
+                    new Vector3(s * 0.038f, -0.10f, -0.044f),
+                    new Vector3(s * 0.046f, -0.19f, -0.062f)),
+                Curve.Taper(9, 0.0080f, 0.0012f), 6);
+            upper[Slot.Sprite].ResetPlace();
+            upper[Slot.Furnace].ResetPlace();
+
+            // Seamless human forearm: starts +0.014 inside elbow dome so any bend stays crease-free, tapering smoothly into a cupped palm!
+            Shape fShape = forearm[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size);
+            fShape.Blob(Vector3.zero, new Vector3(0.027f, 0.027f, 0.026f), 0f, 0, 10, 14);
+            fShape.Sweep(
+                Curve.Through(14,
+                    new Vector3(0f, 0.014f, 0f),
+                    new Vector3(s * 0.002f, -0.044f, 0.004f),
+                    new Vector3(0f, -0.125f, 0.003f),
+                    new Vector3(0f, -0.198f, 0.003f),
+                    new Vector3(-s * 0.002f, -0.228f, 0.006f),
+                    new Vector3(-s * 0.003f, -0.258f, 0.011f),
+                    new Vector3(-s * 0.002f, -0.278f, 0.015f)),
+                Curve.Radii(14,
+                    V(0.026f, 0.025f),
+                    V(0.029f, 0.026f),
+                    V(0.021f, 0.018f),
+                    V(0.0165f, 0.0125f),
+                    V(0.0235f, 0.0130f),
+                    V(0.0285f, 0.0120f),
+                    V(0.0245f, 0.0095f)),
+                Vector3.forward, 14, 2f);
+            // Soft anatomical thenar thumb-base pad integrated smoothly into inner palm.
+            fShape.Blob(new Vector3(-s * 0.014f, -0.236f, 0.012f), new Vector3(0.013f, 0.021f, 0.011f), 0f, 0, 8, 12);
+
+            // Four naturally proportioned, softly curved graceful human fingers rooted seamlessly inside the cupped palm!
+            float[] fx = { -0.0185f, -0.0060f, 0.0060f, 0.0175f };
+            float[] fl = { 0.064f, 0.073f, 0.068f, 0.052f };
+            float[] curlIn = { 0.024f, 0.030f, 0.038f, 0.044f };
+            float[] fanOut = { -0.004f, -0.001f, 0.003f, 0.008f };
             for (int f = 0; f < 4; f++)
             {
-                Vector3 k0 = new Vector3(fx[f], 0.11f, 0.012f);
-                Vector3 k1 = new Vector3(fx[f] + fan[f] * 0.45f, 0.11f + fl[f] * 0.46f, 0.048f);
-                Vector3 k2 = new Vector3(fx[f] + fan[f] * 0.82f, 0.11f + fl[f] * 0.82f, 0.102f);
-                Vector3 tip = new Vector3(fx[f] + fan[f] * 0.68f, 0.11f + fl[f] * 0.68f, 0.148f);
-                S(FinalHand, Slot.Sprite).Tube(Curve.Through(10, k0, k1, k2, tip), Curve.Taper(10, 0.0145f, 0.0055f), 8);
-                // Sinuous flame wisp curling smoothly along the finger's outer edge and lifting off in a gentle S-curve (zero stiff straight spikes!)
-                float wave = (f % 2 == 0 ? 1f : -1f) * 0.022f;
-                S(FinalHand, Slot.Furnace).Tube(Curve.Through(9,
-                    k0 + Vector3.back * 0.012f,
-                    k1 + new Vector3(wave * 0.5f, 0.01f, -0.014f),
-                    k2 + new Vector3(-wave * 0.7f, 0.028f, -0.018f),
-                    k2 + new Vector3(wave * 1.1f, 0.072f, -0.032f)),
-                    Curve.Taper(9, 0.014f, 0.002f), 6);
+                float x0 = s * fx[f], xFan = s * fanOut[f], len = fl[f], c = curlIn[f];
+                Vector3 p0 = new Vector3(x0, -0.268f, 0.013f);
+                Vector3 p1 = new Vector3(x0 + xFan * 0.35f, -0.268f - len * 0.42f, 0.017f + c * 0.32f);
+                Vector3 p2 = new Vector3(x0 + xFan * 0.72f, -0.268f - len * 0.76f, 0.019f + c * 0.78f);
+                Vector3 p3 = new Vector3(x0 + xFan, -0.268f - len * 0.96f, 0.018f + c * 1.18f);
+                float rBase = f == 3 ? 0.0056f : 0.0066f;
+                fShape.Tube(Curve.Through(10, p0, p1, p2, p3), Curve.Taper(10, rBase, rBase * 0.52f), 8);
+                fShape.Blob(p3, Vector3.one * (rBase * 0.52f), 0f, 0, 5, 7);
             }
-            // Natural curving gaunt thumb with gentle crimson flame lick along outer knuckle
-            Vector3 t0 = new Vector3(-0.066f, 0.01f, 0.018f);
-            Vector3 t1 = new Vector3(-0.120f, 0.075f, 0.068f);
-            Vector3 t2 = new Vector3(-0.108f, 0.145f, 0.120f);
-            S(FinalHand, Slot.Sprite).Tube(Curve.Through(9, t0, t1, t2), Curve.Taper(9, 0.017f, 0.006f), 8);
-            S(FinalHand, Slot.Furnace).Tube(Curve.Through(8,
-                t0 + new Vector3(-0.012f, -0.01f, -0.01f),
-                t1 + new Vector3(-0.018f, 0.015f, -0.015f),
-                t2 + new Vector3(-0.022f, 0.045f, -0.025f)),
-                Curve.Taper(8, 0.014f, 0.002f), 6);
+            // Soft natural opposable human thumb curving tenderly alongside the cupped palm.
+            Vector3 t0 = new Vector3(-s * 0.015f, -0.230f, 0.011f);
+            Vector3 t1 = new Vector3(-s * 0.029f, -0.252f, 0.020f);
+            Vector3 t2 = new Vector3(-s * 0.034f, -0.275f, 0.030f);
+            Vector3 t3 = new Vector3(-s * 0.028f, -0.292f, 0.038f);
+            fShape.Tube(Curve.Through(10, t0, t1, t2, t3), Curve.Taper(10, 0.0080f, 0.0048f), 8);
+            fShape.Blob(t3, Vector3.one * 0.0046f, 0f, 0, 5, 7);
+
+            forearm[Slot.Furnace].Place(Vector3.zero, Vector3.zero, size).Tube(
+                Curve.Through(8,
+                    new Vector3(s * 0.014f, -0.04f, -0.015f),
+                    new Vector3(s * 0.026f, -0.12f, -0.034f),
+                    new Vector3(s * 0.018f, -0.20f, -0.048f)),
+                Curve.Taper(8, 0.0060f, 0.0010f), 6);
+            forearm[Slot.Sprite].ResetPlace();
+            forearm[Slot.Furnace].ResetPlace();
+        }
+
+        // ---- Spiteful's Thin, Charred, Internally Glowing, Ember-Breaking Final Hand ----
+
+        static void BuildCharredFinalHand(Part part, float size)
+        {
+            Shape core = part[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size);
+            Shape ember = part[Slot.Furnace].Place(Vector3.zero, Vector3.zero, size);
+            Shape charred = part[Slot.Shroud].Place(Vector3.zero, Vector3.zero, size);
+
+            // 1. Thin, gaunt glowing inner core (molten incandescent bone-palm & tendons burning from inside).
+            core.Sweep(
+                Curve.Through(9, new Vector3(0f, -0.24f, -0.018f), new Vector3(0f, -0.09f, 0f), new Vector3(0f, 0.03f, 0.008f), new Vector3(0f, 0.112f, 0.012f)),
+                Curve.Radii(9, V(0.006f, 0.005f), V(0.021f, 0.011f), V(0.053f, 0.012f), V(0.048f, 0.010f)),
+                Vector3.right, 12, 2f);
+
+            // 2. Jagged blackened charred outer shell plates wrapping wrist, palm AND metacarpal knuckle-bridges
+            //    leaving irregular diagonal molten cracks glowing fiercely out from INSIDE the hand!
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int face = -1; face <= 1; face += 2)
+                {
+                    float zFace = face * 0.0165f;
+                    charred.Surface(7, 8, false, (u, v) =>
+                    {
+                        // Irregular jagged central crack that weaves diagonally rather than a straight line!
+                        float crackW = 0.006f + 0.007f * Mathf.Abs(Mathf.Sin(v * 11f + side * 1.4f));
+                        float outerW = 0.066f * Mathf.Lerp(0.38f, 1.0f, SmoothRange(0f, 0.52f, v)) * (1f - 0.10f * SmoothRange(0.75f, 1f, v));
+                        float x = side * Mathf.Lerp(crackW, outerW, u) + 0.006f * Mathf.Sin(v * 6f);
+                        float y = Mathf.Lerp(-0.16f, 0.118f + 0.014f * Mathf.Sin(u * 9f + side), v);
+                        float zCurve = zFace * (1f - 0.32f * u * u) + 0.004f * Mathf.Sin(v * 9f + u * 6f);
+                        return new Vector3(x, y, zCurve + 0.008f * v);
+                    }, new Vector3(0f, 0f, -face * 2f), null, 1f, 1f);
+                }
+                // Crumbling blackened charred wrist strips breaking off at the base.
+                charred.Tube(Curve.Through(7,
+                    new Vector3(side * 0.021f, -0.08f, side * 0.006f),
+                    new Vector3(side * 0.017f, -0.17f, -0.008f),
+                    new Vector3(side * 0.009f, -0.26f, -0.020f)),
+                    Curve.Taper(7, 0.011f, 0.0028f), 6);
+            }
+            // Charred outer edges wrapping the palm sides so no bright white rim cuts straight across the knuckles.
+            for (int side = -1; side <= 1; side += 2)
+                charred.Tube(Curve.Through(7,
+                    new Vector3(side * 0.025f, -0.11f, 0f),
+                    new Vector3(side * 0.060f, 0.02f, 0.006f),
+                    new Vector3(side * 0.056f, 0.11f, 0.012f)),
+                    Curve.Taper(7, 0.011f, 0.0085f), 6);
+
+            // Charred diagonal island bridges breaking up the central palm fissure into branching lava-like cracks!
+            charred.Blob(new Vector3(0.002f, 0.048f, 0.017f), new Vector3(0.022f, 0.016f, 0.007f), 0.35f, 51, 5, 7);
+            charred.Blob(new Vector3(-0.005f, -0.038f, 0.016f), new Vector3(0.019f, 0.014f, 0.007f), 0.35f, 57, 5, 7);
+            charred.Blob(new Vector3(0.003f, 0.048f, -0.016f), new Vector3(0.022f, 0.016f, 0.007f), 0.35f, 61, 5, 7);
+
+            // Molten crimson-orange glowing fracture veins along the cracked palm & tendons.
+            for (int v = -1; v <= 1; v++)
+                ember.Tube(Curve.Through(8,
+                    new Vector3(v * 0.016f, -0.22f, -0.005f),
+                    new Vector3(v * 0.020f + 0.005f, -0.03f, 0.014f),
+                    new Vector3(v * 0.034f, 0.106f, 0.017f)),
+                    Curve.Taper(8, 0.0062f, 0.0032f), 6);
+
+            // 3. Five thin, gaunt, skeletal charred fingers glowing molten orange-red through cracked joints & crumbling charred tips!
+            float[] fx = { -0.050f, -0.017f, 0.017f, 0.050f };
+            float[] fl = { 0.200f, 0.244f, 0.226f, 0.172f };
+            float[] fan = { -0.034f, -0.009f, 0.013f, 0.038f };
+            for (int f = 0; f < 4; f++)
+            {
+                Vector3 k0 = new Vector3(fx[f], 0.106f, 0.010f);
+                Vector3 k1 = new Vector3(fx[f] + fan[f] * 0.42f, 0.106f + fl[f] * 0.44f, 0.038f);
+                Vector3 k2 = new Vector3(fx[f] + fan[f] * 0.78f, 0.106f + fl[f] * 0.78f, 0.092f);
+                Vector3 tip = new Vector3(fx[f] + fan[f] * 0.72f, 0.106f + fl[f] * 0.66f, 0.142f);
+
+                // Blazing thin inner core + molten ember knuckle glow (tapers sharply to ember points at tips — never fat white sticks!).
+                core.Tube(Curve.Through(10, k0, k1, k2, tip), Curve.Taper(10, 0.0072f, 0.0018f), 7);
+                ember.Blob(k0, new Vector3(0.0105f, 0.0095f, 0.0095f), 0.18f, f + 1, 6, 8);
+                ember.Blob(k1, new Vector3(0.0090f, 0.0090f, 0.0090f), 0.18f, f + 5, 6, 8);
+                ember.Blob(k2, new Vector3(0.0076f, 0.0076f, 0.0076f), 0.18f, f + 9, 5, 7);
+
+                // Charred cracked outer finger husks across proximal, middle AND scorched crumbling distal tips!
+                charred.Tube(new[] { Vector3.Lerp(k0, k1, 0.04f), Vector3.Lerp(k0, k1, 0.48f), Vector3.Lerp(k0, k1, 0.86f) },
+                    new[] { 0.0120f, 0.0094f, 0.0106f }, 6, 0.22f, f + 11);
+                charred.Tube(new[] { Vector3.Lerp(k1, k2, 0.14f), Vector3.Lerp(k1, k2, 0.54f), Vector3.Lerp(k1, k2, 0.88f) },
+                    new[] { 0.0094f, 0.0076f, 0.0086f }, 6, 0.22f, f + 21);
+                // Cracked charred distal finger shell leaving glowing molten tip cracks & burnt edge!
+                charred.Tube(new[] { Vector3.Lerp(k2, tip, 0.12f), Vector3.Lerp(k2, tip, 0.56f), Vector3.Lerp(k2, tip, 0.88f) },
+                    new[] { 0.0076f, 0.0062f, 0.0038f }, 5, 0.24f, f + 29);
+            }
+
+            // Thin gaunt grasping thumb with charred sleeve split at the glowing knuckle.
+            Vector3 t0 = new Vector3(-0.054f, 0.006f, 0.014f);
+            Vector3 t1 = new Vector3(-0.108f, 0.066f, 0.058f);
+            Vector3 t2 = new Vector3(-0.102f, 0.132f, 0.110f);
+            core.Tube(Curve.Through(9, t0, t1, t2), Curve.Taper(9, 0.0088f, 0.0032f), 7);
+            ember.Blob(t1, new Vector3(0.0105f, 0.0105f, 0.0105f), 0.18f, 33, 6, 8);
+            charred.Tube(new[] { Vector3.Lerp(t0, t1, 0.06f), Vector3.Lerp(t0, t1, 0.82f) }, new[] { 0.0132f, 0.0110f }, 6, 0.18f, 35);
+            charred.Tube(new[] { Vector3.Lerp(t1, t2, 0.16f), Vector3.Lerp(t1, t2, 0.72f) }, new[] { 0.0100f, 0.0068f }, 6, 0.18f, 37);
+
+            // 4. Breaking into embers: 46 small irregular glowing ember chips, molten flakes & charred ash fragments drifting upward!
+            //    (Uses sculpted tiny rough Blobs — NEVER Shape.Blade with a unit vector!)
+            var erng = new Rng(773);
+            for (int e = 0; e < 46; e++)
+            {
+                bool fromWrist = e >= 34;
+                Vector3 origin;
+                float distFade;
+                if (fromWrist)
+                {
+                    origin = new Vector3(erng.Signed() * 0.058f, erng.Range(-0.29f, -0.02f), erng.Signed() * 0.042f);
+                    distFade = 0.85f;
+                }
+                else
+                {
+                    int f = e % 4;
+                    float lift = erng.Range(0.015f, 0.26f);
+                    distFade = Mathf.Lerp(1.15f, 0.45f, lift / 0.26f);
+                    origin = new Vector3(
+                        fx[f] + fan[f] * 0.82f + erng.Signed() * (0.024f + lift * 0.45f),
+                        0.12f + fl[f] * 0.72f + lift,
+                        0.085f + erng.Signed() * (0.052f + lift * 0.28f));
+                }
+                float rx = erng.Range(0.0028f, 0.0085f) * distFade;
+                float ry = erng.Range(0.0042f, 0.0135f) * distFade;
+                float rz = erng.Range(0.0022f, 0.0062f) * distFade;
+                Shape target = e % 5 == 0 ? charred : e % 3 == 0 ? core : ember;
+                target.Blob(origin, new Vector3(rx, ry, rz), 0.42f, 900 + e, 4, 6);
+            }
+            part[Slot.Sprite].ResetPlace();
+            part[Slot.Furnace].ResetPlace();
+            part[Slot.Shroud].ResetPlace();
+        }
+
+        // ---- Blank: Still, Faceless Human Outline in Darker Violet Folds of Frozen Fire ----
+
+        static void BuildBlankFace(Part part, float size)
+        {
+            // Refined elongated human skull proportion with a completely smooth, silent featureless void where the face belongs.
+            part[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size).Surface(30, 24, true, (u, v) =>
+            {
+                if (v <= 0f || v >= 1f) u = 0.5f;
+                float a = u * Mathf.PI * 2f, polar = v * Mathf.PI;
+                float sr = Mathf.Sin(polar), ca = Mathf.Cos(a), sa = Mathf.Sin(a), cy = Mathf.Cos(polar);
+                float lower = SmoothRange(0.0f, -0.85f, cy);
+                float rx = 0.070f * (1f - 0.34f * lower * lower);
+                float ry = 0.112f;
+                float rz = 0.084f * (1f - 0.24f * lower);
+                float x = sa * sr * rx;
+                float y = cy * ry;
+                float z = ca * sr * rz;
+                if (z > 0f) z *= 0.84f;
+                return new Vector3(x, y, z);
+            }, Vector3.zero, null, 1f, 1f);
+            part[Slot.Sprite].ResetPlace();
+        }
+
+        static void BuildBlankCrown(Part part, float size)
+        {
+            // Subtle dark-violet sculpted flame crest rising cleanly behind the smooth faceless head (zero spiky white pins!).
+            Shape outer = part[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size);
+            for (int i = 0; i < 9; i++)
+            {
+                float frac = (i / 8f) * 2f - 1f;
+                float ang = Mathf.PI + frac * 1.25f;
+                float tall = 0.21f * (1f - 0.58f * frac * frac) + (i % 2 == 0 ? 0.028f : 0f);
+                Vector3 rad = new Vector3(Mathf.Sin(ang), 0f, Mathf.Cos(ang));
+                Vector3 root = rad * 0.056f + new Vector3(0f, -0.025f, -0.010f);
+                outer.Sweep(
+                    new[] { root, root + Vector3.up * (tall * 0.48f) + rad * 0.004f, root + Vector3.up * tall },
+                    new[] { V(0.022f, 0.008f), V(0.015f, 0.0055f), V(0.002f, 0.0018f) },
+                    rad, 6, 1f);
+            }
+            part[Slot.Sprite].ResetPlace();
+        }
+
+        static void BuildBlankTorso(Part part, float size)
+        {
+            // Seamless human upper body & waist: slender neck, sleek sloping shoulders (zero protruding shoulder bumps!), quiet pleated torso!
+            part[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size).Surface(56, 26, true, (u, v) =>
+            {
+                float a = u * Mathf.PI * 2f;
+                float y = Mathf.Lerp(-0.04f, 0.305f, v);
+                float ca = Mathf.Cos(a), sa = Mathf.Sin(a);
+                float rx, rz;
+                if (y < 0.165f)
+                {
+                    float t = (y + 0.04f) / 0.205f;
+                    rx = Mathf.Lerp(0.068f, 0.124f, SmoothRange(0f, 1f, t));
+                    rz = Mathf.Lerp(0.054f, 0.072f, SmoothRange(0f, 1f, t));
+                }
+                else if (y < 0.236f)
+                {
+                    float t = (y - 0.165f) / 0.071f;
+                    rx = Mathf.Lerp(0.124f, 0.045f, SmoothRange(0.12f, 1f, t));
+                    rz = Mathf.Lerp(0.072f, 0.045f, t);
+                }
+                else
+                {
+                    rx = 0.043f;
+                    rz = 0.044f;
+                }
+                // Match StillPillar's exact 5.5f fold frequency seamlessly across the waist so ZERO horizontal seam ever appears!
+                float pleatMask = SmoothRange(0.205f, 0.060f, y);
+                float foldA = Mathf.Pow(Mathf.Abs(Mathf.Sin(a * 5.5f)), 0.45f);
+                float foldB = Mathf.Pow(Mathf.Abs(Mathf.Cos(a * 3.0f + 0.7f)), 0.70f);
+                float mod = 1f - pleatMask * 0.20f * (1f - (foldA * 0.75f + foldB * 0.25f));
+                return new Vector3(ca * rx * mod, y, sa * rz * mod);
+            }, new Vector3(0f, 0.14f, 0f), null, 2f, 2f);
+            part[Slot.Sprite].ResetPlace();
+        }
+
+        static void BuildBlankArm(Part arm, float s, float size)
+        {
+            // Sleek motionless human arm tucked smoothly inside the sloping shoulder (zero round knob sticking above shoulder!).
+            Shape outer = arm[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size);
+            outer.Blob(new Vector3(-s * 0.010f, -0.008f, 0f), new Vector3(0.029f, 0.025f, 0.029f), 0f, 0, 8, 12);
+            outer.Sweep(
+                Curve.Through(11,
+                    new Vector3(-s * 0.010f, -0.008f, 0f),
+                    new Vector3(s * 0.005f, -0.065f, 0f),
+                    new Vector3(s * 0.008f, -0.20f, 0.002f),
+                    new Vector3(s * 0.006f, -0.35f, 0.004f),
+                    new Vector3(s * 0.004f, -0.44f, 0.005f)),
+                Curve.Radii(11,
+                    V(0.029f, 0.027f),
+                    V(0.028f, 0.026f),
+                    V(0.024f, 0.023f),
+                    V(0.019f, 0.017f),
+                    V(0.0145f, 0.011f)),
+                Vector3.forward, 12, 2f);
+            outer.Sweep(
+                Curve.Through(6,
+                    new Vector3(s * 0.004f, -0.435f, 0.005f),
+                    new Vector3(s * 0.003f, -0.475f, 0.008f),
+                    new Vector3(s * 0.002f, -0.515f, 0.009f)),
+                Curve.Radii(6,
+                    V(0.0145f, 0.011f),
+                    V(0.022f, 0.010f),
+                    V(0.019f, 0.008f)),
+                Vector3.forward, 10, 2f);
+            for (int f = 0; f < 4; f++)
+            {
+                float z = (f - 1.5f) * 0.0085f;
+                float len = 0.062f + (f == 1 || f == 2 ? 0.012f : 0f);
+                outer.Tube(new[] { new Vector3(s * 0.002f, -0.508f, 0.008f + z), new Vector3(s * 0.001f, -0.508f - len, 0.009f + z) },
+                    new[] { 0.0054f, 0.0036f }, 6);
+            }
+            outer.Tube(new[] { new Vector3(-s * 0.004f, -0.460f, 0.018f), new Vector3(-s * 0.006f, -0.515f, 0.024f) },
+                new[] { 0.0068f, 0.0042f }, 6);
+            arm[Slot.Sprite].ResetPlace();
+        }
+
+        static void BuildBlankStillPillar(Part part, float size)
+        {
+            // Deep gothic vertical cathedral folds of frozen dark-violet fire flowing UNBROKEN from chest/waist straight down to the water!
+            part[Slot.Sprite].Place(Vector3.zero, Vector3.zero, size).Surface(64, 32, true, (u, v) =>
+            {
+                float a = u * Mathf.PI * 2f;
+                float y = Mathf.Lerp(0.16f, -1.00f, v);
+                float hip = 0.032f * Mathf.Exp(-Mathf.Pow((v - 0.26f) / 0.17f, 2f));
+                float baseR = Mathf.Lerp(0.067f, 0.175f, Mathf.Pow(v, 0.74f)) + hip;
+                float footPinch = 1f - 0.24f * SmoothRange(0.90f, 1.0f, v);
+                float rx = baseR * 1.12f * footPinch;
+                float rz = baseR * 0.88f * footPinch;
+
+                // Exact same 5.5f + 3.0f fold harmonics as BlankTorso so folds flow seamlessly down with ZERO waist seam!
+                float foldA = Mathf.Pow(Mathf.Abs(Mathf.Sin(a * 5.5f)), 0.42f);
+                float foldB = Mathf.Pow(Mathf.Abs(Mathf.Cos(a * 3.0f + 0.7f)), 0.70f);
+                float depth = Mathf.Lerp(0.20f, 0.46f, SmoothRange(0.02f, 0.48f, v));
+                float mod = 1f - depth * (1f - (foldA * 0.75f + foldB * 0.25f));
+
+                float hem = y + SmoothRange(0.84f, 1.0f, v) * (foldA - 0.5f) * 0.065f;
+                return new Vector3(Mathf.Cos(a) * rx * mod, hem, Mathf.Sin(a) * rz * mod);
+            }, new Vector3(0f, -0.45f, 0f), null, 2f, 2f);
+            part[Slot.Sprite].ResetPlace();
+
+            // Inner glowing frozen-violet core recessed inside the hollowed lower base.
+            Shape inner = part[Slot.Furnace].Place(Vector3.zero, Vector3.zero, size);
+            inner.Lathe(18, false,
+                V(0.044f, -0.66f),
+                V(0.068f, -0.84f),
+                V(0.084f, -0.95f),
+                V(0.052f, -1.00f),
+                V(0.012f, -1.03f));
+            part[Slot.Furnace].ResetPlace();
         }
 
         /// <summary>Maps machine clues back to the temperament of the caged sprite.</summary>
@@ -294,7 +771,8 @@ namespace DarkMarsh
             SoulKind kind = Classify(tells);
             if (kind == SoulKind.Blank)
             {
-                Root.Position = home;
+                // Dead-still vertical column set slightly back inside the cage, arms pinned straight down, zero flicker.
+                Root.Position = home + new Vector3(0f, -0.02f, -0.05f) * size;
                 Root.Euler = Vector3.zero;
                 Chest.Euler = Vector3.zero;
                 Head.Euler = Vector3.zero;
@@ -303,53 +781,56 @@ namespace DarkMarsh
                 for (int i = 0; i < 2; i++)
                 {
                     float s = i == 0 ? 1f : -1f;
-                    Arms[i].Euler = new Vector3(0f, 0f, s * 5f);
+                    Arms[i].Euler = new Vector3(0f, 0f, s * 4f);
                     Forearms[i].Euler = Vector3.zero;
                 }
                 return;
             }
             if (kind == SoulKind.Rising)
             {
+                // Lifted high in the arch, gazing skyward with arms raised gracefully upward toward the apex.
                 float pace = Mathf.Sin(time * 0.72f) * 0.14f * paceScale;
                 float turn = Mathf.Cos(time * 0.72f) * 18f;
                 float breath = Mathf.Sin(time * 1.4f);
-                Root.Position = home + new Vector3(pace, 0.03f + breath * 0.025f, -0.02f) * size;
-                Root.Euler = new Vector3(-6f, turn, Mathf.Sin(time * 0.72f) * 4f);
-                Chest.Euler = new Vector3(-10f + breath * 2f, turn * 0.25f, 0f);
-                Head.Euler = new Vector3(-34f + Mathf.Sin(time * 0.9f) * 6f, -turn * 0.35f + Mathf.Sin(time * 0.55f) * 9f, Mathf.Sin(time * 0.45f) * 4f);
-                Jaw.Euler = new Vector3(5f + Mathf.Max(0f, breath) * 4f, 0f, 0f);
+                Root.Position = home + new Vector3(pace, 0.08f + breath * 0.025f, -0.01f) * size;
+                Root.Euler = new Vector3(-10f, turn, Mathf.Sin(time * 0.72f) * 4f);
+                Chest.Euler = new Vector3(-16f + breath * 2f, turn * 0.25f, 0f);
+                Head.Euler = new Vector3(-46f + Mathf.Sin(time * 0.9f) * 6f, -turn * 0.35f + Mathf.Sin(time * 0.55f) * 9f, Mathf.Sin(time * 0.45f) * 4f);
+                Jaw.Euler = new Vector3(4f + Mathf.Max(0f, breath) * 3f, 0f, 0f);
                 for (int f = 0; f < 3; f++) Flames[f].Euler = new Vector3(Mathf.Sin(time * (3.2f + f * 0.5f) + f * 2f) * 8f - 4f, 0f, Mathf.Sin(time * (3.8f - f * 0.4f) + f) * 9f);
                 for (int i = 0; i < 2; i++)
                 {
                     float s = i == 0 ? 1f : -1f;
                     float sway = Mathf.Sin(time * 1.1f + i * 2.1f) * 8f;
-                    Arms[i].Euler = new Vector3(-42f + sway, 0f, s * (34f + breath * 5f));
-                    Forearms[i].Euler = new Vector3(-36f - sway * 0.6f, 0f, -s * 12f);
+                    Arms[i].Euler = new Vector3(-28f + sway, 0f, s * (132f + breath * 6f));
+                    Forearms[i].Euler = new Vector3(-22f - sway * 0.6f, 0f, s * 14f);
                 }
                 return;
             }
 
-            float surge = 0.55f + 0.45f * Mathf.Clamp01(Mathf.Sin(time * 2.8f) + 0.5f * Mathf.Sin(time * 5.7f + 1.2f));
+            // Spiteful: slammed aggressively forward right against the bars, claws grabbing outward, wide screaming jaw!
+            float surge = 0.65f + 0.35f * Mathf.Clamp01(Mathf.Sin(time * 2.8f) + 0.5f * Mathf.Sin(time * 5.7f + 1.2f));
             float slam = Mathf.Abs(Mathf.Sin(time * 10.5f)) * surge;
-            Root.Position = home + new Vector3(Mathf.Sin(time * 3.1f) * 0.04f * paceScale, 0.02f + slam * 0.03f, (0.09f + surge * 0.08f + slam * 0.04f)) * size;
-            Root.Euler = new Vector3(17f + slam * 6f, Mathf.Sin(time * 1.9f) * 5f, Mathf.Sin(time * 8.3f) * 5f);
-            Chest.Euler = new Vector3(11f + slam * 8f, Mathf.Sin(time * 4.5f) * 6f, 0f);
-            Head.Euler = new Vector3(-16f - surge * 8f, Mathf.Sin(time * 1.3f) * 4f, Mathf.Sin(time * 9.7f) * 8f * surge);
-            Jaw.Euler = new Vector3(36f + surge * 14f + slam * 8f, 0f, 0f);
-            for (int f = 0; f < 3; f++) Flames[f].Euler = new Vector3(Mathf.Sin(time * (9.5f + f * 1.7f) + f * 2f) * 26f - 10f, 0f, Mathf.Sin(time * (11.2f - f * 1.3f) + f) * 28f);
+            Root.Position = home + new Vector3(Mathf.Sin(time * 3.1f) * 0.04f * paceScale, -0.02f + slam * 0.03f, (0.14f + surge * 0.10f + slam * 0.04f)) * size;
+            Root.Euler = new Vector3(24f + slam * 6f, Mathf.Sin(time * 1.9f) * 5f, Mathf.Sin(time * 8.3f) * 6f);
+            Chest.Euler = new Vector3(16f + slam * 8f, Mathf.Sin(time * 4.5f) * 6f, 0f);
+            Head.Euler = new Vector3(-22f - surge * 10f, Mathf.Sin(time * 1.3f) * 4f, Mathf.Sin(time * 9.7f) * 9f * surge);
+            Jaw.Euler = new Vector3(44f + surge * 16f + slam * 8f, 0f, 0f);
+            for (int f = 0; f < 3; f++) Flames[f].Euler = new Vector3(Mathf.Sin(time * (9.5f + f * 1.7f) + f * 2f) * 28f - 10f, 0f, Mathf.Sin(time * (11.2f - f * 1.3f) + f) * 30f);
             for (int i = 0; i < 2; i++)
             {
                 float s = i == 0 ? 1f : -1f;
                 float pound = Mathf.Max(0f, Mathf.Sin(time * 11f + i * Mathf.PI)) * surge;
-                Arms[i].Euler = new Vector3(-92f - surge * 18f - pound * 26f, 0f, s * (16f - surge * 6f));
-                Forearms[i].Euler = new Vector3(-18f + pound * 32f, 0f, -s * 8f);
+                Arms[i].Euler = new Vector3(-104f - surge * 16f - pound * 24f, 0f, s * (14f - surge * 6f));
+                Forearms[i].Euler = new Vector3(-14f + pound * 30f, 0f, -s * 8f);
             }
         }
 
         /// <summary>
         /// Poses a freed sprite by kind and phase. Shape and movement carry the meaning first: Bursting is identical across all
-        /// three kinds, Rising unfolds with a 1-second calm human face, Spiteful bends like a drawn bow with an over-wide jaw
-        /// and leaves only a hand at burnout, and Blank walks upright on unmoving fire with a smooth featureless face.
+        /// three kinds, Rising unfolds with a 1-second half-flame tired kind human face and sculpted human arms, Spiteful bends
+        /// like a drawn bow with an over-wide jaw and leaves only a charred ember-breaking hand at burnout, and Blank walks
+        /// upright in deep dark-violet folds of frozen fire with a clear motionless human silhouette and featureless face.
         /// </summary>
         public void ApplyFreed(in FreedSprite sprite, bool showCalmFace)
         {
@@ -375,14 +856,28 @@ namespace DarkMarsh
             bool rising = (sprite.Kind == SoulKind.Rising || sprite.Phase == SpritePhase.Ascending) && sprite.Phase != SpritePhase.Bursting;
             bool spiteful = sprite.Kind == SoulKind.Spiteful && !rising && sprite.Phase != SpritePhase.Bursting;
             bool calm = rising && showCalmFace;
+
+            if (CoreChest != null) CoreChest.Hidden = rising || blank;
+            if (RisingTorso != null) RisingTorso.Hidden = !rising;
+            if (BlankTorso != null) BlankTorso.Hidden = !blank;
             if (SkullFace != null) SkullFace.Hidden = blank || calm;
             if (CalmFace != null) CalmFace.Hidden = !calm;
             if (BlankFace != null) BlankFace.Hidden = !blank;
-            if (Ribs != null) Ribs.Hidden = blank;
+            if (Ribs != null) Ribs.Hidden = blank || rising;
             if (RisingVeil != null) RisingVeil.Hidden = !rising;
             if (SpiteAura != null) SpiteAura.Hidden = !spiteful;
             if (BlankCrown != null) BlankCrown.Hidden = !blank;
             Jaw.Hidden = blank || calm;
+
+            bool useDefaultArms = !rising && !blank;
+            for (int i = 0; i < 2; i++)
+            {
+                Arms[i].Hidden = !useDefaultArms;
+                Forearms[i].Hidden = !useDefaultArms;
+                if (RisingArms[i] != null) RisingArms[i].Hidden = !rising;
+                if (RisingForearms[i] != null) RisingForearms[i].Hidden = !rising;
+                if (BlankArms[i] != null) BlankArms[i].Hidden = !blank;
+            }
 
             if (sprite.Phase == SpritePhase.Bursting)
             {
@@ -410,25 +905,29 @@ namespace DarkMarsh
 
             if (rising)
             {
-                // Unfolds gracefully upward, arms open wide like benediction, serene posture.
+                // Unfolds gracefully upward, sculpted human arms opening wide in quiet benediction; CalmFace carries its own silky flame ribbons!
                 float unfold = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(p * 2.2f));
                 float drift = Mathf.Sin(t * 1.4f);
                 if (Tail != null) Tail.Euler = new Vector3(drift * 4f, 0f, 0f);
                 Root.Position = new Vector3(0f, drift * 0.05f, 0f) * size;
-                Root.Euler = new Vector3(Mathf.Lerp(10f, -8f, unfold), Mathf.Sin(t * 0.6f) * 8f, drift * 3f);
-                Chest.Euler = new Vector3(Mathf.Lerp(12f, -16f, unfold) + drift * 2f, 0f, 0f);
-                Head.Euler = new Vector3(calm ? -12f + drift * 3f : -26f + drift * 4f, Mathf.Sin(t * 0.5f) * 6f, 0f);
+                Root.Euler = new Vector3(Mathf.Lerp(8f, -6f, unfold), Mathf.Sin(t * 0.6f) * 6f, drift * 2.5f);
+                Chest.Euler = new Vector3(Mathf.Lerp(10f, -12f, unfold) + drift * 2f, 0f, 0f);
+                Head.Euler = new Vector3(calm ? -8f + drift * 2.5f : -22f + drift * 4f, Mathf.Sin(t * 0.5f) * 5f, calm ? 3f : 0f);
                 Jaw.Euler = new Vector3(4f, 0f, 0f);
                 for (int f = 0; f < 3; f++)
                 {
-                    Flames[f].Hidden = false;
+                    // Hide clunky jagged skull-crown flames while the delicate half-flame human face is revealed!
+                    Flames[f].Hidden = calm;
                     Flames[f].Euler = new Vector3(Mathf.Sin(t * (3.1f + f * 0.4f) + f * 2f) * 7f - 12f, 0f, Mathf.Sin(t * (3.5f - f * 0.3f) + f) * 8f);
                 }
                 for (int i = 0; i < 2; i++)
                 {
                     float s = i == 0 ? 1f : -1f;
-                    Arms[i].Euler = new Vector3(Mathf.Lerp(-36f, -14f, unfold) + Mathf.Sin(t * 1.8f + i) * 6f, 0f, s * Mathf.Lerp(26f, 128f, unfold));
-                    Forearms[i].Euler = new Vector3(Mathf.Lerp(-30f, -8f, unfold), 0f, s * Mathf.Lerp(-6f, 22f, unfold));
+                    Part ua = RisingArms[i] ?? Arms[i];
+                    Part fa = RisingForearms[i] ?? Forearms[i];
+                    // Tender, graceful human gesture: softly open arms, gentle elbow bend, palms turned warmly upward/open.
+                    ua.Euler = new Vector3(Mathf.Lerp(-30f, -18f, unfold) + Mathf.Sin(t * 1.5f + i) * 4f, s * 14f, s * Mathf.Lerp(26f, 84f, unfold));
+                    fa.Euler = new Vector3(Mathf.Lerp(-24f, -32f, unfold), -s * 18f, s * Mathf.Lerp(8f, 28f, unfold));
                 }
                 return;
             }
@@ -439,7 +938,6 @@ namespace DarkMarsh
                 float gapePulse = 50f + 26f * (0.5f + 0.5f * Mathf.Sin(t * 7.5f));
                 if (sprite.Phase == SpritePhase.WindingUp)
                 {
-                    // Drawn bow: spine & chest arch sharply back while lower tail sweeps forward and head cranes at its prey with gaping maw.
                     float bow = Mathf.SmoothStep(0f, 1f, p);
                     Root.Position = new Vector3(0f, 0.08f * bow, -0.30f * bow) * size;
                     Root.Euler = new Vector3(-42f * bow, Mathf.Sin(t * 14f) * 3f * bow, Mathf.Sin(t * 17f) * 4f * bow);
@@ -488,7 +986,6 @@ namespace DarkMarsh
                 }
                 else
                 {
-                    // Hunting crouch, snapping forward, jaw hanging far too open.
                     Root.Position = new Vector3(Mathf.Sin(t * 4.5f) * 0.05f, Mathf.Sin(t * 6.2f) * 0.04f, 0.06f) * size;
                     Root.Euler = new Vector3(24f, Mathf.Sin(t * 3.2f) * 10f, Mathf.Sin(t * 5.7f) * 7f);
                     Chest.Euler = new Vector3(16f + Mathf.Sin(t * 8f) * 5f, Mathf.Sin(t * 4.2f) * 8f, 0f);
@@ -510,8 +1007,8 @@ namespace DarkMarsh
                 return;
             }
 
-            // Blank: upright, rigid, smooth featureless face, unmoving vertical fire pillar, razor-straight crown, zero flame flicker.
-            float stepBob = sprite.Phase == SpritePhase.Returning ? 0f : Mathf.Abs(Mathf.Sin(t * 2.4f)) * 0.020f;
+            // Blank: dead-upright, zero sway, smooth featureless face, quiet human silhouette with motionless arms slightly clear of the pleated frozen-fire waist!
+            float stepBob = sprite.Phase == SpritePhase.Returning ? 0f : Mathf.Abs(Mathf.Sin(t * 2.4f)) * 0.014f;
             Root.Position = new Vector3(0f, stepBob, 0f) * size;
             Root.Euler = Vector3.zero;
             Chest.Euler = Vector3.zero;
@@ -525,7 +1022,8 @@ namespace DarkMarsh
             for (int i = 0; i < 2; i++)
             {
                 float s = i == 0 ? 1f : -1f;
-                Arms[i].Euler = new Vector3(0f, 0f, s * 5f);
+                if (BlankArms[i] != null) BlankArms[i].Euler = new Vector3(0f, 0f, s * 10.5f);
+                Arms[i].Euler = new Vector3(0f, 0f, s * 10f);
                 Forearms[i].Euler = Vector3.zero;
             }
         }
@@ -534,7 +1032,6 @@ namespace DarkMarsh
         public void Apply(in Pose pose)
         {
             float t = pose.Time, held = 1f - pose.Free;
-            // A few slow waves out of step, so the rushes never fall into a rhythm.
             float rush = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Sin(t * 1.3f) + 0.55f * Mathf.Sin(t * 2.9f + 1f) + pose.Fury * 1.4f - 0.1f)) * held;
             float side = Mathf.Sin(t * 0.83f) + 0.4f * Mathf.Sin(t * 2.1f + 2f), jolt = Mathf.Abs(Mathf.Sin(t * 8.5f)) * rush;
             Root.Position = home + new Vector3(side * 0.13f * held, Mathf.Sin(t * 2.3f) * 0.03f + 0.03f * rush, (-0.04f + rush * 0.13f + jolt * 0.035f) * held) * size;
@@ -546,7 +1043,6 @@ namespace DarkMarsh
             for (int i = 0; i < 2; i++)
             {
                 float s = i == 0 ? 1f : -1f, pound = Mathf.Max(0f, Mathf.Sin(t * 8.5f + i * Mathf.PI)) * rush;
-                // Hands on the bars at chest height, or flung wide once it is out.
                 Arms[i].Euler = Vector3.Lerp(new Vector3(-62f - rush * 28f - pound * 26f, 0f, s * (20f - rush * 6f)), new Vector3(-20f + Mathf.Sin(t * 5f + i) * 10f, 0f, s * 118f), pose.Free);
                 Forearms[i].Euler = Vector3.Lerp(new Vector3(-34f + rush * 16f + pound * 30f, 0f, -s * 6f), new Vector3(-12f, 0f, s * 14f), pose.Free);
             }

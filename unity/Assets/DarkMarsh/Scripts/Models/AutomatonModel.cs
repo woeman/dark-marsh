@@ -25,7 +25,7 @@ namespace DarkMarsh
         readonly Part jaw, mask, skirt, bell, blade, panes;
         Part barsLeft, barsRight;
         readonly Part[] uppers = new Part[6], lowers = new Part[6], hands = new Part[6];
-        Vector3 baseCrawlerMaskEuler;
+        Vector3 baseCrawlerMaskEuler, baseHeadEuler;
 
         public struct Pose
         {
@@ -1333,18 +1333,25 @@ namespace DarkMarsh
 
         protected override void ApplyMaskTilt(float tiltDegrees, float clock)
         {
-            float sway = Mathf.Abs(tiltDegrees) > 0.2f ? Mathf.Sin(clock * 3.1f) * 2.2f + Mathf.Sin(clock * 7.3f) * 0.9f : 0f;
-            float tilt = tiltDegrees + sway;
+            bool crooked = Mathf.Abs(tiltDegrees) > 1f;
+            bool rising = !crooked && currentTells.Flicker > 0.1f;
+            float sway = crooked ? Mathf.Sin(clock * 3.4f) * 3.8f + Mathf.Sin(clock * 8.1f) * 1.9f : 0f;
+            // Exaggerate the crooked wire-hang (~28-32 deg) so Spiteful reads immediately from 12 m, Rising gazes softly upward, Blank stays dead-plumb.
+            float tilt = crooked ? tiltDegrees * 2.65f + sway : 0f;
             float rad = tilt * Mathf.Deg2Rad;
             if (Small)
             {
-                mask.Euler = baseCrawlerMaskEuler + new Vector3(Mathf.Abs(tilt) * 0.22f, 0f, tilt);
-                mask.Position = mask.RestPosition + new Vector3(Mathf.Sin(rad) * 0.036f, -Mathf.Abs(Mathf.Sin(rad)) * 0.016f, 0f);
+                float skyLift = rising ? -18f : 0f;
+                mask.Euler = new Vector3(skyLift + Mathf.Abs(tilt) * 0.30f, tilt * 0.25f, tilt);
+                mask.Position = mask.RestPosition + new Vector3(Mathf.Sin(rad) * 0.085f, -Mathf.Abs(Mathf.Sin(rad)) * 0.048f + (rising ? 0.015f : 0f), crooked ? 0.025f : 0f);
+                Head.Euler = new Vector3(baseHeadEuler.x + (rising ? -14f : crooked ? 8f : 0f), baseHeadEuler.y, crooked ? tilt * 0.32f : 0f);
             }
             else
             {
-                mask.Euler = new Vector3(Mathf.Abs(tilt) * 0.26f, tilt * 0.35f, tilt);
-                mask.Position = mask.RestPosition + new Vector3(Mathf.Sin(rad) * 0.028f, -Mathf.Abs(Mathf.Sin(rad)) * 0.024f, Mathf.Clamp01(Mathf.Abs(tilt) / 11f) * 0.012f);
+                float skyLift = rising ? -16f : 0f;
+                mask.Euler = new Vector3(skyLift + Mathf.Abs(tilt) * 0.34f, tilt * 0.42f, tilt);
+                mask.Position = mask.RestPosition + new Vector3(Mathf.Sin(rad) * 0.072f, -Mathf.Abs(Mathf.Sin(rad)) * 0.062f + (rising ? 0.015f : 0f), crooked ? 0.032f : 0f);
+                Head.Euler = new Vector3(baseHeadEuler.x + (rising ? -14f : crooked ? 10f : 0f), baseHeadEuler.y, crooked ? tilt * 0.38f : 0f);
             }
         }
 
@@ -1383,7 +1390,7 @@ namespace DarkMarsh
             // The mask is face down until the very end, then turns to the front.
             float face = Ease(Span(risen, 0.80f, 0.94f)), spin = Ease(Span(risen, 0.90f, 1f)), limp = fall;
             Head.Position = Head.RestPosition + new Vector3(0f, -0.13f, 0.10f) * (1f - face);
-            Head.Euler = new Vector3((1f - face) * 82f + limp * 40f - pose.Flinch * 25f + down * 8f + lift * 24f, pose.Look * alive * face, Tick(t * 1.1f, 5f) * 5f * alive);
+            baseHeadEuler = Head.Euler = new Vector3((1f - face) * 82f + limp * 40f - pose.Flinch * 25f + down * 8f + lift * 24f, pose.Look * alive * face, Tick(t * 1.1f, 5f) * 5f * alive);
             // Seen from the front it ticks round like the hand of a clock, and shivers when it hunts.
             baseCrawlerMaskEuler = new Vector3(0f, 0f, (1f - spin) * 200f + Tick(t * 0.45f, 9f) * 16f * alive * (1f - anger) + anger * (Tick(t * 3f, 2f) * 26f + Mathf.Sin(t * 37f) * 2.5f));
             mask.Euler = baseCrawlerMaskEuler;
@@ -1457,7 +1464,7 @@ namespace DarkMarsh
             float cock = Tick(t * 0.5f, 5f) * 9f * alive * (1f - toll) + anger * Tick(t * 2.6f, 8f) * 15f;
             Frame gaze = Frame.At(Vector3.zero, new Vector3(anger * 4f - toll * 56f + fall * 62f - pose.Flinch * 30f - lift * 6f + down * 14f + shake * 3f, pose.Look * alive + Tick(t * 0.7f, 2f) * 3f * alive, cock + shake * 4f + fall * 24f));
             Head.Position = Head.RestPosition + new Vector3(0f, -0.17f, 0.20f) * anger * (1f - up * 0.7f) + new Vector3(0f, 0.05f, -0.02f) * toll;
-            Head.Euler = body.Local(gaze).Euler;
+            baseHeadEuler = Head.Euler = body.Local(gaze).Euler;
             float gape = Mathf.Clamp01(toll + anger * 0.30f + (lift + down) * 0.5f + pose.Flinch * 0.4f + fall * 0.5f);
             jaw.Position = jaw.RestPosition + new Vector3(0.01f, -0.095f, 0.02f) * gape;
             jaw.Euler = new Vector3(gape * 26f + shake * 5f, -gape * 10f, -gape * 24f);

@@ -419,7 +419,9 @@ static class ShaftExport
         matEntries.Add(("ShaftCityLight", "plain", new[] { 0.96f, 0.92f, 1.0f, 0.8f, 0f, 0f, 1f, 26.0f, 22.0f, 38.0f, 0f, 0f }));
         matEntries.Add(("ShaftStillCandle", "plain", new[] { 1.0f, 0.92f, 0.74f, 0.8f, 0f, 0f, 1f, 7.5f, 5.2f, 2.2f, 0f, 0f }));
         matEntries.Add(("ShaftWater", "plain", new[] { 0.55f, 0.64f, 0.84f, 0.95f, 0f, 0f, 1f, 0.08f, 0.08f, 0.18f, 0f, 0f }));
-        matEntries.Add(("ShaftPaleWing", "plain", new[] { 0.90f, 0.89f, 0.96f, 0.35f, 0f, 0f, 1f, 0.65f, 0.58f, 0.95f, 0f, 0f }));
+        matEntries.Add(("ShaftWingBody", Surfaces.For(Slot.OldBone).Surface, new[] { 0.24f, 0.22f, 0.30f, 0.38f, 0f, 1.0f, 1f, 0.02f, 0.015f, 0.05f, 0f, 0f }));
+        matEntries.Add(("ShaftWingMembrane", "plain", new[] { 0.84f, 0.84f, 0.96f, 0.45f, 0f, 0f, 1f, 0.16f, 0.14f, 0.28f, 0f, 0f }));
+        matEntries.Add(("ShaftWingLight", "plain", new[] { 0.94f, 0.90f, 1.0f, 0.8f, 0f, 0f, 1f, 2.4f, 2.1f, 3.1f, 0f, 0f }));
 
         w.Write(matEntries.Count);
         foreach (var m in matEntries)
@@ -450,7 +452,13 @@ static class ShaftExport
     {
         if (!isShaft) return slot.ToString();
         if (partName == "ShaftWaterLip" || partName.StartsWith("ShaftWaterDrop") || partName.StartsWith("ShaftRain")) return "ShaftWater";
-        if (partName.StartsWith("ShaftWinged")) return "ShaftPaleWing";
+        if (partName.StartsWith("ShaftWinged"))
+        {
+            if (slot == Slot.Wax) return "ShaftWingMembrane";
+            if (slot == Slot.Sprite) return "ShaftWingLight";
+            if (slot == Slot.Pupil) return "Pupil";
+            return "ShaftWingBody";
+        }
         if (partName.StartsWith("CityLight")) return "ShaftCityLight";
         if (partName.StartsWith("ChapelFlame")) return "ShaftStillCandle";
         if (slot == Slot.Glass) return "ShaftColdGlass";
