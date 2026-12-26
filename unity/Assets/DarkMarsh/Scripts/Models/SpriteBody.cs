@@ -354,7 +354,7 @@ namespace DarkMarsh
         public void ApplyFreed(in FreedSprite sprite, bool showCalmFace)
         {
             float t = sprite.Age, p = Mathf.Clamp01(sprite.PhaseShare);
-            bool handOnly = sprite.Kind == SoulKind.Spiteful && (sprite.Phase == SpritePhase.Fading && p > 0.35f || sprite.Heat < 0.24f);
+            bool handOnly = sprite.Kind == SoulKind.Spiteful && sprite.Phase != SpritePhase.Ascending && (sprite.Phase == SpritePhase.Fading && p > 0.35f || sprite.Heat < 0.24f);
 
             if (FinalHand != null) FinalHand.Hidden = !handOnly;
             Chest.Hidden = handOnly;
@@ -372,8 +372,8 @@ namespace DarkMarsh
             }
 
             bool blank = sprite.Kind == SoulKind.Blank && sprite.Phase != SpritePhase.Bursting;
-            bool rising = sprite.Kind == SoulKind.Rising && sprite.Phase != SpritePhase.Bursting;
-            bool spiteful = sprite.Kind == SoulKind.Spiteful && sprite.Phase != SpritePhase.Bursting;
+            bool rising = (sprite.Kind == SoulKind.Rising || sprite.Phase == SpritePhase.Ascending) && sprite.Phase != SpritePhase.Bursting;
+            bool spiteful = sprite.Kind == SoulKind.Spiteful && !rising && sprite.Phase != SpritePhase.Bursting;
             bool calm = rising && showCalmFace;
             if (SkullFace != null) SkullFace.Hidden = blank || calm;
             if (CalmFace != null) CalmFace.Hidden = !calm;
@@ -408,7 +408,7 @@ namespace DarkMarsh
                 return;
             }
 
-            if (sprite.Kind == SoulKind.Rising)
+            if (rising)
             {
                 // Unfolds gracefully upward, arms open wide like benediction, serene posture.
                 float unfold = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(p * 2.2f));

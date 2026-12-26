@@ -51,9 +51,9 @@ namespace DarkMarsh
         protected bool hasTells, cageControlled;
         protected SoulTells currentTells;
         protected float tellClock, cageOpen;
-        float ventTimer = 0.25f, coolTickTimer;
+        float ventTimer = 0.25f, coolTickTimer, raiseProgress = 1f;
         int ventCursor, ventStep, litCandles = -1;
-        bool wasBroken, pendingCoolTick;
+        bool wasBroken, pendingCoolTick, raising;
 
         /// <summary>0 cold stone, 1 freshly heated stone right after a cage breaks (cools over ~36 s).</summary>
         public float StoneWarmth { get; private set; }
@@ -86,26 +86,55 @@ namespace DarkMarsh
 
         /// <summary>
         /// Keeps a broken machine's cage open, warms its stone to 1 on break, cools it over ~36 seconds,
-        /// and schedules irregular thermal stone-cooling ticks as it contracts.
+        /// and schedules irregular thermal stone-cooling ticks as it contracts. When a broken machine is raised
+        /// back up by a Blank sprite, smoothly closes its cage bars and lights its candles one by one in order.
         /// </summary>
         public void TickCooling(float dt, bool broken)
         {
+            float step = Mathf.Clamp(dt, 0f, 0.2f);
             if (!broken)
             {
-                wasBroken = false;
+                if (wasBroken)
+                {
+                    // Raised by a Blank sprite: close the bent bars and finish lighting candles one by one in order.
+                    wasBroken = false;
+                    raising = true;
+                    raiseProgress = Mathf.Clamp01(1f - cageOpen) * 0.55f;
+                    cageControlled = true;
+                    if (litCandles < 0) SetLitCandles(0);
+                }
                 StoneWarmth = 0f;
                 pendingCoolTick = false;
+                if (raising)
+                {
+                    raiseProgress = Mathf.Clamp01(raiseProgress + step / 0.95f);
+                    cageOpen = Mathf.Lerp(cageOpen, 0f, Mathf.Clamp01(step * 6.5f));
+                    ApplyCageOpen(cageOpen);
+                    int want = Mathf.Max(litCandles, Mathf.Clamp(Mathf.FloorToInt(raiseProgress * (flames.Count + 1)), 0, flames.Count));
+                    SetLitCandles(want);
+                    if (raiseProgress >= 1f)
+                    {
+                        raising = false;
+                        cageControlled = false;
+                        cageOpen = 0f;
+                        ApplyCageOpen(0f);
+                        SetLitCandles(-1);
+                    }
+                }
                 return;
             }
             if (!wasBroken)
             {
                 wasBroken = true;
-                if (!cageControlled) { cageOpen = 1f; ApplyCageOpen(1f); }
+                raising = false;
+                cageControlled = false;
+                cageOpen = 1f;
+                ApplyCageOpen(1f);
+                SetLitCandles(0);
                 StoneWarmth = 1f;
                 coolTickTimer = rng.Range(0.28f, 0.65f);
             }
             if (StoneWarmth <= 0f) return;
-            float step = Mathf.Clamp(dt, 0f, 0.2f);
             StoneWarmth = Mathf.Max(0f, StoneWarmth - step / 36f);
             if (StoneWarmth <= 0.04f) return;
             coolTickTimer -= step;
@@ -124,8 +153,11 @@ namespace DarkMarsh
             cageControlled = false;
             cageOpen = 0f;
             wasBroken = false;
+            raising = false;
+            raiseProgress = 1f;
             StoneWarmth = 0f;
             pendingCoolTick = false;
+            SetLitCandles(-1);
             ApplyCageOpen(0f);
         }
 

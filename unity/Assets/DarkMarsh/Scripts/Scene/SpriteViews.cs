@@ -255,7 +255,7 @@ namespace DarkMarsh
             public bool BurstPlayed, KindVoicePlayed;
             public float AscendTime, HandprintTimer, RippleTimer, LastSize;
             public Vector3 BurstOrigin;
-            public MachineEntry BoundMachine;
+            public MachineEntry BoundMachine, OriginMachine;
             // Rising-specific scenery attached to this column
             public Transform ColumnRoot, InnerBeam, OuterBeam;
             public MeshRenderer InnerBeamRenderer, OuterBeamRenderer;
@@ -482,6 +482,7 @@ namespace DarkMarsh
                 LastSize = size,
                 BurstOrigin = fs.Position,
                 BoundMachine = FindNearestMachine(fs.Position, 11f),
+                OriginMachine = FindNearestMachine(fs.Position, 11f),
                 HandprintTimer = 0.25f,
                 RippleTimer = 0.1f
             };
@@ -490,6 +491,9 @@ namespace DarkMarsh
 
         void DestroyEntry(ActiveSprite entry)
         {
+            if (entry.Voice != null) entry.Voice.Stop();
+            if (entry.Lamp != null) entry.Lamp.enabled = false;
+            if (entry.FlashLamp != null) entry.FlashLamp.enabled = false;
             if (entry.View != null && entry.View.Root != null) UnityEngine.Object.Destroy(entry.View.Root.gameObject);
             if (entry.ColumnRoot != null) UnityEngine.Object.Destroy(entry.ColumnRoot.gameObject);
             if (entry.CoreMat != null) UnityEngine.Object.Destroy(entry.CoreMat);
@@ -502,6 +506,7 @@ namespace DarkMarsh
             float p = Mathf.Clamp01(fs.PhaseShare);
             float heat = Mathf.Clamp01(fs.Heat);
             float dist = Vector3.Distance(fs.Position, hunterPosition);
+            bool risingLook = fs.Kind == SoulKind.Rising || fs.Phase == SpritePhase.Ascending;
 
             // Place the sprite cleanly; Blank moves ramrod upright on its pillar.
             entry.View.Root.SetPositionAndRotation(fs.Position, Quaternion.Euler(0f, fs.Yaw, 0f));
@@ -518,13 +523,13 @@ namespace DarkMarsh
                 entry.FlashLamp.enabled = false;
                 entry.FlashHaloRenderer.enabled = false;
 
-                if (fs.Kind == SoulKind.Rising) UpdateRising(entry, fs, dt, p, heat);
+                if (risingLook) UpdateRising(entry, fs, dt, p, heat);
                 else if (fs.Kind == SoulKind.Spiteful) UpdateSpiteful(entry, fs, dt, p, heat);
                 else UpdateBlank(entry, fs, dt, p, heat, dist, ref quiet);
             }
 
             // Pose the body (Rising calm face for exact 1.0s during Ascending, or at PhaseShare 0.40..0.62 on static shots).
-            bool showCalm = fs.Kind == SoulKind.Rising && fs.Phase != SpritePhase.Bursting &&
+            bool showCalm = risingLook && fs.Phase != SpritePhase.Bursting &&
                 ((entry.AscendTime >= 1.2f && entry.AscendTime <= 2.2f) || (entry.AscendTime <= 0.05f && p >= 0.40f && p <= 0.62f));
             entry.Model.Body.ApplyFreed(fs, showCalm);
             entry.View.Sync();
@@ -564,7 +569,8 @@ namespace DarkMarsh
             float best = 0f;
             foreach (ActiveSprite s in active.Values)
             {
-                if (s.Kind != SoulKind.Rising || s.LastPhase == SpritePhase.Bursting || s.LastHeat <= 0.02f) continue;
+                bool rising = s.Kind == SoulKind.Rising || s.LastPhase == SpritePhase.Ascending;
+                if (!rising || s.LastPhase == SpritePhase.Bursting || s.LastHeat <= 0.02f) continue;
                 float flat = Vector2.Distance(new Vector2(s.LastPosition.x, s.LastPosition.z), new Vector2(point.x, point.z));
                 best = Mathf.Max(best, SmoothRange(radius, 5f, flat) * Mathf.Clamp01(s.LastHeat * 1.4f));
             }
@@ -700,19 +706,21 @@ namespace DarkMarsh
             entry.Lamp.range = 22f;
             entry.Lamp.intensity = 48f * fade;
 
-            // Returning into an empty cage: bars close by themselves and candles light one by one, in order.
+            // Returning into an empty cage: as Blank enters, bars close by themselves and candles light one by one, in order.
             if (fs.Phase == SpritePhase.Returning)
             {
-                MachineEntry target = FindNearestMachine(fs.Position, 14f) ?? entry.BoundMachine;
+                MachineEntry target = FindNearestMachine(fs.Position, 4.2f, entry.OriginMachine)
+                    ?? (Vector3.Distance(fs.Position, entry.BurstOrigin) < 1.8f ? entry.OriginMachine : null);
                 if (target != null)
                 {
                     entry.BoundMachine = target;
-                    // 0.35..0.70: bars close smoothly by themselves.
-                    float close = SmoothRange(0.35f, 0.70f, p);
+                    Vector3 cageWorld = target.Root.TransformPoint(target.CageLocal * target.Scale);
+                    float d = Vector3.Distance(fs.Position, cageWorld);
+                    float progress = target == entry.OriginMachine ? p : Mathf.Max(SmoothRange(4.0f, 1.1f, d), p * 0.4f);
+                    float close = SmoothRange(0.30f, 0.72f, progress);
                     target.Rig.SetCageOpen(1f - close);
-                    // 0.52..0.98: candles light one by one, in order, each burning dead still.
                     int total = target.Rig.FlameCount;
-                    int lit = p < 0.52f ? 0 : Mathf.Clamp(Mathf.FloorToInt(Mathf.InverseLerp(0.52f, 0.98f, p) * total) + 1, 0, total);
+                    int lit = progress < 0.48f ? 0 : Mathf.Clamp(Mathf.FloorToInt(Mathf.InverseLerp(0.48f, 0.96f, progress) * total) + 1, 0, total);
                     target.Rig.SetLitCandles(lit);
                     target.Rig.Show(SoulTells.Of(SoulKind.Blank), dt);
                 }
@@ -1054,14 +1062,14 @@ namespace DarkMarsh
             }
         }
 
-        MachineEntry FindNearestMachine(Vector3 point, float maxDist)
+        MachineEntry FindNearestMachine(Vector3 point, float maxDist, MachineEntry exclude = null)
         {
             MachineEntry best = null;
             float bestD = maxDist;
             for (int i = 0; i < machines.Count; i++)
             {
                 MachineEntry m = machines[i];
-                if (m.Root == null) continue;
+                if (m == exclude || m.Root == null) continue;
                 Vector3 cageWorld = m.Root.TransformPoint(m.CageLocal * m.Scale);
                 float d = Vector3.Distance(point, cageWorld);
                 if (d < bestD) { bestD = d; best = m; }

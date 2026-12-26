@@ -7,6 +7,7 @@ namespace DarkMarsh
     {
         readonly CrocodileModel model = new CrocodileModel();
         readonly RigView view;
+        readonly Light eyeGlow;
         readonly AudioSource voice;
         readonly AudioClip bellow, hiss, snap, splash;
         readonly AudioClip[] lap = new AudioClip[2];
@@ -28,6 +29,7 @@ namespace DarkMarsh
             this.ripples = ripples;
             this.puffs = puffs;
             view = new RigView(model, world);
+            eyeGlow = Hollow.AddLamp(view[model.Head], new Vector3(0f, 0.24f, 0.45f), 0f, 8f, new Color(1f, 0.56f, 0.14f));
             voice = view.Root.gameObject.AddComponent<AudioSource>();
             voice.spatialBlend = 1f;
             voice.dopplerLevel = 0f;
@@ -57,6 +59,8 @@ namespace DarkMarsh
             model.Apply(crocodile.Pose);
             view.Root.SetPositionAndRotation(crocodile.Root, Quaternion.Euler(0f, crocodile.Yaw, 0f));
             view.Sync();
+            eyeGlow.enabled = crocodile.EyesLit > 0f && !crocodile.Dead;
+            eyeGlow.intensity = eyeGlow.enabled ? Mathf.Clamp01(crocodile.EyesLit / 4f) * 9f : 0f;
         }
 
         public void Tick(float dt, Vector3 hunter)

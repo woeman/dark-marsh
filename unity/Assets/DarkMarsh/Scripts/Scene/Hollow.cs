@@ -30,6 +30,8 @@ namespace DarkMarsh
         Light[] smallLamps;
         GazeViews gazeViews;
         EscapeViews escapeViews;
+        SpriteViews spriteViews;
+        readonly List<MachineRig.SteamBreath> tellBreaths = new List<MachineRig.SteamBreath>();
         MournerModel mourner;
         MournerBody mournerBody;
         RigView mournerView;
@@ -51,7 +53,7 @@ namespace DarkMarsh
         float yaw, pitch = 8f, shake, lookIdle, blackout, steamTimer, bubbleTimer, restartHeld, hurtFlash, noteTimer = 9f, zoom, aim, hitTimer, statueReverence;
         string note;
         Beat announced;
-        bool showHelp = true, mouseReady, sneaking, hunted, toldLights, toldSprites, toldMourner, toldSwim;
+        bool showHelp = true, mouseReady, sneaking, hunted, toldLights, toldSprites, toldMourner, toldSwim, toldJournal;
         GUIStyle style;
         Texture2D edges;
 
@@ -100,6 +102,11 @@ namespace DarkMarsh
             ripples = new Ripples(72, world);
             waterVoice = new WaterVoice(view.transform, ripples, puffs);
             crocodile = new CrocodileView(world, ripples, puffs);
+            spriteViews = new SpriteViews(world, view.transform, puffs, ripples);
+            spriteViews.RegisterMachine(machine, machineView.Root, MachineModel.CageMiddle, MachineModel.Size);
+            spriteViews.RegisterMachine(mourner, mournerView.Root, mourner.CageMiddle, 1f);
+            for (int i = 0; i < smallModels.Length; i++)
+                spriteViews.RegisterMachine(smallModels[i], smallViews[i].Root, smallModels[i].CageMiddle, 1f);
             Restart();
         }
 
@@ -116,10 +123,11 @@ namespace DarkMarsh
             archery.Include(crocodile.Follow(story.Crocodile));
             gazeViews.Clear();
             escapeViews.Clear();
+            spriteViews.Clear();
             machine.ResetCage();
             mourner.ResetCage();
             foreach (AutomatonModel m in smallModels) m.ResetCage();
-            sneaking = hunted = toldLights = toldSprites = toldMourner = toldSwim = false;
+            sneaking = hunted = toldLights = toldSprites = toldMourner = toldSwim = toldJournal = false;
             announced = Beat.SettingOut;
             aim = hitTimer = hurtFlash = statueReverence = 0f;
             motion.PlaceAt(MarshMap.Start);
@@ -180,17 +188,29 @@ namespace DarkMarsh
         void PoseMachines(float dt)
         {
             machine.Apply(story.Machine);
+            machine.TickCooling(dt, story.MachineBroken);
+            if (Story.SoulsOn && !story.MachineBroken && story.Machine.Rise > 0.3f)
+            {
+                machine.Show(story.GiantTells, dt);
+                DrainTellBreaths(machine, machineView, MachineModel.Size);
+            }
             machineBody.Place(story.MachineRoot, story.MachineYaw, story.Machine.Rise > 0f);
             for (int i = 0; i < smallModels.Length; i++)
             {
                 Automaton small = story.Automatons[i];
                 AutomatonModel model = smallModels[i];
                 model.Apply(small.Pose);
+                model.TickCooling(dt, small.Broken);
+                if (Story.SoulsOn && !small.Broken)
+                {
+                    SoulTells tells = small.Raised ? SoulTells.Of(SoulKind.Blank) : story.TellsOf(i);
+                    model.Show(tells, dt);
+                    DrainTellBreaths(model, smallViews[i], 1f);
+                }
                 smallBodies[i].Shooter = motion.Position;
                 smallBodies[i].Place(small.Root, small.Yaw, true);
                 smallViews[i].Root.SetPositionAndRotation(small.Root, Quaternion.Euler(0f, small.Yaw, 0f));
                 smallViews[i].Sync();
-                model.TickCooling(dt, small.Broken);
                 if (model.DrainCoolingTick()) sounds.CoolingTick(Vector3.Distance(small.Root, motion.Position), model.StoneWarmth);
                 // Folded up, only a glint of its candles shows on the water. Broken machines keep warm stone glowing and cooling.
                 if (small.Broken)
@@ -201,21 +221,29 @@ namespace DarkMarsh
                 }
                 else
                 {
-                    smallLamps[i].color = new Color(1f, 0.45f, 0.15f);
-                    smallLamps[i].intensity = Mathf.Lerp(1f, 0.12f, small.Pose.Folded) * (small.Kind == AutomatonKind.Crawler ? 5f : 11f) * Mathf.Lerp(0.7f, 1.2f, Mathf.PerlinNoise(Time.time * 8f, i * 5f)) * (1f + small.Pose.Anger);
+                    smallLamps[i].color = small.Raised ? new Color(0.65f, 0.48f, 1f) : new Color(1f, 0.45f, 0.15f);
+                    float flicker = small.Raised ? 1f : Mathf.Lerp(0.7f, 1.2f, Mathf.PerlinNoise(Time.time * 8f, i * 5f));
+                    smallLamps[i].intensity = Mathf.Lerp(1f, 0.12f, small.Pose.Folded) * (small.Kind == AutomatonKind.Crawler ? 5f : 11f) * flicker * (1f + small.Pose.Anger);
                 }
                 gazeViews.Show(small.Gaze, smallBodies[i].FrameOf(model.Head).Point(small.Kind == AutomatonKind.Crawler ? new Vector3(0f, 0.15f, 0.28f) : new Vector3(0f, 0.34f, 0.36f)), dt, Time.time);
             }
             Mourner statue = story.Mourner;
-            statueReverence = Mathf.MoveTowards(statueReverence, escapeViews.RisingNear(statue.Root), dt * 0.9f);
+            float nearRising = Story.SoulsOn ? spriteViews.RisingNear(statue.Root) : escapeViews.RisingNear(statue.Root);
+            statueReverence = Mathf.MoveTowards(statueReverence, nearRising, dt * 0.9f);
             MournerModel.Pose statuePose = statue.Pose;
             statuePose.Reverence = statueReverence;
             mourner.Apply(statuePose);
+            mourner.TickCooling(dt, statue.Broken);
+            if (Story.SoulsOn && !statue.Broken)
+            {
+                SoulTells statueTells = statue.Raised ? SoulTells.Of(SoulKind.Blank) : story.StatueTells;
+                mourner.Show(statueTells, dt);
+                DrainTellBreaths(mourner, mournerView, 1f);
+            }
             mournerBody.Shooter = motion.Position;
             mournerBody.Place(statue.Root, statue.Yaw, true);
             mournerView.Root.SetPositionAndRotation(statue.Root, Quaternion.Euler(0f, statue.Yaw, 0f));
             mournerView.Sync();
-            mourner.TickCooling(dt, statue.Broken);
             if (mourner.DrainCoolingTick()) sounds.CoolingTick(Vector3.Distance(statue.Root, motion.Position), mourner.StoneWarmth);
             // Its fire is low until it starts to breathe; once broken, its stone stays warm and cools.
             if (statue.Broken)
@@ -226,10 +254,22 @@ namespace DarkMarsh
             }
             else
             {
-                mournerLamp.color = new Color(1f, 0.45f, 0.15f);
-                mournerLamp.intensity = Mathf.Lerp(1.2f, 9f, Mathf.Max(statue.Pose.Reach * 0.4f, statue.Breath)) * Mathf.Lerp(0.6f, 1.2f, Mathf.PerlinNoise(Time.time * 9f, 77f));
+                mournerLamp.color = statue.Raised ? new Color(0.65f, 0.48f, 1f) : new Color(1f, 0.45f, 0.15f);
+                float flicker = statue.Raised ? 1f : Mathf.Lerp(0.6f, 1.2f, Mathf.PerlinNoise(Time.time * 9f, 77f));
+                mournerLamp.intensity = Mathf.Lerp(1.2f, 9f, Mathf.Max(statue.Pose.Reach * 0.4f, statue.Breath)) * flicker;
             }
             gazeViews.Show(story.MachineGaze, machineBody.FrameOf(machine.Head).Point(new Vector3(0f, 0.96f, 0.76f) * MachineModel.Size), dt, Time.time);
+        }
+
+        void DrainTellBreaths(MachineRig rig, RigView rigView, float scale)
+        {
+            tellBreaths.Clear();
+            rig.DrainBreaths(tellBreaths);
+            for (int i = 0; i < tellBreaths.Count; i++)
+            {
+                Transform host = rigView[tellBreaths[i].Host];
+                puffs.Steam(host.TransformPoint(tellBreaths[i].LocalPoint), host.TransformDirection(tellBreaths[i].LocalDirection), tellBreaths[i].Size * scale);
+            }
         }
 
         void BuildMarsh(Transform world)
@@ -368,17 +408,26 @@ namespace DarkMarsh
             presence.View = view.transform.position;
             presence.ViewYaw = yaw;
             presence.ViewHalf = Mathf.Atan(Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad) * view.aspect) * Mathf.Rad2Deg;
+            ReadBow(out bool hold, out bool cancel);
+            story.BowDown = !archery.Aiming && (!hold || cancel);
             story.Tick(dt, presence);
             PoseMachines(dt);
             crocodile.Tick(dt, motion.Position);
-            ReadBow(out bool hold, out bool cancel);
             archery.Tick(dt, motion.Position, hold, cancel, blackout <= 0f && motion.Pose.Swim < 0.3f && motion.Pose.Stagger < 0.5f, view.transform.position, view.transform.forward, story);
+            story.BowDown = !archery.Aiming;
             motion.Pose.Draw = archery.Draw;
             motion.Pose.AimPitch = Mathf.Asin(Mathf.Clamp(archery.Launch.y, -1f, 1f)) * Mathf.Rad2Deg;
             motion.Pose.HasArrow = archery.ArrowReady;
             motion.Pose.Spent = HunterModel.QuiverSize - archery.Quiver;
-            motion.Pose.LanternLean = Vector2.Lerp(motion.Pose.LanternLean, escapeViews.LanternLeanFor(motion.Position, motion.Yaw), 1f - Mathf.Exp(-dt * 6f));
+            Vector2 wantLean = Story.SoulsOn ? spriteViews.LanternLeanFor(motion.Position, motion.Yaw) : escapeViews.LanternLeanFor(motion.Position, motion.Yaw);
+            motion.Pose.LanternLean = Vector2.Lerp(motion.Pose.LanternLean, wantLean, 1f - Mathf.Exp(-dt * 6f));
             if (story.Beat != announced) { announced = story.Beat; OnBeat(); }
+            if (story.Finished && !toldJournal)
+            {
+                toldJournal = true;
+                string line = SpriteJournal.Session.AfterRun();
+                if (line != null) Note(line, 9f);
+            }
             React(dt);
             ReactToWater(dt);
             arrowViews.Tick(archery.Arrows);
@@ -388,7 +437,6 @@ namespace DarkMarsh
             hunterView.Sync();
             machineView.Root.SetPositionAndRotation(story.MachineRoot, Quaternion.Euler(0f, story.MachineYaw, 0f));
             machineView.Sync();
-            machine.TickCooling(dt, story.MachineBroken);
             if (machine.DrainCoolingTick()) sounds.CoolingTick(Vector3.Distance(story.MachineRoot, motion.Position), machine.StoneWarmth);
             // The fire flickers, flares when it screams and cools in the broken cage stone.
             float flicker = Mathf.Lerp(0.72f, 1.15f, Mathf.PerlinNoise(Time.time * 7f, 0.3f)) * (1f - story.Machine.Choked * 0.5f) * (1f - story.Machine.Broken * 0.9f);
@@ -408,17 +456,19 @@ namespace DarkMarsh
             kingView.Root.SetPositionAndRotation(new Vector3(story.KingPosition.x, -1f, story.KingPosition.z), Quaternion.Euler(0f, story.KingYaw, 0f));
             kingView.Sync();
             gazeViews.Show(story.KingGaze, kingView[king.Head].TransformPoint(KingModel.EyeOffset + new Vector3(0f, 0f, 3f)), dt, Time.time);
-            escapeViews.Tick(dt, puffs);
+            if (Story.SoulsOn) spriteViews.Tick(story.Freed, dt, motion.Position);
+            else escapeViews.Tick(dt, puffs);
 
             MoveCamera(dt);
             atmosphere.Tick(story.Dawn, story.Ring, story.Dread, view.transform.position);
             DimLights();
             CullScene(view.transform.position);
-            haunting.Tick(dt, story, motion.Position, story.Ring.Inside(motion.Position));
+            float quiet = Story.SoulsOn ? spriteViews.QuietFactor : 0f;
+            haunting.Tick(dt, story, motion.Position, story.Ring.Inside(motion.Position), quiet);
             puffs.Tick(dt, view.transform.rotation, atmosphere.Now.Steam);
             float digging = Mathf.Max(story.Machine.Rise > 0f && story.Machine.Rise < 1f ? 0.7f : 0f, story.King.Rise > 0f && story.King.Rise < 1f ? 1f : 0f);
             shake = Mathf.Max(shake, digging * 0.35f);
-            sounds.Tick(dt, story.Ring.Inside(motion.Position), digging, story.Dawn, motion.Pose.Dive, story.Dread);
+            sounds.Tick(dt, story.Ring.Inside(motion.Position), digging, story.Dawn, motion.Pose.Dive, story.Dread, quiet);
         }
 
         /// <summary>The lantern shrinks as dread rises and burns brighter under the dark water. Every fire goes out for a moment when the statue moves in plain sight.</summary>
@@ -572,10 +622,13 @@ namespace DarkMarsh
         {
             foreach (Story.Escape escape in story.Escapes)
             {
-                escapeViews.Add(escape);
                 float distance = Vector3.Distance(escape.From, motion.Position);
-                sounds.Burst();
-                sounds.Escape(distance);
+                if (!Story.SoulsOn)
+                {
+                    escapeViews.Add(escape);
+                    sounds.Burst();
+                    sounds.Escape(distance);
+                }
                 for (int i = 0; i < 10; i++) puffs.Steam(escape.From, Random.insideUnitSphere * 3f, escape.Size);
                 shake = Mathf.Max(shake, 0.5f / (1f + distance * 0.1f));
                 if (!toldSprites) Note("The fire sprite trapped inside breaks free", 5f);
@@ -673,6 +726,8 @@ namespace DarkMarsh
             {
                 motion.PlaceAt(story.WakePoint);
                 story.Recover();
+                spriteViews.Clear();
+                escapeViews.Clear();
                 sneaking = false;
             }
 
