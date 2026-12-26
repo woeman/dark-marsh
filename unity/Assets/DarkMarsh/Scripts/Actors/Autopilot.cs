@@ -66,15 +66,50 @@ namespace DarkMarsh
             fleeing = chased && giantAway < (fleeing ? RunTo : RunFrom);
             Automaton hunter = Closest(me, true, out float hunterAway);
             Crocodile beast = story.Crocodile;
-            bool pressed = fleeing || beast.Hunting && motion.Swimming && Gaze.Flat(beast.Position, me) < 24f || hunter != null && hunterAway < 4.5f;
+            bool dart = Darting(me, out Vector3 from);
+            bool pressed = fleeing || beast.Hunting && motion.Swimming && Gaze.Flat(beast.Position, me) < 24f || hunter != null && hunterAway < 4.5f || dart;
 
-            if (!Shoot(dt, motion, archery, eye, pressed, ref yaw, ref pitch))
+            if (!Shoot(dt, motion, archery, eye, pressed && !BlankNear(me), ref yaw, ref pitch))
             {
                 Travel(dt, motion, pressed);
+                if (dart) Sidestep(me, from);
                 if (viewer <= 0f) Watch(dt, motion, ref yaw, ref pitch);
             }
             Swim(motion);
         }
+
+        bool Darting(Vector3 me, out Vector3 from)
+        {
+            from = Vector3.zero;
+            foreach (FreedSprite sprite in story.Freed)
+            {
+                if (sprite.Kind != SoulKind.Spiteful) continue;
+                if (sprite.Phase != SpritePhase.WindingUp && sprite.Phase != SpritePhase.Striking && sprite.Phase != SpritePhase.Hunting) continue;
+                if (Gaze.Flat(me, sprite.Position) > 9f) continue;
+                from = sprite.Position;
+                return true;
+            }
+            return false;
+        }
+
+        bool BlankNear(Vector3 me)
+        {
+            foreach (FreedSprite sprite in story.Freed)
+                if (sprite.Kind == SoulKind.Blank && Gaze.Flat(me, sprite.Position) < 22f) return true;
+            return false;
+        }
+
+        void Sidestep(Vector3 me, Vector3 from)
+        {
+            Vector3 away = me - from;
+            away.y = 0f;
+            Vector3 side = new Vector3(-away.z, 0f, away.x).normalized;
+            Wish = (side * SideSign(from) + away.normalized * 0.35f).normalized;
+            Run = true;
+            Sneak = false;
+        }
+
+        static int SideSign(Vector3 from) => from.x + from.z >= 0f ? 1 : -1;
 
         Automaton Closest(Vector3 me, bool hunting, out float away)
         {
@@ -257,7 +292,14 @@ namespace DarkMarsh
             {
                 if (machine.Broken) continue;
                 float away = Gaze.Flat(machine.Position, point);
-                if (away < 9f) cost += Mathf.Lerp(7f, 0f, (away - 3f) / 6f);
+                // A rising sprite holds their eyes, so walking past them is cheap.
+                if (away < 9f) cost += Mathf.Lerp(machine.Gaze.Open ? 7f : 1.5f, 0f, (away - 3f) / 6f);
+            }
+            foreach (FreedSprite sprite in story.Freed)
+            {
+                if (sprite.Kind == SoulKind.Rising || sprite.Phase == SpritePhase.Bursting || sprite.Phase == SpritePhase.Fading) continue;
+                float away = Gaze.Flat(sprite.Position, point);
+                if (away < 10f) cost += Mathf.Lerp(sprite.Kind == SoulKind.Spiteful ? 9f : 6f, 0f, away / 10f);
             }
             if (!story.Crocodile.Dead && MarshMap.DepthAt(point) > Crocodile.PreyWater)
             {
@@ -287,8 +329,9 @@ namespace DarkMarsh
             // Keeps its breath for the lunge.
             if (beast.Hunting || motion.Breath < 0.6f) return;
             Closest(motion.Position, false, out float away);
+            bool sprite = Darting(motion.Position, out _) || BlankNear(motion.Position);
             // The one who hides also dives early on with nothing near, because it is worth seeing.
-            Dive = Lit(motion.Position) || story.Hunted || (away < 24f || !Hunts && dives < 2) && motion.Breath >= 1f;
+            Dive = sprite || Lit(motion.Position) || story.Hunted || (away < 24f || !Hunts && dives < 2) && motion.Breath >= 1f;
             if (Dive) dives++;
         }
 
@@ -306,7 +349,8 @@ namespace DarkMarsh
         bool Shoot(float dt, HunterMotion motion, Archery archery, Vector3 eye, bool pressed, ref float yaw, ref float pitch)
         {
             Vector3 me = motion.Position;
-            bool able = Hunts && !pressed && viewer <= 0f && shotRest <= 0f && archery.Quiver > 0 && !(restocking && GiantUp) && motion.Pose.Swim < 0.1f && !motion.Swimming && motion.Pose.Stagger < 0.3f && (story.Health > 1 || !GiantUp);
+            bool spriteShot = BlankNear(motion.Position) || Darting(motion.Position, out _);
+            bool able = (Hunts || spriteShot) && !pressed && viewer <= 0f && shotRest <= 0f && archery.Quiver > 0 && !(restocking && GiantUp && !spriteShot) && motion.Pose.Swim < 0.1f && !motion.Swimming && motion.Pose.Stagger < 0.3f && (story.Health > 1 || !GiantUp || spriteShot);
             if (!able) { Drop(archery); return false; }
             if (mark == null || !Worth(mark, markWeak, me))
             {
@@ -359,6 +403,19 @@ namespace DarkMarsh
         {
             mark = null;
             float best = LongestShot;
+            foreach (HitBody sprite in story.SpriteHits)
+            {
+                if (!sprite.CanWound(WeakPoint.Cage)) continue;
+                float away = Gaze.Flat(me, sprite.Centre(WeakPoint.Cage));
+                // A blank heading for a cage comes before any machine.
+                float rank = away - 40f;
+                if (away > 24f || rank >= best || !Shot(me, sprite, WeakPoint.Cage)) continue;
+                best = rank;
+                mark = sprite;
+                markWeak = WeakPoint.Cage;
+            }
+            if (mark != null) return true;
+            if (!Hunts) return false;
             foreach (AutomatonBody body in small)
             {
                 float away = Gaze.Flat(me, body.Machine.Position);
@@ -407,6 +464,7 @@ namespace DarkMarsh
                 if (body != giant && giant.Hit(tip, out _, out _)) return false;
                 foreach (AutomatonBody other in small) if (other != body && !other.Machine.Broken && other.Hit(tip, out _, out _)) return false;
                 if (body != statue && !story.Mourner.Broken && statue.Hit(tip, out _, out _)) return false;
+                foreach (HitBody sprite in story.SpriteHits) if (sprite != body && sprite.Hit(tip, out _, out _)) return false;
                 if (tip.y < 0f || tip.y < MarshMap.Floor(tip) || MarshMap.Timber(tip)) return false;
             }
             return false;

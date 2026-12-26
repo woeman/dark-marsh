@@ -31,6 +31,10 @@ namespace DarkMarsh
         public float Breath { get; private set; }
         public bool Lunging => lunge > 0f;
         public bool Broken => Health <= 0f;
+        /// <summary>A blank sprite has already climbed back in once. The cage stays empty after that.</summary>
+        public bool Raised { get; private set; }
+        /// <summary>The empty cage a blank sprite can climb into. Each machine can be raised only once.</summary>
+        public bool Hollow => Broken && !Raised;
 
         /// <summary>True for one frame. Startled: the player has just found it standing much closer than before.</summary>
         public bool Landed, Startled;
@@ -140,7 +144,7 @@ namespace DarkMarsh
             Vector3 goal = follow ? hunter.Position : Home;
             float gap = Gaze.Flat(Position, goal);
             if (gap <= (follow ? StandOff : 0.6f)) return;
-            Vector3 next = MarshMap.PushOut(Position + Gaze.Forward(Gaze.YawTo(Position, goal)) * Mathf.Min(Speed * dt, gap), 0.8f);
+            Vector3 next = MarshMap.PushOut(Position + Gaze.Forward(Gaze.YawTo(Position, goal)) * Mathf.Min(Speed * (Raised ? 1.45f : 1f) * dt, gap), 0.8f);
             next.y = 0f;
             if (MarshMap.DepthAt(next) >= Wade && MarshMap.DepthAt(next) >= MarshMap.DepthAt(Position)) return;
             Position = next;
@@ -163,6 +167,17 @@ namespace DarkMarsh
         {
             if (!Broken && Awake) Vanish();
             Blinked = false;
+        }
+
+        /// <summary>A blank sprite takes the empty cage. One arrow of health, and a faster walk.</summary>
+        public void Raise()
+        {
+            if (!Hollow) return;
+            Raised = true;
+            Health = 1f;
+            Broke = Pose.Empty = false;
+            Pose.Broken = 0f;
+            Awake = true;
         }
     }
 

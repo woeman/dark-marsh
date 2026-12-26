@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,6 +16,15 @@ namespace DarkMarsh
         /// <summary>How near the camp the giant comes, and how far its blow is felt by someone standing on the deck.</summary>
         public const float CampReach = 7f, DeckShake = 7.5f;
         public const int HunterHealth = 3, MachineHealth = 3;
+
+        /// <summary>Off means a broken cage only lets its sprite fly away, as before.</summary>
+        public static bool SoulsOn = true;
+
+        /// <summary>The bow is lowered. Mercy reads this with a still hunter during a burst.</summary>
+        public bool BowDown;
+        /// <summary>The hunter has not moved this frame.</summary>
+        public bool HunterStill { get; private set; }
+        Vector3 lastStill;
 
         public Beat Beat { get; private set; }
         public float BeatTime { get; private set; }
@@ -75,6 +85,90 @@ namespace DarkMarsh
         public struct Escape { public Vector3 From; public float Size; }
         /// <summary>Sprites that got out this frame.</summary>
         public readonly List<Escape> Escapes = new List<Escape>();
+
+        /// <summary>The seed this marsh was dealt from. The same seed always gives the same souls.</summary>
+        public readonly int Seed;
+        /// <summary>Sprites still out after a cage broke. Empty while <see cref="SoulsOn"/> is off.</summary>
+        public readonly List<FreedSprite> Freed = new List<FreedSprite>();
+        public SoulKind StatueSoul { get; private set; }
+        public SoulKind GiantSoul { get; private set; }
+
+        readonly SoulKind[] smallSouls = new SoulKind[5];
+        readonly FreedSprites sprites;
+        static int runs;
+
+        /// <summary>Hit bodies of hostile sprites still out. Archery reads these the same way as machines.</summary>
+        public List<HitBody> SpriteHits => sprites.Hits;
+
+        /// <summary>A new run: a new seed, and so a new marsh.</summary>
+        public Story() : this(FreshSeed()) { }
+
+        /// <summary>The same seed always deals the same souls.</summary>
+        public Story(int seed)
+        {
+            Seed = seed;
+            Deal(seed);
+            sprites = new FreedSprites(this);
+        }
+
+        static int FreshSeed()
+        {
+            unchecked { return Environment.TickCount + (++runs * 9973); }
+        }
+
+        /// <summary>What is locked in one of the five small machines.</summary>
+        public SoulKind SoulOf(int small) => smallSouls[small];
+
+        /// <summary>What a hunter can read on one small machine. A sleeping crawler still shows its candles.</summary>
+        public SoulTells TellsOf(int small) => Vary(SoulTells.Of(SoulOf(small)), small + 1);
+
+        public SoulTells StatueTells => Vary(SoulTells.Of(StatueSoul), 11);
+        public SoulTells GiantTells => Vary(SoulTells.Of(GiantSoul), 17);
+
+        SoulTells Vary(SoulTells tells, int salt)
+        {
+            var rng = new Rng(Seed * 31 + salt * 17);
+            return new SoulTells
+            {
+                Flicker = Wobble(tells.Flicker, 1f, rng),
+                VentRate = Wobble(tells.VentRate, 1.4f, rng),
+                VentRagged = Wobble(tells.VentRagged, 1f, rng),
+                MaskTilt = Wobble(tells.MaskTilt, 11f, rng)
+            };
+        }
+
+        /// <summary>Up to 10 percent. A tell of zero still shifts by up to a tenth of its full range, so two machines never match.</summary>
+        static float Wobble(float value, float span, Rng rng)
+        {
+            float shift = rng.Signed() * 0.1f;
+            return value == 0f ? Mathf.Abs(shift) * span : Mathf.Max(0f, value * (1f + shift));
+        }
+
+        void Deal(int seed)
+        {
+            GiantSoul = SoulKind.Rising;
+            var rng = new Rng(seed);
+            StatueSoul = Pick(rng);
+            int[] bag = { 0, 1, 2, 3, 4 };
+            for (int i = 4; i > 0; i--)
+            {
+                int j = (int)(rng.Next() * (i + 1));
+                int swap = bag[i];
+                bag[i] = bag[j];
+                bag[j] = swap;
+            }
+            smallSouls[bag[0]] = SoulKind.Rising;
+            smallSouls[bag[1]] = SoulKind.Spiteful;
+            smallSouls[bag[2]] = SoulKind.Blank;
+            smallSouls[bag[3]] = Pick(rng);
+            smallSouls[bag[4]] = Pick(rng);
+        }
+
+        static SoulKind Pick(Rng rng)
+        {
+            float n = rng.Next();
+            return n < 1f / 3f ? SoulKind.Rising : n < 2f / 3f ? SoulKind.Spiteful : SoulKind.Blank;
+        }
 
         /// <summary>The most any creature has noticed, whether one is chasing, and whether one can see the hunter now.</summary>
         public float Notice { get; private set; }
@@ -225,10 +319,11 @@ namespace DarkMarsh
                     automaton.Tolled = false;
                     Tolls.Add(automaton.Position);
                     foreach (Automaton other in Automatons) if (other != automaton && Distance(other.Position, automaton.Position) < TollReach) other.Summon(automaton.Gaze.LastSeen);
+                    if (SoulsOn) sprites.Toll(automaton.Position);
                 }
                 if (!automaton.Broke) continue;
                 automaton.Broke = false;
-                Escapes.Add(new Escape { From = automaton.Root + Vector3.up * (automaton.Kind == AutomatonKind.Crawler ? 0.7f : 1.9f), Size = automaton.SpriteSize });
+                LetOut(Array.IndexOf(Automatons, automaton), automaton.Root + Vector3.up * (automaton.Kind == AutomatonKind.Crawler ? 0.7f : 1.9f), automaton.SpriteSize, SoulOf(Array.IndexOf(Automatons, automaton)));
             }
 
             Mourner.Tick(dt, hunter, hunter.Hidden && Beat == Beat.TheWayOut);
@@ -237,7 +332,7 @@ namespace DarkMarsh
             if (Mourner.Broke)
             {
                 Mourner.Broke = false;
-                Escapes.Add(new Escape { From = Mourner.Root + Vector3.up * 2.3f, Size = MournerModel.SpriteSize });
+                LetOut(FreedSprites.StatueHost, Mourner.Root + Vector3.up * 2.3f, MournerModel.SpriteSize, StatueSoul);
             }
             if (Beat == Beat.TheWayOut) hunter.Stir = 0f;
             Crocodile.Tick(dt, hunter, safeTimer > 0f);
@@ -274,7 +369,9 @@ namespace DarkMarsh
 
         public void Tick(float dt, in Presence presence)
         {
-            Vector3 hunter = lastHunter = presence.Position;
+            Vector3 hunter = presence.Position;
+            HunterStill = Distance(hunter, lastStill) < 0.08f;
+            lastStill = lastHunter = hunter;
             HammerLanded = KingLanded = HunterHit = BeatChanged = MachineScreamed = Interrupted = false;
             MachinePeered = DeckStruck = false;
             LightsOut = Mathf.Max(0f, LightsOut - dt);
@@ -287,6 +384,7 @@ namespace DarkMarsh
             Machine.Time += dt;
             King.Time += dt;
             Watch(dt, presence);
+            FreeTick(dt, presence);
 
             switch (Beat)
             {
@@ -499,7 +597,7 @@ namespace DarkMarsh
             if (Machine.Broken >= 0.55f && !Machine.Empty)
             {
                 Machine.Empty = true;
-                Escapes.Add(new Escape { From = MachineRoot + Forward(MachineYaw) * 1.8f + Vector3.up * 4.6f, Size = MachineModel.SpriteSize * MachineModel.Size });
+                LetOut(FreedSprites.GiantHost, MachineRoot + Forward(MachineYaw) * 1.8f + Vector3.up * 4.6f, MachineModel.SpriteSize * MachineModel.Size, GiantSoul);
             }
             Machine.StrideAmount = 0f;
             Machine.Hammer = 0f;
@@ -599,6 +697,48 @@ namespace DarkMarsh
             Crocodile.Calm();
             safeTimer = 5f;
             hammerTimer = 0f;
+            sprites.Clear();
+            Freed.Clear();
         }
+
+        void LetOut(int host, Vector3 from, float size, SoulKind kind)
+        {
+            Escapes.Add(new Escape { From = from, Size = size });
+            if (!SoulsOn) return;
+            sprites.Free(host, kind, from, size);
+            SpriteJournal.Session.Record(TellsOfHost(host), kind);
+        }
+
+        SoulTells TellsOfHost(int host) => host == FreedSprites.StatueHost ? StatueTells : host == FreedSprites.GiantHost ? GiantTells : TellsOf(host);
+
+        void FreeTick(float dt, in Presence hunter)
+        {
+            if (!SoulsOn) { sprites.Clear(); Freed.Clear(); return; }
+            sprites.Tick(dt, hunter);
+            sprites.CopyTo(Freed);
+            Dazzle();
+        }
+
+        /// <summary>While a rising sprite climbs, nearby small machines look at it and their lights go out.</summary>
+        void Dazzle()
+        {
+            if (!sprites.Rising(out Vector3 at)) return;
+            foreach (Automaton automaton in Automatons)
+            {
+                if (automaton.Broken || Distance(automaton.Position, at) > FreedSprites.RiseReach) continue;
+                automaton.Yaw = Yaw(automaton.Position, at);
+                automaton.Gaze.Open = false;
+                automaton.Gaze.Calm();
+            }
+        }
+
+        internal void Mend()
+        {
+            if (Health < HunterHealth) Health++;
+        }
+
+        internal void CatchSprite(Vector3 point) => Hurt(lastHunter, point, 1.25f);
+
+        internal bool Spared(in Presence hunter) => Beat == Beat.TheWayOut || hunter.Hidden || Health <= 0 || safeTimer > 0f;
     }
 }

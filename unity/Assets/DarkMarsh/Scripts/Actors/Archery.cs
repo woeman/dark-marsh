@@ -58,6 +58,13 @@ namespace DarkMarsh
             return null;
         }
 
+        HitBody HitAt(Vector3 point, Story story, out Part part, out WeakPoint? weak)
+        {
+            // Sprites first: a broken cage still fills its old blocks, and a freed sprite flies in front of it.
+            if (story != null) foreach (HitBody sprite in story.SpriteHits) if (sprite.Hit(point, out part, out weak)) return sprite;
+            return HitAt(point, out part, out weak);
+        }
+
         /// <param name="hold">The draw button is down. Letting go looses the arrow.</param>
         /// <param name="able">False while swimming, knocked down or unconscious.</param>
         public void Tick(float dt, Vector3 hunter, bool hold, bool cancel, bool able, Vector3 eye, Vector3 look, Story story)
@@ -65,7 +72,7 @@ namespace DarkMarsh
             Loosed = DrawBegan = PickedUp = false;
             Strikes.Clear();
             Vector3 chest = hunter + Vector3.up * 1.55f + Vector3.Cross(Vector3.up, look).normalized * 0.08f;
-            Sight(chest, eye, look);
+            Sight(chest, eye, look, story);
 
             reload = Mathf.Max(0f, reload - dt);
             linger = Mathf.Max(0f, linger - dt);
@@ -100,14 +107,14 @@ namespace DarkMarsh
         static float Flat(Vector3 a, Vector3 b) => Mathf.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
 
         /// <summary>Finds what the crosshair is on and how to throw an arrow there.</summary>
-        void Sight(Vector3 chest, Vector3 eye, Vector3 look)
+        void Sight(Vector3 chest, Vector3 eye, Vector3 look, Story story)
         {
             Marked = null;
             float near = Mathf.Max(0.5f, Vector3.Dot(chest - eye, look) + 0.8f), far = near;
             for (; far < 90f; far += Step * 2f)
             {
                 Vector3 point = eye + look * far;
-                HitBody target = HitAt(point, out _, out WeakPoint? weak);
+                HitBody target = HitAt(point, story, out _, out WeakPoint? weak);
                 if (target != null)
                 {
                     if (weak.HasValue && target.CanWound(weak.Value)) Marked = weak;
@@ -152,7 +159,7 @@ namespace DarkMarsh
                 Vector3 before = arrow.Tip;
                 arrow.Tip += move / steps;
                 if (before.y > 0f && arrow.Tip.y <= 0f && !arrow.Wet) { arrow.Wet = true; Report(Struck.Water, arrow); }
-                HitBody target = HitAt(arrow.Tip, out Part part, out WeakPoint? weak);
+                HitBody target = HitAt(arrow.Tip, story, out Part part, out WeakPoint? weak);
                 if (target != null)
                 {
                     if (weak.HasValue && target.CanWound(weak.Value))

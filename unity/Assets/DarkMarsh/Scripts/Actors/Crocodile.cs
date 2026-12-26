@@ -40,6 +40,8 @@ namespace DarkMarsh
         public bool Bit, Snapped, Coiled, Lunged, Stuck, Freed, Died, Woke;
 
         public bool Hunting => Now == Mood.Stalk || Now == Mood.Coil || Now == Mood.Lunge || Now == Mood.Hold;
+        /// <summary>Seconds its eyes stay lit after it takes a sprite that hangs low over the pool.</summary>
+        public float EyesLit { get; private set; }
         public bool Dead => Now == Mood.Dead;
         /// <summary>Its mouth is open and it cannot close the distance.</summary>
         public bool Open => Now == Mood.Aground;
@@ -57,6 +59,14 @@ namespace DarkMarsh
         {
             Now = mood;
             timer = 0f;
+        }
+
+        /// <summary>Takes a sprite that hangs low over the pool. Its eyes stay lit for a minute.</summary>
+        public bool TakeSprite(Vector3 at)
+        {
+            if (Dead || Gaze.Flat(Position, at) > 8f || MarshMap.DepthAt(at) < PreyWater) return false;
+            EyesLit = 60f;
+            return true;
         }
 
         /// <summary>A splash worth a look, such as an arrow. This is how it is led to the shallows.</summary>
@@ -90,6 +100,7 @@ namespace DarkMarsh
         public void Tick(float dt, in Presence hunter, bool spared)
         {
             Bit = Snapped = Coiled = Lunged = Stuck = Freed = Woke = Died = false;
+            EyesLit = Mathf.Max(0f, EyesLit - dt);
             timer += dt;
             Pose.Time += dt;
             Pose.Flinch = Mathf.MoveTowards(Pose.Flinch, 0f, dt * 2.5f);
