@@ -1,14 +1,22 @@
 # Dark Marsh: Design Decisions
 
-Locked design decisions for `woeman/dark-marsh`.
+Design decisions for `woeman/dark-marsh`.
 
-## Decision: Kothringi Divergence
+## Decision: Second Playable Race — Lilmothiit (Canopy/Vertical Split)
 
 - **Date:** 2026-12-26
-- **Status:** Locked
-- **Decision:** The Kothringi diverge from Elder Scrolls canon. They are not a second aquatic race like the Argonians (`[TREE-FOLK]`). Their identity is literal camouflage through mirroring: they do not dive or swim as a core ability; they stand still in water and vanish by reflecting their surroundings.
+- **Status:** Locked (supersedes *Kothringi Divergence*, unlocked 2026-12-26)
+- **Decision:** The second playable race is the **Lilmothiit** (`[CANOPY-FOLK]`, fox-folk), not the Kothringi. They are the canopy/vertical race: lean, quick, furred, built for leaping between trunks and using the trees as a highway. Their identity is **speed and grip**, not endurance or mirroring.
 - **Role and zone split:**
-  - **Argonians (`[TREE-FOLK]`):** **Move** through water (biology as superpower). They own the deep.
-  - **Kothringi (`[MIRROR-FOLK]`):** **Disappear** inside water (camouflage as identity). They occupy the shallows and lower canopy band.
-- **Canon boundary:** This is a deliberate fan-fiction divergence. The Hist–Argonian (`[ELDER TREES]`–`[TREE-FOLK]`) soul-link is the sacred spine that must not be altered; everything else about non-Argonian races is clay.
-- **Naming note:** Under the 25 Dec 2026 original-naming decision, Kothringi uses the placeholder slot `[MIRROR-FOLK]` in the GDD until an original name is chosen in the rename register.
+  - **Argonians (`[TREE-FOLK]`):** Own the deep water (move through water; biology as superpower).
+  - **Lilmothiit (`[CANOPY-FOLK]`):** Own the canopy (vertical traversal; speed and grip across the trees).
+- **Canon boundary:** The Hist–Argonian (`[ELDER TREES]`–`[TREE-FOLK]`) soul-link remains the sacred untouchable spine. Non-Argonian races remain clay.
+- **Naming note:** Under the 25 Dec 2026 original-naming decision, Lilmothiit uses the placeholder slot `[CANOPY-FOLK]` in the GDD until an original name is chosen in the rename register.
+
+---
+
+## Decision: Kothringi Divergence (Unlocked / Superseded)
+
+- **Date:** 2026-12-26
+- **Status:** Unlocked and superseded on 2026-12-26 by *Second Playable Race — Lilmothiit (Canopy/Vertical Split)*.
+- **Former decision:** Proposed Kothringi (`[MIRROR-FOLK]`) as a shallow-water/lower-canopy camouflage-by-mirroring race alongside Argonians. Replaced by the Lilmothiit canopy/vertical split above.
