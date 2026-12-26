@@ -73,7 +73,8 @@ Early on, you win because you were clever and lucky. By the end, you win because
 ### People
 
 - The **hub** is a stilt settlement run by a [TREE-FOLK] tribe. The tribe's name and customs are to be written.
-- **[TREE-FOLK]** are the marsh's own people and its experts, not scenery. Their ancestors lived in the Drowned King, and their knowledge is what lets the player survive.
+- **[TREE-FOLK]** are the marsh's own people and its experts, not scenery. Their ancestors lived in the Drowned King, and their knowledge is what lets the player survive. They move through water (biology as superpower) and own the deep; their soul-link with the [ELDER TREES] is the setting's sacred spine.
+- **[MIRROR-FOLK]** are not a second aquatic race. They do not dive or swim as a core ability; they stand still in water and vanish by reflecting their surroundings (camouflage as identity). They occupy the shallows and lower canopy band. See [design decisions](design-decisions.md).
 - **[FOREST ELVES]** come from [FOREST PROVINCE], far to the west. They are woodland archers and trackers. **Proposed role:** rival hunters and trading partners who read trees well but not water.
 - **[DEEP SMITHS]** were underground engineers who vanished long ago. Only their machines remain.
 - **Fire sprites** are living flames that the [DEEP SMITHS] caught and locked inside their machines. Every machine runs on one. It never stops trying to get out, and never manages it unless the machine is broken open.
@@ -375,6 +376,7 @@ There are 70 slots: 24 are already used in the design, and 46 are held in reserv
 | Slot | Stands in for | Role to keep | Sits in | New name |
 |---|---|---|---|---|
 | [TREE-FOLK] | Argonians | The marsh's people, who once lived in the Drowned King | Sections 1, 2, 7, 10 | **PENDING** |
+| [MIRROR-FOLK] | Kothringi (diverges from source canon) | Shallows and lower-canopy people; vanish by mirroring surroundings in water rather than swimming (see design-decisions.md) | Section 2 | **PENDING** |
 | [FOREST ELVES] | Bosmer (wood elves) | Forest-dwelling archers and trackers | Section 2 | **PENDING** |
 | [DEEP SMITHS] | Dwemer | Vanished underground engineers | Sections 2, 5, 7 | **PENDING** |
 | [NORTH-FOLK] | Nords | Hardy people of the snow | Reserve | **PENDING** |
